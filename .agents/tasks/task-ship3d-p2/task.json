@@ -1,0 +1,7 @@
+{
+  "task_id": "task-ship3d-p2",
+  "task_description": "红船号 3D 舞台：修复 P1 审查的 8 条问题（候梯穿模、多人集选轿厢、?page= 原型键、家具/锚点碰撞校验、draw call ≤ 400、呼梯失败回退、核心环净空、播报去重）+ WorldContext 拆分；P2 复古未来主义美术（誓约信标、流动尾焰、结构化散热翼、船壳细节、核心降曝、13 个非 D8 舱室精修）与常驻时间驱动动效（含舱门随人开合、薪监控滤镜）。D8 冻结不变。完整计划见 d:\\Projects\\redship\\.agents\\tasks\\p2-plan.md。",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}

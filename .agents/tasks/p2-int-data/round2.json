@@ -1,0 +1,202 @@
+{
+ "portrait": {
+  "rows": [
+   {
+    "name": "cutaway",
+    "dc1": 336,
+    "dc": 336,
+    "id": "CAM-SEC-01"
+   },
+   {
+    "name": "exterior",
+    "dc1": 97,
+    "dc": 97,
+    "id": "CAM-EXT-01"
+   },
+   {
+    "name": "deck-D4",
+    "dc1": 270,
+    "dc": 270,
+    "id": "CAM-D4-00"
+   },
+   {
+    "name": "deck-D10",
+    "dc1": 139,
+    "dc": 139,
+    "id": "CAM-D10-00"
+   },
+   {
+    "name": "room-dome-0",
+    "dc1": 93,
+    "dc": 93,
+    "id": "CAM-D1-01"
+   },
+   {
+    "name": "room-bridge-0",
+    "dc1": 103,
+    "dc": 103,
+    "id": "CAM-D2-01"
+   },
+   {
+    "name": "room-bridge-1",
+    "dc1": 94,
+    "dc": 96,
+    "id": "CAM-D2-02"
+   },
+   {
+    "name": "room-hydro-0",
+    "dc1": 175,
+    "dc": 177,
+    "id": "CAM-D3-01"
+   },
+   {
+    "name": "room-medbay-0",
+    "dc1": 145,
+    "dc": 145,
+    "id": "CAM-D5-01"
+   },
+   {
+    "name": "room-engine_control-0",
+    "dc1": 105,
+    "dc": 105,
+    "id": "CAM-D9-02"
+   },
+   {
+    "name": "room-core-0",
+    "dc1": 114,
+    "dc": 114,
+    "id": "CAM-D10-01"
+   },
+   {
+    "name": "room-core-1",
+    "dc1": 92,
+    "dc": 92,
+    "id": "CAM-D10-02"
+   },
+   {
+    "name": "follow-riding",
+    "dc": 135,
+    "id": "CAM-TRK-zhou_shenxing",
+    "crew": "zhou_shenxing",
+    "state": "riding"
+   },
+   {
+    "name": "meta",
+    "fps": "2.30",
+    "seconds": 146,
+    "viewport": {
+     "width": 540,
+     "height": 960
+    }
+   }
+  ],
+  "logs": []
+ },
+ "landscape": {
+  "rows": [
+   {
+    "name": "cutaway",
+    "dc1": 336,
+    "dc": 336,
+    "id": "CAM-SEC-01"
+   },
+   {
+    "name": "exterior",
+    "dc1": 97,
+    "dc": 97,
+    "id": "CAM-EXT-01"
+   },
+   {
+    "name": "deck-D4",
+    "dc1": 199,
+    "dc": 194,
+    "id": "CAM-D4-00"
+   },
+   {
+    "name": "deck-D10",
+    "dc1": 114,
+    "dc": 114,
+    "id": "CAM-D10-00"
+   },
+   {
+    "name": "room-dome-0",
+    "dc1": 96,
+    "dc": 97,
+    "id": "CAM-D1-01"
+   },
+   {
+    "name": "room-bridge-0",
+    "dc1": 101,
+    "dc": 101,
+    "id": "CAM-D2-01"
+   },
+   {
+    "name": "room-bridge-1",
+    "dc1": 94,
+    "dc": 95,
+    "id": "CAM-D2-02"
+   },
+   {
+    "name": "room-hydro-0",
+    "dc1": 160,
+    "dc": 160,
+    "id": "CAM-D3-01"
+   },
+   {
+    "name": "room-medbay-0",
+    "dc1": 171,
+    "dc": 172,
+    "id": "CAM-D5-01"
+   },
+   {
+    "name": "room-engine_control-0",
+    "dc1": 108,
+    "dc": 108,
+    "id": "CAM-D9-02"
+   },
+   {
+    "name": "room-core-0",
+    "dc1": 113,
+    "dc": 113,
+    "id": "CAM-D10-01"
+   },
+   {
+    "name": "room-core-1",
+    "dc1": 92,
+    "dc": 92,
+    "id": "CAM-D10-02"
+   },
+   {
+    "name": "follow-riding",
+    "dc": 117,
+    "id": "CAM-TRK-zhou_shenxing",
+    "crew": "zhou_shenxing",
+    "state": "riding"
+   },
+   {
+    "name": "meta",
+    "fps": "1.81",
+    "seconds": 156,
+    "viewport": {
+     "width": 960,
+     "height": 540
+    }
+   }
+  ],
+  "logs": []
+ },
+ "keys": [
+  {
+   "key": "toString",
+   "hasMain": true,
+   "textLen": 2912,
+   "pageerrors": []
+  },
+  {
+   "key": "__proto__",
+   "hasMain": true,
+   "textLen": 2920,
+   "pageerrors": []
+  }
+ ]
+}

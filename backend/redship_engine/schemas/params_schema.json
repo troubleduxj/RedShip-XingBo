@@ -1,0 +1,496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/params_schema.json",
+  "title": "params.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "engine", "crew_order", "ranges", "stress", "stress_dynamics", "latent_tension_dynamics",
+    "stress_deltas", "affinity", "memory", "events", "captain_decision_style", "captain_style_to_ocean",
+    "captain_ocean_override", "ocean_scoring_weights", "auto_agent_base_weights", "risk_level_values",
+    "semantic_tag_to_ocean", "tag_validator", "vote", "context_templates", "export", "world",
+    "snapshot_required_fields", "characters"
+  ],
+  "properties": {
+    "version": {"type": "string", "minLength": 1},
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["milestone", "seed", "tick_interval_seconds"],
+      "properties": {
+        "milestone": {"type": "integer", "enum": [1, 2]},
+        "seed": {"type": "integer"},
+        "tick_interval_seconds": {"type": "number", "minimum": 0}
+      }
+    },
+    "crew_order": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/crew_id"},
+      "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true
+    },
+    "ranges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stress", "latent_tension", "affinity", "memory_strength", "emotion_valence", "hull"],
+      "properties": {
+        "stress": {"$ref": "#/$defs/range_pair"},
+        "hull": {"$ref": "#/$defs/range_pair"},
+        "latent_tension": {"$ref": "#/$defs/range_pair"},
+        "affinity": {"$ref": "#/$defs/range_pair"},
+        "memory_strength": {"$ref": "#/$defs/range_pair"},
+        "emotion_valence": {"$ref": "#/$defs/range_pair"}
+      }
+    },
+    "stress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thresholds", "bands"],
+      "properties": {
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["danger", "high_risk"],
+          "properties": {
+            "danger": {"type": "number"},
+            "high_risk": {"type": "number"}
+          }
+        },
+        "bands": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["calm", "elevated", "high", "critical"],
+          "properties": {
+            "calm": {"type": "number"},
+            "elevated": {"type": "number"},
+            "high": {"type": "number"},
+            "critical": {"type": "number"}
+          }
+        }
+      }
+    },
+    "stress_dynamics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_decay_per_tick", "recovery_ratio", "latent_tension_factor", "work_inc"],
+      "properties": {
+        "base_decay_per_tick": {"$ref": "#/$defs/nonneg"},
+        "recovery_ratio": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "latent_tension_factor": {"$ref": "#/$defs/nonneg"},
+        "work_inc": {"$ref": "#/$defs/per_crew_nonneg"}
+      }
+    },
+    "latent_tension_dynamics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gain_per_critical_tick", "recover_per_calm_tick"],
+      "properties": {
+        "gain_per_critical_tick": {"$ref": "#/$defs/nonneg"},
+        "recover_per_calm_tick": {"$ref": "#/$defs/nonneg"}
+      }
+    },
+    "stress_deltas": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/crew_id"},
+      "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["triggers", "relief"],
+        "properties": {
+          "triggers": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"$ref": "#/$defs/snake_key"},
+            "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+          },
+          "relief": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"$ref": "#/$defs/snake_key"},
+            "additionalProperties": {"type": "number", "exclusiveMaximum": 0}
+          }
+        }
+      }
+    },
+    "affinity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["moods", "mood_labels", "update_range", "trust_profiles", "regression_rate", "regression_scope"],
+      "properties": {
+        "regression_rate": {"type": "number", "minimum": 0, "maximum": 1},
+        "regression_scope": {"enum": ["all", "unwritten"]},
+        "moods": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hostile", "estranged", "calm", "trust", "deep_trust"],
+          "properties": {
+            "hostile": {"type": "number"},
+            "estranged": {"type": "number"},
+            "calm": {"type": "number"},
+            "trust": {"type": "number"},
+            "deep_trust": {"type": "number"}
+          }
+        },
+        "mood_labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hostile", "estranged", "calm", "trust", "deep_trust"],
+          "properties": {
+            "hostile": {"type": "string"},
+            "estranged": {"type": "string"},
+            "calm": {"type": "string"},
+            "trust": {"type": "string"},
+            "deep_trust": {"type": "string"}
+          }
+        },
+        "update_range": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["positive", "negative"],
+          "properties": {
+            "positive": {"$ref": "#/$defs/range_pair"},
+            "negative": {"$ref": "#/$defs/range_pair"}
+          }
+        },
+        "trust_profiles": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/crew_id"},
+          "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gain", "loss"],
+            "properties": {
+              "gain": {"type": "number", "exclusiveMinimum": 0},
+              "loss": {"type": "number", "exclusiveMaximum": 0}
+            }
+          }
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_decay_per_tick", "ocean_n_damping", "trauma_decay", "weight_threshold",
+        "cue_boost", "reactivation_strength", "max_active_per_crew"
+      ],
+      "properties": {
+        "base_decay_per_tick": {"$ref": "#/$defs/unit"},
+        "ocean_n_damping": {"$ref": "#/$defs/unit"},
+        "trauma_decay": {"$ref": "#/$defs/per_crew_unit"},
+        "weight_threshold": {"$ref": "#/$defs/unit"},
+        "cue_boost": {"$ref": "#/$defs/unit"},
+        "reactivation_strength": {"$ref": "#/$defs/unit"},
+        "max_active_per_crew": {"type": "integer", "minimum": 1}
+      }
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_quiet_rounds", "max_events_per_round", "cooldown_rounds", "affinity_window_rounds",
+        "affinity_shift_threshold", "memory_window_rounds", "memory_accumulation_count",
+        "starvation_priority_boost"
+      ],
+      "properties": {
+        "max_quiet_rounds": {"type": "integer", "minimum": 1},
+        "max_events_per_round": {"type": "integer", "minimum": 1, "maximum": 1},
+        "cooldown_rounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["major", "micro"],
+          "properties": {
+            "major": {"type": "integer", "minimum": 0},
+            "micro": {"type": "integer", "minimum": 0}
+          }
+        },
+        "affinity_window_rounds": {"type": "integer", "minimum": 1},
+        "affinity_shift_threshold": {"$ref": "#/$defs/nonneg"},
+        "memory_window_rounds": {"type": "integer", "minimum": 0},
+        "memory_accumulation_count": {"type": "integer", "minimum": 1},
+        "starvation_priority_boost": {"$ref": "#/$defs/nonneg"}
+      }
+    },
+    "captain_decision_style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "utilitarianism", "risk_aversion", "authority_distance", "professional_deference",
+        "communication_softness", "poll_weight", "preset_weight"
+      ],
+      "properties": {
+        "utilitarianism": {"$ref": "#/$defs/unit"},
+        "risk_aversion": {"$ref": "#/$defs/unit"},
+        "authority_distance": {"$ref": "#/$defs/unit"},
+        "professional_deference": {"$ref": "#/$defs/unit"},
+        "communication_softness": {"$ref": "#/$defs/unit"},
+        "poll_weight": {"$ref": "#/$defs/unit"},
+        "preset_weight": {"$ref": "#/$defs/unit"}
+      }
+    },
+    "captain_style_to_ocean": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"],
+      "properties": {
+        "openness": {"$ref": "#/$defs/style_mapping"},
+        "conscientiousness": {"$ref": "#/$defs/style_mapping"},
+        "extraversion": {"$ref": "#/$defs/style_mapping"},
+        "agreeableness": {"$ref": "#/$defs/style_mapping"},
+        "neuroticism": {"$ref": "#/$defs/style_mapping"}
+      }
+    },
+    "captain_ocean_override": {
+      "anyOf": [{"type": "null"}, {"$ref": "#/$defs/ocean"}]
+    },
+    "ocean_scoring_weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agreeableness_match_bonus", "agreeableness_mismatch_penalty",
+        "conscientiousness_match_bonus", "conscientiousness_mismatch_penalty",
+        "neuroticism_match_bonus", "neuroticism_mismatch_penalty",
+        "openness_match_bonus", "openness_mismatch_penalty",
+        "extraversion_match_bonus", "extraversion_mismatch_penalty"
+      ],
+      "properties": {
+        "agreeableness_match_bonus": {"type": "number"},
+        "agreeableness_mismatch_penalty": {"type": "number"},
+        "conscientiousness_match_bonus": {"type": "number"},
+        "conscientiousness_mismatch_penalty": {"type": "number"},
+        "neuroticism_match_bonus": {"type": "number"},
+        "neuroticism_mismatch_penalty": {"type": "number"},
+        "openness_match_bonus": {"type": "number"},
+        "openness_mismatch_penalty": {"type": "number"},
+        "extraversion_match_bonus": {"type": "number"},
+        "extraversion_mismatch_penalty": {"type": "number"}
+      }
+    },
+    "auto_agent_base_weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_score", "affinity_weight", "stress_urgency_weight", "hull_emergency_weight",
+        "emotional_underlay_weight"
+      ],
+      "properties": {
+        "base_score": {"type": "number"},
+        "affinity_weight": {"type": "number"},
+        "stress_urgency_weight": {"type": "number"},
+        "hull_emergency_weight": {"type": "number"},
+        "emotional_underlay_weight": {"type": "number"}
+      }
+    },
+    "risk_level_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["low", "normal", "medium", "high", "critical"],
+      "properties": {
+        "low": {"$ref": "#/$defs/unit"},
+        "normal": {"$ref": "#/$defs/unit"},
+        "medium": {"$ref": "#/$defs/unit"},
+        "high": {"$ref": "#/$defs/unit"},
+        "critical": {"$ref": "#/$defs/unit"}
+      }
+    },
+    "semantic_tag_to_ocean": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/snake_key"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dim", "polarity"],
+        "properties": {
+          "dim": {"$ref": "#/$defs/ocean_dim"},
+          "polarity": {"type": "string", "enum": ["high", "low"]}
+        }
+      }
+    },
+    "tag_validator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["similarity_threshold", "ambiguity_delta", "critical_keywords"],
+      "properties": {
+        "similarity_threshold": {"$ref": "#/$defs/unit"},
+        "ambiguity_delta": {"$ref": "#/$defs/unit"},
+        "critical_keywords": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        }
+      }
+    },
+    "vote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preview_seconds", "window_seconds", "buffer_after_close", "min_valid_count"],
+      "properties": {
+        "preview_seconds": {"$ref": "#/$defs/nonneg"},
+        "window_seconds": {"$ref": "#/$defs/nonneg"},
+        "buffer_after_close": {"$ref": "#/$defs/nonneg"},
+        "min_valid_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "context_templates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_summary", "quiet_summary", "decision"],
+      "properties": {
+        "event_summary": {"type": "string"},
+        "quiet_summary": {"type": "string"},
+        "decision": {"type": "string"}
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["csv_filename", "jsonl_filename", "csv_float_decimals"],
+      "properties": {
+        "csv_filename": {"type": "string", "minLength": 1},
+        "jsonl_filename": {"type": "string", "minLength": 1},
+        "csv_float_decimals": {"type": "integer", "minimum": 0, "maximum": 12}
+      }
+    },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["room_ids", "activity_intents"],
+      "properties": {
+        "room_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/room_id"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_intents": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/activity_intent"},
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "snapshot_required_fields": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    },
+    "characters": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/crew_id"},
+      "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+      "additionalProperties": {"$ref": "#/$defs/character"}
+    }
+  },
+  "$defs": {
+    "crew_id": {
+      "type": "string",
+      "enum": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"]
+    },
+    "room_id": {
+      "type": "string",
+      "enum": [
+        "engine_control", "workshop", "hydro", "security", "armory", "dome", "nav", "bridge",
+        "core", "logistics", "medbay", "counsel", "galley", "mess",
+        "cabin_zhou", "cabin_lu", "cabin_lin", "washroom", "cabin_ali", "cabin_su", "cabin_chen",
+        "escape_bay", "vault"
+      ]
+    },
+    "activity_intent": {
+      "type": "string",
+      "enum": ["work", "rest", "social", "patrol", "treat", "event"]
+    },
+    "ocean_dim": {
+      "type": "string",
+      "enum": ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"]
+    },
+    "snake_key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "nonneg": {"type": "number", "minimum": 0},
+    "unit": {"type": "number", "minimum": 0, "maximum": 1},
+    "range_pair": {
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "per_crew_nonneg": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/crew_id"},
+      "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+      "additionalProperties": {"$ref": "#/$defs/nonneg"}
+    },
+    "per_crew_unit": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/crew_id"},
+      "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+      "additionalProperties": {"$ref": "#/$defs/unit"}
+    },
+    "ocean": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"],
+      "properties": {
+        "openness": {"$ref": "#/$defs/unit"},
+        "conscientiousness": {"$ref": "#/$defs/unit"},
+        "extraversion": {"$ref": "#/$defs/unit"},
+        "agreeableness": {"$ref": "#/$defs/unit"},
+        "neuroticism": {"$ref": "#/$defs/unit"}
+      }
+    },
+    "style_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bias", "weights"],
+      "properties": {
+        "bias": {"type": "number"},
+        "weights": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "utilitarianism", "risk_aversion", "authority_distance", "professional_deference",
+              "communication_softness"
+            ]
+          },
+          "additionalProperties": {"type": "number"}
+        }
+      }
+    },
+    "character": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name", "short", "role", "age", "ocean", "core_belief", "character_brief", "speech_style",
+        "token_anchor", "forbidden_voice", "cabin", "home_rooms"
+      ],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "short": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "minLength": 1},
+        "age": {"type": "integer", "minimum": 0},
+        "ocean": {"$ref": "#/$defs/ocean"},
+        "core_belief": {"type": "string", "minLength": 1},
+        "character_brief": {"type": "string", "minLength": 1},
+        "speech_style": {"type": "string", "minLength": 1},
+        "token_anchor": {"type": "string", "minLength": 1},
+        "forbidden_voice": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "minItems": 1
+        },
+        "cabin": {"$ref": "#/$defs/room_id"},
+        "home_rooms": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/room_id"},
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

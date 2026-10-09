@@ -1,0 +1,246 @@
+﻿[
+    {
+        "path":  "src\\App.tsx",
+        "sha256":  "1C66F449B0F5F0151506709BE82A566B8899A8425AF1794AFF5944A150A72A1E"
+    },
+    {
+        "path":  "src\\index.css",
+        "sha256":  "0EEF75367C2B09F08FD45A0341E0FF0A37668A0C1673DF66DE7C4AAAE756FA59"
+    },
+    {
+        "path":  "src\\main.tsx",
+        "sha256":  "3FA777FE09B7BAD269821693FDC740DB764027B5227D753E58CB2052F25300EF"
+    },
+    {
+        "path":  "src\\types.ts",
+        "sha256":  "2D84DCDCA40C2BE28CB59FBCC8F7718E5277CC17DA09E87C6C978171441DCD75"
+    },
+    {
+        "path":  "src\\vite-env.d.ts",
+        "sha256":  "65996936FBB042915F7B74A200FCDDE7E410F32A669B1AB9597CFAA4B0FADDB5"
+    },
+    {
+        "path":  "src\\api\\client.ts",
+        "sha256":  "B66AA50240BA2D198CC669AD588E22501CF6A10464D31A99A925FD700CB3453F"
+    },
+    {
+        "path":  "src\\api\\ws.ts",
+        "sha256":  "BCF109DA317D6583FA5AD6D5FEE9A459A25C4B41A43391802BE77F08468ACEA5"
+    },
+    {
+        "path":  "src\\components\\Shell.tsx",
+        "sha256":  "7E343CBE3C0A62C8B4AE2BCE9632B05A1D1E7168FB8A707BD15157FFDB96F51D"
+    },
+    {
+        "path":  "src\\components\\ui.tsx",
+        "sha256":  "14EB7A1003146448BE944BA05C2DA72CCE08D98FF05E956310E34683D01A0964"
+    },
+    {
+        "path":  "src\\components\\Viewport3D.tsx",
+        "sha256":  "116D3DCE49717B43CFD6092362E6AFDEB4DBA2CF484545C18338A56936210B7B"
+    },
+    {
+        "path":  "src\\data\\mock.ts",
+        "sha256":  "7F93902AD792C727385588BE68650E0977372FFADA882C81A9C1FF9C444F2274"
+    },
+    {
+        "path":  "src\\pages\\DeveloperPage.tsx",
+        "sha256":  "B258C83745723BE109F3C44C463C47A14E8238C718E11BC920BAA2440245830A"
+    },
+    {
+        "path":  "src\\pages\\DirectorPage.tsx",
+        "sha256":  "735DBF9FE619B0B2198D1C208C045B6E7A4AF919ECAE35ECA829A4F2D0D064FC"
+    },
+    {
+        "path":  "src\\pages\\LivePage.tsx",
+        "sha256":  "7EFE20A72E71593087744AD9124879A1A72033CDFFF89DF70D621E3573637031"
+    },
+    {
+        "path":  "src\\pages\\ShipStagePage.tsx",
+        "sha256":  "73F82BE3B1A41A2332D54383B7534A70222AACB5773B793A29B8F2EABE155CE5"
+    },
+    {
+        "path":  "src\\pages\\WorldMonitorPage.tsx",
+        "sha256":  "EF90ACD28EE3295717503C2F2ED010A4538053143C5527B4760490B8D088399D"
+    },
+    {
+        "path":  "src\\ship3d\\crew.config.ts",
+        "sha256":  "B2655B24DEA0EB262812A2C596140890584997FBE601E0FDCB9F267184001852"
+    },
+    {
+        "path":  "src\\ship3d\\index.ts",
+        "sha256":  "C11D68AAEE1B303A29D9237A2606E9B701F5078FD6E350D7618F07095AA01900"
+    },
+    {
+        "path":  "src\\ship3d\\ship.config.ts",
+        "sha256":  "603FE2BFFCE6EB53BB5D9B419136615F5DCFD93550C25E4DCF028235C696E6BA"
+    },
+    {
+        "path":  "src\\ship3d\\ShipStage.tsx",
+        "sha256":  "8B19775BA7E021C6B35EEF6352F1D177789029AAD121EF06AEF4A2ABB40E737A"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\CameraRig.tsx",
+        "sha256":  "0D72A762AADE3249E1026E4AD9843FB2AD3EDA5FBD02E6FB90BC5A13C7D538A1"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\Effects.tsx",
+        "sha256":  "D4E6D7C5A1884CCF3EACA3372F2C1E5EE8E515D8DBB69213206832C42196ECFA"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\Lights.tsx",
+        "sha256":  "E45208BB9BF34F9210B9887C9366A6B04D8E39E15C97214C0CCFF13174395273"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\ShipScene.tsx",
+        "sha256":  "52F1AE6CC344F80C6A6FFFCBB4CD71328BC6477A2B5A5BDC920AD0DE52ED339F"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\Starfield.tsx",
+        "sha256":  "FA7B0B515E7F2BB186D7CD558C92B053E73D8A18BA5FBAB2B2CA1483E4B96271"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\crew\\Crew.tsx",
+        "sha256":  "6F1E8286405A959A835AEA79E4F9D0416CE779574F8152633B2BB0C5B25A02A6"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\crew\\SimDriver.tsx",
+        "sha256":  "31C47A5931AE469E82ACB9DA55867B2A942F8F71D4BA40911E21B1F487E8BA54"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\Decks.tsx",
+        "sha256":  "A6150AE9B9575E067FB0913F85F2C6477B89E14651F02DF84078C97C02C34779"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\ElevatorShaft.tsx",
+        "sha256":  "D51C5B5DFB49E138C1B827799A9088772BDEA805FB84786587EF7F4B755CABDB"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\primitives.tsx",
+        "sha256":  "DB4437B3B3CBA0B605AC66F02455B21319A1F8ACD1435AB4B54A24FBFABBE9B9"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\RoomShell.tsx",
+        "sha256":  "8BCBAE5EAC9E2AEF67A93BE46AF28C617DEEBCB08571AC6B3CF5079927282BE6"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\Screen.tsx",
+        "sha256":  "6E6A7049BA5490003BDFE9AA4110519747F0A5767E28602CCE2F3C68E32096DD"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\props\\CommandProps.tsx",
+        "sha256":  "0AC18417079D9CFEF75E50CDD047CF1E89EADE2055AD92D77DE56F007E934B8F"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\props\\CryoProps.tsx",
+        "sha256":  "182340EB902402530366841E30F1F252F8BEA513D2A906FE9B901F0AAFB60B05"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\props\\GuardProps.tsx",
+        "sha256":  "B4A4E36FE0C590CEA957095FF2DC046A43C552D271FC0C143A268BEB1CE0AF83"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\props\\LivingProps.tsx",
+        "sha256":  "8F2959F43FF058CD76A0FC2B520410C554CC772220B47511277BF2A52D2F5A67"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\decks\\props\\PowerProps.tsx",
+        "sha256":  "7FABF4C77E3A62C787525967444113E3970905A117FCB5AC7746A013E42B9D8E"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\hull\\Dome.tsx",
+        "sha256":  "EB2D0D8564D11EAB29E6F4839292F0CAA0DB3ED6BDF66F5A28B18292F960C2A9"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\hull\\Engine.tsx",
+        "sha256":  "20E7C8E8CE8B3E7BAE021696137EEDE83AEEBDB7494F04DEEF450FF1C154C929"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\hull\\Hull.tsx",
+        "sha256":  "2FE0B7AACF40328251FA03D27254FB2F9E6E6B1C5BF6B5F181957AF4E1533D6D"
+    },
+    {
+        "path":  "src\\ship3d\\scene\\hull\\Radiators.tsx",
+        "sha256":  "4B57577158DB57009968E2CBB04BD619D4896812E210ACE350CAE93EF4F0A8FA"
+    },
+    {
+        "path":  "src\\ship3d\\sim\\crewAgent.ts",
+        "sha256":  "820931925CB97BF0AEFC51D63E100783FC7D824AA9ADF6375D3928B09AA62014"
+    },
+    {
+        "path":  "src\\ship3d\\sim\\elevator.ts",
+        "sha256":  "9566A9E8E58795FD0A71822D789495A93DB7CF9F817F074DE78FA591A6585EF7"
+    },
+    {
+        "path":  "src\\ship3d\\sim\\navigation.ts",
+        "sha256":  "4C2A2AE875E51530849DDAA832715E0A4B31E72F002FD5C11CCD37C666BE4C39"
+    },
+    {
+        "path":  "src\\ship3d\\sim\\rng.ts",
+        "sha256":  "210BB9B9DA31FDDC5D6C933C9EFAF20DBBC066ABCBA6687B115FE75495865C35"
+    },
+    {
+        "path":  "src\\ship3d\\sim\\scheduler.ts",
+        "sha256":  "5CBB47B1D48389336E460FD6C369EE9594D32146FB653E6D703A5FF5CAA853FD"
+    },
+    {
+        "path":  "src\\ship3d\\stage\\ShipStageContext.tsx",
+        "sha256":  "D7FA250E3AD484800DE18AF81BA29DF76B62B5C1B42546FA35273575DE45104C"
+    },
+    {
+        "path":  "src\\ship3d\\stage\\shotLabel.ts",
+        "sha256":  "0DFC845D58CFC6DD75878A58D760958F587D503C5D0B76255C8987828A02DF25"
+    },
+    {
+        "path":  "src\\ship3d\\stage\\types.ts",
+        "sha256":  "045867C7C7817162AC5937C2809DEDD512CF7E6769A51B06E9BFDC0ED2B75717"
+    },
+    {
+        "path":  "src\\ship3d\\stage\\WorldContext.tsx",
+        "sha256":  "31AC8EEB54924E88D102DE2BFDCF67C2450D91573F622B71FB5F6D7BC0DDABA7"
+    },
+    {
+        "path":  "src\\ship3d\\ui\\DebugPanel.tsx",
+        "sha256":  "0FC75B4A5613E7901F31B902347C1BAF06529D6142492D835FA5534C707A46E2"
+    },
+    {
+        "path":  "src\\ship3d\\ui\\DeckNavigator.tsx",
+        "sha256":  "5B7B1EA294398A506EC98320509B6ACA6E8A377DE650722E5556426EFF5E9BDE"
+    },
+    {
+        "path":  "src\\ship3d\\ui\\XinTicker.tsx",
+        "sha256":  "A6457259A6101323A1C654D79D18D4E36AFF8C6676EFE6155264A101D7266211"
+    },
+    {
+        "path":  "src\\ship3d\\__tests__\\config.test.ts",
+        "sha256":  "740152014D0D19FC53E3FBE1E4A5671891ADB62DC2D8FEE44861F067F5139D35"
+    },
+    {
+        "path":  "src\\ship3d\\__tests__\\elevator.test.ts",
+        "sha256":  "4F08B0CE2003091105D4B259B9C03D6AF64ED583B44696CED10866F70DFAB83B"
+    },
+    {
+        "path":  "src\\ship3d\\__tests__\\navigation.test.ts",
+        "sha256":  "BFB878413090CD3453E850B279A821C9B51CD66C1B193F273B580E61DBE8199A"
+    },
+    {
+        "path":  "src\\ship3d\\__tests__\\scheduler.test.ts",
+        "sha256":  "07CF115EE7A95DD4791DC83FE4962800C64C6518662DD03DAE8C7593307A4E1C"
+    },
+    {
+        "path":  "src\\ship3d\\__tests__\\shotLabel.test.ts",
+        "sha256":  "B046DE6C31A18AF50F83857A833E34E69B39E96162997F72AD4EFBADB802DEF4"
+    },
+    {
+        "path":  "src\\sim\\engine.ts",
+        "sha256":  "5BE8D86796D4BF09E0B8060A2D1DA3AF0A52479DF6596D1FE52946577846E6DE"
+    },
+    {
+        "path":  "src\\sim\\SimulationContext.tsx",
+        "sha256":  "33C6094DD6D0F5BCAE7E69C7162293BCAF5286390BAB0715D6EE3EE7A57B2C9D"
+    },
+    {
+        "path":  "package.json",
+        "sha256":  "A47E07CFB56420F4EEB49E938F99E22A0CDEC4D6AE9A1ED7BA65108C655D4AC4"
+    }
+]

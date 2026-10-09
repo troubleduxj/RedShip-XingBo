@@ -1,0 +1,259 @@
+# 《红船·星泊》规则引擎参数（设计 be-m12 §13.1）
+# 所有可调数值都在这里；代码只读这里，不写死。
+version: "be-m12-1"
+
+engine:
+  milestone: 2                       # D9：M2 流水线已接线（FEAT-003）；--milestone 1 仍可复现 M1
+  seed: 20260501
+  tick_interval_seconds: 60          # B：tick_interval_seconds
+
+crew_order: [zhou_shenxing, lin_zhiwan, su_yan, a_li, chen_mo, lu_ye]
+
+ranges:                              # C 第五部分
+  stress: [0, 100]
+  latent_tension: [0, 100]
+  affinity: [0, 100]
+  memory_strength: [0.0, 1.0]
+  emotion_valence: [-1.0, 1.0]
+  hull: [0, 100]                     # 上界 = 完好船体（auto_agent 船体项 "满值 − hull_health" 的唯一来源）
+
+stress:
+  thresholds: {danger: 70, high_risk: 85}                  # B 2.3；C token_trigger.stress_threshold 合并到 danger
+  bands: {calm: 0, elevated: 30, high: 60, critical: 80}   # C stress_thresholds，改为下界（左闭右开）
+
+stress_dynamics:                     # §6.2
+  base_decay_per_tick: 1.5
+  recovery_ratio: 0.06
+  latent_tension_factor: 0.2
+  # be-m12b 调参：zhou 4.0 → 3.5（老周 critical 占比过高）、chen_mo 2.5 → 3.0、lu_ye 2.0 → 2.5（两人 high 以上几乎为 0）
+  # R9 试过 lu_ye 2.8 / 3.0（high 以上可压到 44~45%），但陆野信物触发升到 97~100% 回合、阿荔 critical 升到 7~10%，未采用（见 docs/tuning-report.md）
+  work_inc: {zhou_shenxing: 3.5, lin_zhiwan: 3.0, su_yan: 2.5, a_li: 2.0, chen_mo: 3.0, lu_ye: 2.5}
+
+latent_tension_dynamics:             # §6.4（M2）
+  gain_per_critical_tick: 0.2
+  recover_per_calm_tick: 0.1
+
+stress_deltas:                       # C 第二部分 / 第八部分原值，正数写成无符号数
+  zhou_shenxing:
+    triggers: {plan_overruled_by_authority: 25, hazard_ignored: 30, forced_stop_repair: 28, forced_rest: 18, expertise_questioned: 22}
+    relief:   {fault_cleared: -30, work_recognized: -15, silent_companionship: -12}
+  lin_zhiwan:
+    triggers: {witness_overexertion: 22, care_rejected: 18, unable_stop_self_sacrifice: 20, casualty_risk_unintervenable: 30}
+    relief:   {other_stress_down: -18, kindness_accepted: -15, cared_back: -22}
+  su_yan:
+    triggers: {route_failure_or_deviation: 28, mothership_mentioned: 20, calculation_challenged: 18, forced_group_spotlight: 12, data_loss: 25}
+    relief:   {calculation_validated: -22, quiet_solo_work: -12, guilt_absolved_by_other: -25}
+  a_li:
+    triggers: {crop_loss: 26, resource_cut_hydro: 22, sacrifice_proposed: 24, crew_conflict_witnessed: 12, power_diverted_from_hydro: 18}
+    relief:   {harvest_success: -25, shared_meal: -15, help_accepted: -12}
+  chen_mo:
+    triggers: {stock_critical: 26, ration_overruled: 22, waste_witnessed: 15, supply_loss_event: 24, zhou_overexertion: 14}
+    relief:   {inventory_balanced: -20, quiet_with_zhou: -15, supply_found: -28}
+  lu_ye:
+    triggers: {separation_mentioned: 26, order_breach: 20, sealed_zone_open_request: 24, armory_access_dispute: 18, zhou_cold_shoulder: 15}
+    relief:   {crisis_resolved_by_protocol: -22, night_watch_completed: -10, forgiven_by_zhou: -35}
+
+affinity:
+  moods: {hostile: 0, estranged: 25, calm: 40, trust: 60, deep_trust: 80}   # B 五档，左闭右开下界
+  mood_labels: {hostile: 敌对, estranged: 疏离, calm: 平静, trust: 信赖, deep_trust: 深度信任}
+  update_range: {positive: [3, 8], negative: [-15, -5]}                    # C affinity_update（负区间按升序写）
+  trust_profiles:                                                          # C professional_trust / emotional_care / 8.7
+    zhou_shenxing: {gain: 10, loss: -20}
+    lin_zhiwan:    {gain: 8,  loss: -12}
+    su_yan:        {gain: 8,  loss: -15}
+    a_li:          {gain: 10, loss: -10}
+    chen_mo:       {gain: 6,  loss: -12}
+    lu_ye:         {gain: 6,  loss: -18}
+  # be-m2p R10：每回合 affinity += (init_state 初值 − affinity) × regression_rate（仅 M2；M1 亲和静态，不回归）
+  # regression_scope: all = 30 个有向对都回归；unwritten = 跳过本回合被 tag 写入的对。船长投影不参与
+  regression_rate: 0.015
+  regression_scope: all
+
+memory:
+  base_decay_per_tick: 0.08          # A/B 公式的 memory_base_decay_per_tick，数值取 C memory_decay.normal
+  ocean_n_damping: 0.6               # B
+  trauma_decay: {zhou_shenxing: 0.01, lin_zhiwan: 0.02, su_yan: 0.01, a_li: 0.02, chen_mo: 0.015, lu_ye: 0.005}   # C
+  weight_threshold: 0.7              # C token_trigger.memory_weight_threshold
+  cue_boost: 0.15
+  reactivation_strength: 0.3
+  max_active_per_crew: 12
+
+events:
+  max_quiet_rounds: 3                # B
+  max_events_per_round: 1
+  cooldown_rounds: {major: 12, micro: 2}   # be-m12b 调参：major 6 → 12（原值下每 10 回合 8.8 个事件）
+  affinity_window_rounds: 5
+  affinity_shift_threshold: 8
+  memory_window_rounds: 8
+  memory_accumulation_count: 2
+  starvation_priority_boost: 10      # be-m12b 防饿死：每被合并一次，有效 priority +该值；触发后清零
+
+captain_decision_style:              # C 第五部分
+  utilitarianism: 0.80
+  risk_aversion: 0.65
+  authority_distance: 0.55
+  professional_deference: 0.35
+  communication_softness: 0.40
+  poll_weight: 0.70                  # reserved（弹幕投票）
+  preset_weight: 0.30                # reserved
+
+captain_style_to_ocean:              # §10.2
+  openness:          {bias: 0.5, weights: {professional_deference: 0.5, authority_distance: -0.5}}
+  conscientiousness: {bias: 0.0, weights: {utilitarianism: 0.5, risk_aversion: 0.5}}
+  extraversion:      {bias: 0.6, weights: {authority_distance: -0.6, communication_softness: 0.4}}
+  agreeableness:     {bias: 0.5, weights: {utilitarianism: -0.5, communication_softness: 0.3, professional_deference: 0.2}}
+  neuroticism:       {bias: 0.0, weights: {risk_aversion: 1.0}}
+
+captain_ocean_override: null         # 可填 B 的 {openness: 0.5, conscientiousness: 0.6, extraversion: 0.4, agreeableness: 0.4, neuroticism: 0.3}
+
+ocean_scoring_weights:               # B 原值
+  agreeableness_match_bonus: 8.0
+  agreeableness_mismatch_penalty: -6.0
+  conscientiousness_match_bonus: 7.0
+  conscientiousness_mismatch_penalty: -5.0
+  neuroticism_match_bonus: 6.0
+  neuroticism_mismatch_penalty: -4.0
+  openness_match_bonus: 5.0
+  openness_mismatch_penalty: -3.0
+  extraversion_match_bonus: 4.0
+  extraversion_mismatch_penalty: -2.0
+
+auto_agent_base_weights:             # B 原值，pressure_urgency_weight 改名
+  base_score: 0.0
+  affinity_weight: 0.30
+  stress_urgency_weight: 0.5         # be-m12b 调参：0.25 → 0.5，船长更倾向给高压船员减压的选项
+  hull_emergency_weight: 0.15
+  emotional_underlay_weight: 0.05
+
+risk_level_values: {low: 0.0, normal: 0.25, medium: 0.5, high: 0.75, critical: 1.0}
+
+semantic_tag_to_ocean:               # §8.6，19 个 key
+  comfort:            {dim: agreeableness, polarity: high}
+  soft_approach:      {dim: agreeableness, polarity: high}
+  authority_command:  {dim: agreeableness, polarity: low}
+  override_judgement: {dim: agreeableness, polarity: low}
+  confrontation:      {dim: agreeableness, polarity: low}
+  tension:            {dim: agreeableness, polarity: low}
+  task_priority:      {dim: conscientiousness, polarity: high}
+  long_term_safety:   {dim: conscientiousness, polarity: high}
+  breakdown:          {dim: conscientiousness, polarity: low}
+  authority_failure:  {dim: conscientiousness, polarity: low}
+  short_term_gain:    {dim: conscientiousness, polarity: low}
+  safe_conservative:  {dim: neuroticism, polarity: high}
+  high_risk:          {dim: neuroticism, polarity: low}
+  human_touch:        {dim: openness, polarity: high}
+  unconventional:     {dim: openness, polarity: high}
+  protocol_bound:     {dim: openness, polarity: low}
+  shared_burden:      {dim: extraversion, polarity: high}
+  collaborative:      {dim: extraversion, polarity: high}
+  delegate_duty:      {dim: extraversion, polarity: low}
+
+tag_validator:
+  similarity_threshold: 0.85         # B
+  ambiguity_delta: 0.05              # B
+  critical_keywords: [KILL, DEATH, DIE, SUICIDE, DESTROY, EJECT, DELETE, OVERRIDE_STATE, SET_]
+
+vote:                                # B，reserved
+  preview_seconds: 10
+  window_seconds: 25
+  buffer_after_close: 2
+  min_valid_count: 3
+
+context_templates:                   # §6.5
+  event_summary: "{title}：{skeleton_text}"
+  quiet_summary: "第{round}回合：船上无事。"
+  decision: "{option_id}:{causal_tag}"
+
+export:
+  csv_filename: simulation_out.csv
+  jsonl_filename: simulation_log.jsonl
+  csv_float_decimals: 4
+
+world:
+  room_ids: [engine_control, workshop, hydro, security, armory, dome, nav, bridge,
+             core, logistics, medbay, counsel, galley, mess,
+             cabin_zhou, cabin_lu, cabin_lin, washroom, cabin_ali, cabin_su, cabin_chen, escape_bay, vault]
+  activity_intents: [work, rest, social, patrol, treat, event]
+
+snapshot_required_fields: [character_id, character_brief, speech_style, core_belief, ocean, current_stress,
+                           latent_tension, affinity_to_target, active_memory_tags, token_anchor, forbidden_voice]   # C 第六部分，M3
+
+characters:                          # C 第二部分 + 8.7；6 人同构
+  zhou_shenxing:
+    name: 周慎行
+    short: 老周
+    role: 总运维工程师
+    age: 54
+    ocean: {openness: 0.30, conscientiousness: 0.95, extraversion: 0.20, agreeableness: 0.45, neuroticism: 0.30}
+    core_belief: 机器不倒，灯火不灭，人类余脉就不算断绝。
+    character_brief: 把舰船当最后家人的老工程师，寡言、固执、以修复对抗丧失。
+    speech_style: 短句极简、无情绪修饰、少解释、只讲事实结果、沉默大于言语。
+    token_anchor: 压力波动或内心动摇时，无意识摩挲女儿留下的合金扳手。
+    forbidden_voice: [多话, 情绪化倾诉, 主动示弱, 轻易认同外行指令]
+    cabin: cabin_zhou
+    home_rooms: [engine_control, workshop, core]
+  lin_zhiwan:
+    name: 林知晚
+    short: 林知晚
+    role: 首席医疗官
+    age: 29
+    ocean: {openness: 0.68, conscientiousness: 0.82, extraversion: 0.45, agreeableness: 0.92, neuroticism: 0.78}
+    core_belief: 只要有人被温柔接住，这艘漂流的船就不算冰冷。
+    character_brief: 全船唯一医疗心理官，高共情内耗，治愈他人、自愈无能。
+    speech_style: 温柔轻缓、共情优先、细腻包容、克制柔软。
+    token_anchor: 无力、焦虑、目睹他人透支时，会握紧师父遗留的听诊器。
+    forbidden_voice: [冷漠强硬, 刻薄指责, 彻底摆烂, 放弃救助]
+    cabin: cabin_lin
+    home_rooms: [medbay, counsel]
+  su_yan:
+    name: 苏砚
+    short: 苏砚
+    role: 导航官
+    age: 34
+    ocean: {openness: 0.82, conscientiousness: 0.78, extraversion: 0.25, agreeableness: 0.40, neuroticism: 0.66}
+    core_belief: 只要还在算，就还没有迷航。
+    character_brief: 背负母船航线愧疚的导航官，冷静精确，用演算代替情绪。
+    speech_style: 精确克制、以数据和概率开口、几乎不用语气词、回避情绪话题。
+    token_anchor: 压力上升或提及母船时，握紧或翻转私自备份的母船航线数据卡。
+    forbidden_voice: [撒娇轻快, 模糊表达, 推卸航线责任, 轻易自我安慰]
+    cabin: cabin_su
+    home_rooms: [nav, bridge, dome]
+  a_li:
+    name: 阿荔
+    short: 阿荔
+    role: 生态官
+    age: 26
+    ocean: {openness: 0.75, conscientiousness: 0.60, extraversion: 0.80, agreeableness: 0.78, neuroticism: 0.42}
+    core_belief: 种子还在发芽，明天就还会来。
+    character_brief: 守护生态中庭的年轻生态官，开朗热情，对"放弃"寸步不让。
+    speech_style: 明亮口语化、爱用植物打比方、先关心人再说事、生气时语速变快但不刻薄。
+    token_anchor: 作物受损或有人提出牺牲时，握住装着母星稻种的玻璃管举到灯下看。
+    forbidden_voice: [冷漠算计, 轻易同意牺牲, 长期消沉]
+    cabin: cabin_ali
+    home_rooms: [hydro]
+  chen_mo:
+    name: 陈默
+    short: 陈默
+    role: 后勤官
+    age: 50
+    ocean: {openness: 0.22, conscientiousness: 0.90, extraversion: 0.18, agreeableness: 0.55, neuroticism: 0.35}
+    core_belief: 账算清楚，人才活得下去。
+    character_brief: 老周的旧同僚，管着全船的账，总得有人说不的那个人。
+    speech_style: 极简平铺、多用数字和"够/不够/不行"、偶尔冷幽默、拒绝时语气平静。
+    token_anchor: 配给争议或库存告急时，翻开纸质账本、划掉一行、再合上。
+    forbidden_voice: [夸张煽情, 无数据承诺够用, 当众指责他人]
+    cabin: cabin_chen
+    home_rooms: [logistics]
+  lu_ye:
+    name: 陆野
+    short: 陆野
+    role: 安保官
+    age: 38
+    ocean: {openness: 0.28, conscientiousness: 0.85, extraversion: 0.35, agreeableness: 0.30, neuroticism: 0.58}
+    core_belief: 规矩守住了，人才守得住。
+    character_brief: 亲手拉下脱离闸的安保官，铁律克制，每晚重看那 4 秒。
+    speech_style: 命令式短句、用词规范、常用"确认/执行/不行"、谈及分离那天时沉默或只陈述事实。
+    token_anchor: 压力上升或涉及封锁区、武器库时，握住挂在胸前的封锁闸钥匙。
+    forbidden_voice: [嬉笑油滑, 为分离决定辩解, 违规后若无其事]
+    cabin: cabin_lu
+    home_rooms: [security, armory]

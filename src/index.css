@@ -1,0 +1,283 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Redship AI Live · 设计系统
+   深空工业风：近黑底 + 钢灰面板 + 信号红 / 遥测青 双强调色
+   ============================================================ */
+
+@theme {
+  /* 底色与面板 */
+  --color-void: #07090d;
+  --color-hull-950: #0b0e14;
+  --color-hull-900: #0e1219;
+  --color-hull-850: #12161f;
+  --color-hull-800: #161c27;
+  --color-hull-700: #1d2432;
+
+  /* 描边 */
+  --color-line: #1f2836;
+  --color-line-strong: #2c3849;
+
+  /* 文字 */
+  --color-ash-100: #e9eef5;
+  --color-ash-200: #c6d0dd;
+  --color-ash-300: #9daabb;
+  --color-ash-400: #74839a;
+  --color-ash-500: #56657c;
+  --color-ash-600: #404d61;
+
+  /* 强调色 */
+  --color-signal: #ff5c4d;       /* 红船信号红 */
+  --color-signal-dim: #a6382e;
+  --color-signal-soft: #ff5c4d1a;
+  --color-telemetry: #35d0ba;    /* 遥测青 */
+  --color-telemetry-soft: #35d0ba1a;
+  --color-caution: #f0b429;      /* 警戒琥珀 */
+  --color-caution-soft: #f0b4291a;
+
+  --font-sans: system-ui, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+
+/* ---------- 基础 ---------- */
+
+html, body, #root { height: 100%; }
+
+body {
+  background:
+    radial-gradient(1200px 600px at 75% -10%, #0d1420 0%, transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, #0c1118 0%, transparent 55%),
+    var(--color-void);
+  color: var(--color-ash-200);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: #ff5c4d40; color: #fff; }
+
+* { scrollbar-width: thin; scrollbar-color: #263143 transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #263143; border-radius: 4px; }
+*::-webkit-scrollbar-thumb:hover { background: #33415a; }
+*::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---------- 面板（工业控制台卡片） ---------- */
+
+.panel {
+  position: relative;
+  background: linear-gradient(180deg, #0f141c 0%, #0d1118 100%);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+}
+
+.panel-glow { box-shadow: inset 0 1px 0 0 #ffffff06; }
+
+/* 面板四角刻度装饰 */
+.panel-corners::before,
+.panel-corners::after {
+  content: "";
+  position: absolute;
+  width: 10px; height: 10px;
+  pointer-events: none;
+}
+.panel-corners::before {
+  top: -1px; right: -1px;
+  border-top: 1px solid #3a4a61;
+  border-right: 1px solid #3a4a61;
+}
+.panel-corners::after {
+  bottom: -1px; left: -1px;
+  border-bottom: 1px solid #3a4a61;
+  border-left: 1px solid #3a4a61;
+}
+
+/* 微型大写标签（NASA 风格标注） */
+.micro-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ash-500);
+}
+
+/* 等宽数据读数 */
+.readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 动画 ---------- */
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 #ff5c4d66; }
+  50% { opacity: 0.55; box-shadow: 0 0 0 5px #ff5c4d00; }
+}
+.live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+
+@keyframes marquee-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: marquee-x 48s linear infinite;
+}
+
+@keyframes danmaku-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% - 60px)); }
+}
+
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.bubble-in { animation: bubble-in 0.24s ease-out both; }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-in { animation: page-in 0.32s ease-out both; }
+
+@keyframes value-flash {
+  0% { color: var(--color-telemetry); }
+  100% { color: inherit; }
+}
+.value-flash { animation: value-flash 0.9s ease-out; }
+
+@keyframes scan-sweep {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(400%); }
+}
+.scan-line {
+  position: absolute; left: 0; right: 0; height: 60px;
+  background: linear-gradient(180deg, transparent, #35d0ba0d, transparent);
+  animation: scan-sweep 9s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes star-drift {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: -600px 0, -400px 0, -300px 0; }
+}
+
+/* ---------- 3D 视口（RED-01） ---------- */
+
+@keyframes vp-core {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 40px #ff8a4daa; }
+  50% { transform: scale(1.08); box-shadow: 0 0 66px #ffb27dcc; }
+}
+@keyframes vp-walk {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-4px) rotate(1deg); }
+}
+@keyframes vp-work {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(-2px) rotate(-3deg); }
+  70% { transform: translateY(-1px) rotate(2.4deg); }
+}
+@keyframes vp-talk {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-2.5px); }
+  80% { transform: translateY(-1px); }
+}
+@keyframes vp-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes vp-spark {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px) scale(0.4); }
+}
+@keyframes vp-dust {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10% { opacity: 0.7; }
+  90% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(-70px, 34px); }
+}
+@keyframes vp-cut {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* ---------- 组件级工具 ---------- */
+
+.tnav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  color: var(--color-ash-400);
+  transition: color 0.15s, background 0.15s;
+  cursor: pointer;
+  user-select: none;
+}
+.tnav-item:hover { color: var(--color-ash-200); background: #141a24; }
+.tnav-item.active { color: var(--color-ash-100); background: #171f2b; }
+.tnav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -1px; top: 20%;
+  height: 60%; width: 2px;
+  background: var(--color-signal);
+  border-radius: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-ash-300);
+  background: #131a24;
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--color-line-strong);
+  background: #131a24;
+  color: var(--color-ash-200);
+  font-size: 12.5px;
+  transition: all 0.15s;
+  cursor: pointer;
+  user-select: none;
+}
+.btn:hover { border-color: #3d4d66; background: #182134; color: #fff; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { border-color: #8a332b; background: #23120f; color: #ff8a7d; }
+.btn-primary:hover { border-color: var(--color-signal); background: #2e1512; color: #ffb3a9; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--color-ash-400); }
+.btn-ghost:hover { color: var(--color-ash-100); background: #141a24; }
+
+input, select, textarea {
+  outline: none;
+  background: #0d1219;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  color: var(--color-ash-200);
+}
+input:focus, select:focus, textarea:focus { border-color: #3d4d66; }
+
+/* JSON 高亮 */
+.jx-key { color: #7fb3d5; }
+.jx-str { color: #d4a95c; }
+.jx-num { color: #e07856; }
+.jx-bool { color: #35d0ba; }
+.jx-null { color: #6b7a90; }
+.jx-punct { color: #56657c; }

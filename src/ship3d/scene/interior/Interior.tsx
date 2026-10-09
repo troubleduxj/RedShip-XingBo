@@ -1,0 +1,129 @@
+/* ============================================================
+   舱内（FEAT-003，取代 FEAT-001 灰盒）：按 ship.config SEGMENTS 分组合批（FEAT-004 起整船一段，见 SEGMENTS 注释），
+   每段两个 StaticBatch 根：structure（layer 0：墙、楼板、大家具、屏幕、灯）与 detail（layer 2：小件 / 铭牌）。
+   全景 / 楼层镜头（layers 0 + 1）不画 detail，舱室 / 跟随镜头（0 + 2）不画 glb 船壳。
+   动态件（门扇、楼层灯、轿厢）不进合批。外观模式隐藏整个 Interior。
+   前脸门框 / 包边（FrontFace）与前脸门扇（Doors）在 LAYERS.FRONT，舱室镜头不画；舱室镜头另画剖切面遮罩（RoomCutMask，LAYERS.MASK）。
+   调试模式点击舱室内衬 → focusRoom（原 mesh 合批后隐藏，但仍在 layer 0 可被射线命中）。
+   ============================================================ */
+import type { ThreeEvent } from '@react-three/fiber';
+import type { ComponentType } from 'react';
+import { LAYERS, SEGMENTS, type RoomId, type SegmentDef } from '../../ship.config';
+import { useShipStage } from '../../stage/ShipStageContext';
+import { isMonitorWall } from '../../stage/stageReducer';
+import { StaticBatch } from '../batch/StaticBatch';
+import { Corridor } from './Corridor';
+import { Doors } from './Doors';
+import { ElevatorCar, FloorIndicators, ShaftStatic } from './ElevatorShaft';
+import { Fillers } from './Fillers';
+import { FrontFace } from './FrontFace';
+import { RoomCutMask } from './RoomCutMask';
+import { Ladder } from './Ladder';
+import { CabinProps } from './props/CabinProps';
+import { BridgeProps, DomeProps, NavProps } from './props/CommandProps';
+import { PartCtx, RoomLocal, type Part } from './props/common';
+import { ArmoryProps, LogisticsProps, SecurityProps } from './props/GuardProps';
+import { CounselProps, GalleyProps, HydroProps, MedbayProps, MessProps, WashroomProps } from './props/LivingProps';
+import { CoreProps, EngineControlProps, WorkshopProps } from './props/PowerProps';
+import { EscapeBayProps, VaultProps } from './props/SealedProps';
+import { RoomShell } from './RoomShell';
+import { Slabs } from './Slabs';
+
+const cabin = (id: RoomId) => () => <CabinProps id={id} />;
+
+/** 每舱一个道具组件（舱内局部坐标） */
+export const ROOM_PROPS: Record<RoomId, ComponentType> = {
+  engine_control: EngineControlProps,
+  workshop: WorkshopProps,
+  hydro: HydroProps,
+  security: SecurityProps,
+  armory: ArmoryProps,
+  dome: DomeProps,
+  nav: NavProps,
+  core: CoreProps,
+  logistics: LogisticsProps,
+  medbay: MedbayProps,
+  counsel: CounselProps,
+  galley: GalleyProps,
+  mess: MessProps,
+  bridge: BridgeProps,
+  cabin_zhou: cabin('cabin_zhou'),
+  cabin_lu: cabin('cabin_lu'),
+  cabin_lin: cabin('cabin_lin'),
+  washroom: WashroomProps,
+  cabin_ali: cabin('cabin_ali'),
+  cabin_su: cabin('cabin_su'),
+  cabin_chen: cabin('cabin_chen'),
+  escape_bay: EscapeBayProps,
+  vault: VaultProps,
+};
+
+type PickFn = (id: RoomId) => ((e: ThreeEvent<MouseEvent>) => void) | undefined;
+
+function SegmentContent({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
+  return (
+    <>
+      {seg.rooms.map((id) => {
+        const Props = ROOM_PROPS[id];
+        return (
+          <group key={id}>
+            <RoomShell id={id} onPick={pick(id)} />
+            <RoomLocal id={id}>
+              <Props />
+            </RoomLocal>
+          </group>
+        );
+      })}
+      <Fillers ids={seg.fillers} />
+      {seg.shared && (
+        <>
+          <Slabs />
+          <Corridor />
+          <Ladder />
+          <ShaftStatic />
+        </>
+      )}
+    </>
+  );
+}
+
+function Segment({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
+  const part = (p: Part, layer: number) => (
+    <StaticBatch layer={layer}>
+      <PartCtx.Provider value={p}>
+        <SegmentContent seg={seg} pick={p === 'structure' ? pick : () => undefined} />
+      </PartCtx.Provider>
+    </StaticBatch>
+  );
+  return (
+    <group name={`seg:${seg.id}`}>
+      {part('structure', LAYERS.BASE)}
+      {part('detail', LAYERS.DETAIL)}
+    </group>
+  );
+}
+
+export function Interior({ debug }: { debug: boolean }) {
+  const { state, api } = useShipStage();
+  // 监控墙时默认相机不渲染，按它做射线拾取会点到看不见的舱室 → 关闭
+  const canPick = debug && !isMonitorWall(state);
+  const pick: PickFn = (id) =>
+    canPick
+      ? (e) => {
+          e.stopPropagation();
+          api.focusRoom(id);
+        }
+      : undefined;
+  return (
+    <group visible={state.mode === 'cutaway'}>
+      {SEGMENTS.map((s) => (
+        <Segment key={s.id} seg={s} pick={pick} />
+      ))}
+      <FrontFace />
+      <Doors />
+      <RoomCutMask />
+      <FloorIndicators />
+      <ElevatorCar />
+    </group>
+  );
+}

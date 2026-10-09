@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {"id": 1, "severity": "non-blocking", "confidence": "confirmed", "label": "create 后被自身 cues 强化", "detail": "§7.3 第 2 步 cues 未排除本回合刚 create 的记忆；10 个 tag 的新记忆立即 +0.15（如 FORCED_REST_RESENTED 0.6→0.75 越过 0.7 阈值）。在 §7.3 明确 cues 是否跳过本回合新建条目。"},
+    {"id": 2, "severity": "non-blocking", "confidence": "confirmed", "label": "OCEAN 未写全且无测试", "detail": "params 示例只写了老周的 OCEAN，其余 5 人仅注明取自 C；test_config 核对清单不含 OCEAN。在 §13.1 列出 6×5 表，test_config 断言 6 人 OCEAN 等于文档 C。"},
+    {"id": 3, "severity": "non-blocking", "confidence": "likely", "label": "EVT_MOTHERSHIP_SIGNAL 几乎不可达", "detail": "su 分支首次触发前最多累积 1 条负面记忆（HIDDEN_DATACARD 只被本事件选项 T24 cue）；lu 分支依赖默认船长不倾向的 T19/T20/T27。增加事件外的 su 负面 cue 路径（如 T09 cues 加 data_audit），或注明默认参数下预期不触发。"},
+    {"id": 4, "severity": "non-blocking", "confidence": "confirmed", "label": "打分公式“与 A 原式逐字一致”表述过度", "detail": "A 将匹配项与相反项按维度分别求和，设计对每个 semantic tag 同时计两项。保留公式，改为说明这是对 A 未定义判定的连续混合解释。"},
+    {"id": 5, "severity": "non-blocking", "confidence": "confirmed", "label": "结构验收第 3 条在归零回合不成立", "detail": "强度被裁剪到 0 的那一回合下降量小于 decay_rate。改为 min(decay_rate, 当前强度)。"},
+    {"id": 6, "severity": "non-blocking", "confidence": "likely", "label": "--load-state 不校验不变量", "detail": "I3/I4 只在提交时检查，被改过 OCEAN/投影的状态文件会以回滚（退出码 2）而非 ConfigError 暴露。StateStore.load 后立即跑 I2–I7 并抛 ConfigError。"}
+  ],
+  "reviewDoc": "d:\\Projects\\redship\\.agents\\tasks/be-m12-design-review.md"
+}

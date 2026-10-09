@@ -1,0 +1,50 @@
+{
+ "out": {
+  "portrait-full-cutaway": {
+   "id": "CAM-SEC-01",
+   "dc": 336
+  },
+  "pick": {
+   "id": "CAM-SEC-01"
+  },
+  "landscape-full-cutaway": {
+   "id": "CAM-SEC-01",
+   "dc": 336
+  },
+  "page-toString": {
+   "hasMain": true,
+   "textLen": 2940,
+   "pageerror": 0,
+   "errors": [],
+   "warnings": 2
+  },
+  "page-__proto__": {
+   "hasMain": true,
+   "textLen": 2999,
+   "pageerror": 0,
+   "errors": [
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique"
+   ],
+   "warnings": 2
+  },
+  "page-constructor": {
+   "hasMain": true,
+   "textLen": 3060,
+   "pageerror": 0,
+   "errors": [],
+   "warnings": 2
+  },
+  "page-hasOwnProperty": {
+   "hasMain": true,
+   "textLen": 3147,
+   "pageerror": 0,
+   "errors": [
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique"
+   ],
+   "warnings": 2
+  }
+ },
+ "logs": []
+}

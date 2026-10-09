@@ -1,0 +1,102 @@
+/* ============================================================
+   镜头系统：useShotCamera(camera, shot, aspect, world) 根据机位状态计算目标机位，
+   每帧指数阻尼平滑过渡 position / target / fov；near 与 layers 直接取 Shot。
+   主视图（CameraRig）与 FEAT-004 监控墙的每一路画面共用这个 hook。
+   跟随模式每帧以角色实时位置更新目标；电梯流程中镜头随被跟随者纵向位移同步升降，
+   只对相对偏移做阻尼（见 cameraStep.ts）。
+   ============================================================ */
+import { useFrame, useThree } from '@react-three/fiber';
+import { useRef } from 'react';
+import * as THREE from 'three';
+import { CAMERAS, NO_SAFE, cutawayShot, deckShot, exteriorShot, followShot, roomShot, type CrewId, type Shot, type ViewDeck } from '../ship.config';
+import type { AgentState } from '../sim/crewAgent';
+import type { ShipWorld } from '../sim/scheduler';
+import { useShipStage } from '../stage/ShipStageContext';
+import type { ShotState, StageLayout } from '../stage/types';
+import { useShipWorld } from '../stage/WorldContext';
+import { dampFactor, stepCamera } from './cameraStep';
+
+/** 处于电梯流程中的状态：跟随机位切到井道机位 */
+export const ELEVATOR_STATES = new Set<AgentState>(['waitingElevator', 'boarding', 'riding', 'exiting']);
+
+/** ShotState → Shot（t 为场景时钟，驱动掠飞 / 环绕）；横屏剖面 / 楼层 / 舱室镜头避开播报条与 ShipMap */
+export function computeShot(shot: ShotState, aspect: number, world: ShipWorld, t: number, layout?: StageLayout): Shot {
+  const landscape = layout === 'landscape';
+  switch (shot.kind) {
+    case 'exterior':
+      return exteriorShot(shot.extId ?? 'front34', aspect, t);
+    case 'cutaway':
+      return cutawayShot(aspect, landscape ? CAMERAS.safe.landscape : CAMERAS.safe.feed);
+    case 'deck':
+      return deckShot(shot.deck as ViewDeck, aspect, landscape ? CAMERAS.safe.landscape : NO_SAFE);
+    case 'room':
+      return roomShot(shot.room!, shot.camIndex ?? 0, aspect, landscape ? CAMERAS.safe.landscape : NO_SAFE);
+    case 'follow': {
+      const a = world.byId[shot.crew!];
+      return followShot(a.pos, ELEVATOR_STATES.has(a.state), aspect, a.state === 'riding' ? world.elevator.y : undefined);
+    }
+  }
+}
+
+/**
+ * cut = true：机位编号变化时直接切过去（监控墙各路画面像真实监控一样硬切，不从上一路的机位飞过来）。
+ * camera.aspect 由调用方负责（主视图由 R3F 维护，监控墙按每路画面宽高比设置）。
+ */
+export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, aspect: number, world: ShipWorld, layout?: StageLayout, cut = false) {
+  const target = useRef(new THREE.Vector3());
+  const inited = useRef(false);
+  const lastId = useRef(shot.id);
+  const layersKey = useRef('');
+  /** 电梯流程跟随：上一帧被跟随者的纵向位置（让镜头随轿厢同步升降） */
+  const carried = useRef<{ crew: CrewId; y: number } | null>(null);
+
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.1);
+    if (cut && shot.id !== lastId.current) inited.current = false;
+    lastId.current = shot.id;
+    const s = computeShot(shot, aspect, world, clock.elapsedTime, layout);
+
+    let carryY = 0;
+    const a = shot.kind === 'follow' ? world.byId[shot.crew!] : null;
+    if (a && ELEVATOR_STATES.has(a.state)) {
+      const prev = carried.current;
+      if (prev && prev.crew === a.id) carryY = a.pos.y - prev.y;
+      carried.current = { crew: a.id, y: a.pos.y };
+    } else carried.current = null;
+
+    if (!inited.current) {
+      // 首帧直接就位，避免开场从原点飞入
+      camera.position.set(...s.pos);
+      target.current.set(...s.target);
+      camera.fov = s.fov;
+      camera.far = CAMERAS.far;
+      inited.current = true;
+    }
+    const k = dampFactor(CAMERAS.damping, dt);
+    stepCamera(camera.position, target.current, s, carryY, k);
+    camera.lookAt(target.current);
+    camera.fov += (s.fov - camera.fov) * k;
+    camera.near = s.near ?? CAMERAS.near;
+    camera.updateProjectionMatrix();
+
+    // 舱室镜头：RoomCutMask（剖切面遮罩）与 Crew（跨门淡出）按渲染时的相机读这个字段
+    camera.userData.roomCut = shot.kind === 'room' ? shot.room : null;
+
+    const key = s.layers.join(',');
+    if (key !== layersKey.current) {
+      camera.layers.disableAll();
+      for (const l of s.layers) camera.layers.enable(l);
+      layersKey.current = key;
+    }
+  });
+}
+
+/** 主视图镜头 */
+export function CameraRig() {
+  const { state } = useShipStage();
+  const { world } = useShipWorld();
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  useShotCamera(camera, state.shot, size.width / Math.max(1, size.height), world, state.layout);
+  return null;
+}

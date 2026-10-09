@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "approved": true,
+  "findings": [
+    "[不阻塞] 3/4 后视尾锥偏“银”(preview/xingbo_v4_hero_rear.png)：压暗 EMIT_exhaust_cone 底色或提高尾锥粗糙度，减弱镜面高光，让 3/4 角度主要读出内壁喷光；网页端可调低 specular/envMapIntensity 补偿。",
+    "[不阻塞] 腹部瓦片主网格过于整齐(preview/xingbo_v4_bottom.png)：大格逐行错开半格或尺寸在 1.4–1.9 m 随机，腹部瓦缝混合比从 0.22–0.28 降到 0.12–0.18，尾流/油污条纹对比度提高一档。",
+    "[不阻塞] 拼版 preview/xingbo_v4_sheet.jpg 的版本字样似乎仍是 v4.2：把 sheet.py 中的版本改为 v4.3，下次构建时更新。",
+    "[交接] 烘焙底色已乘 50% AO，ORM 的 R 通道里还有一份 AO：前端需关闭 aoMap 或把 aoMapIntensity 设为 ≤0.5，否则暗部叠加两次。",
+    "[不阻塞] xingbo_v4_decks.md 第 82 行前起落架数字(铰点约 X 35.5，舱体约 X 35.4–40.7)和实测(铰点 X 36.2，舱体 X 35.43–41.11)不一致：同步成实测值。"
+  ],
+  "reviewDoc": "d:\\Projects\\redship\\.agents\\tasks\\p2b-review.md"
+}

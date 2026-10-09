@@ -1,0 +1,10 @@
+﻿{
+  "source": "art/ship/export/xingbo_web.glb",
+  "kind": "web",
+  "sha256": "91de168dd7ba52708861f7266ea0fce9949cba487bb497a9d34ce50d0b398764",
+  "bytes": 19295260,
+  "copiedAt": "2026-10-06T19:31:10+08:00",
+  "ready": true,
+  "readySha256": "738ecaf178f7c26bafdbaef0acd53ef271c57255788bd222451d36406fdf2072",
+  "readyGenerated": "2026-10-05 07:46:17"
+}

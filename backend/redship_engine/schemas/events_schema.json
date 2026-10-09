@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/events_schema.json",
+  "title": "events.yaml (design §9.1)",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": {"type": "string", "pattern": "^(EVT|MICRO)_[A-Z0-9_]+$"},
+  "additionalProperties": {"$ref": "#/$defs/event"},
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "location", "actors", "priority", "trigger", "options"],
+      "properties": {
+        "kind": {"type": "string", "enum": ["major", "micro"]},
+        "title": {"type": "string", "minLength": 1},
+        "location": {"$ref": "#/$defs/name"},
+        "actors": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/name"}},
+        "priority": {"type": "integer"},
+        "trigger": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/condition"}]},
+        "options": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"$ref": "#/$defs/option"}}
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option_id", "skeleton_text", "causal_tag", "requires"],
+      "properties": {
+        "option_id": {"type": "string", "pattern": "^[A-D]$"},
+        "skeleton_text": {"type": "string", "minLength": 1, "maxLength": 20},
+        "causal_tag": {"type": "string", "pattern": "^TAG_[A-Z0-9_]+$"},
+        "requires": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/condition"}]}
+      }
+    },
+    "condition": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "stress": {"$ref": "#/$defs/stress_node"},
+        "affinity": {"$ref": "#/$defs/affinity_node"},
+        "affinity_shift": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pair"],
+          "properties": {
+            "pair": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+                     "items": {"$ref": "#/$defs/name"}}
+          }
+        },
+        "memory_active": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["crew", "memory_tag"],
+          "properties": {
+            "crew": {"$ref": "#/$defs/name"},
+            "memory_tag": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}
+          }
+        },
+        "memory_accumulation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["crew"],
+          "properties": {"crew": {"$ref": "#/$defs/name"}}
+        },
+        "all": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/condition"}},
+        "any": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/condition"}},
+        "not": {"$ref": "#/$defs/condition"}
+      }
+    },
+    "stress_node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["crew"],
+      "properties": {
+        "crew": {"$ref": "#/$defs/name"},
+        "at_least": {"$ref": "#/$defs/name"},
+        "below": {"$ref": "#/$defs/name"}
+      },
+      "oneOf": [{"required": ["at_least"]}, {"required": ["below"]}]
+    },
+    "affinity_node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target"],
+      "properties": {
+        "source": {"$ref": "#/$defs/name"},
+        "target": {"$ref": "#/$defs/name"},
+        "at_least": {"$ref": "#/$defs/name"},
+        "below": {"$ref": "#/$defs/name"}
+      },
+      "oneOf": [{"required": ["at_least"]}, {"required": ["below"]}]
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/init_state_schema.json",
+  "title": "init_state.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["round", "hull", "crew", "affinity", "captain_projection", "initial_memories"],
+  "properties": {
+    "round": {"type": "integer", "minimum": 0},
+    "hull": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["health"],
+      "properties": {"health": {"$ref": "#/$defs/pct"}}
+    },
+    "crew": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/crew_id"},
+      "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stress", "latent_tension", "room_id", "activity_intent"],
+        "properties": {
+          "stress": {"$ref": "#/$defs/pct"},
+          "latent_tension": {"$ref": "#/$defs/pct"},
+          "room_id": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/room_id"}]},
+          "activity_intent": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/activity_intent"}]}
+        }
+      }
+    },
+    "affinity": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/crew_id"},
+      "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {"$ref": "#/$defs/crew_id"},
+        "minProperties": 5,
+        "maxProperties": 5,
+        "additionalProperties": {"$ref": "#/$defs/pct"}
+      }
+    },
+    "captain_projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["to_captain", "from_captain"],
+      "properties": {
+        "to_captain": {"$ref": "#/$defs/per_crew_pct"},
+        "from_captain": {"$ref": "#/$defs/per_crew_pct"}
+      }
+    },
+    "initial_memories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "holder", "tag", "summary", "emotion_bias", "weight", "trauma", "decay_rate",
+          "emotion_valence", "trigger_tags"
+        ],
+        "properties": {
+          "holder": {"$ref": "#/$defs/crew_id"},
+          "tag": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+          "summary": {"type": "string", "minLength": 1},
+          "emotion_bias": {"type": "string", "minLength": 1},
+          "weight": {"type": "number", "minimum": 0, "maximum": 1},
+          "trauma": {"type": "boolean"},
+          "decay_rate": {"type": "number", "minimum": 0},
+          "emotion_valence": {"type": "number", "minimum": -1, "maximum": 1},
+          "trigger_tags": {
+            "type": "array",
+            "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "crew_id": {
+      "type": "string",
+      "enum": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"]
+    },
+    "room_id": {
+      "type": "string",
+      "enum": [
+        "engine_control", "workshop", "hydro", "security", "armory", "dome", "nav", "bridge",
+        "core", "logistics", "medbay", "counsel", "galley", "mess",
+        "cabin_zhou", "cabin_lu", "cabin_lin", "washroom", "cabin_ali", "cabin_su", "cabin_chen",
+        "escape_bay", "vault"
+      ]
+    },
+    "activity_intent": {
+      "type": "string",
+      "enum": ["work", "rest", "social", "patrol", "treat", "event"]
+    },
+    "pct": {"type": "number", "minimum": 0, "maximum": 100},
+    "per_crew_pct": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/crew_id"},
+      "required": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"],
+      "additionalProperties": {"$ref": "#/$defs/pct"}
+    }
+  }
+}

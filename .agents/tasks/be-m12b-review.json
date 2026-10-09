@@ -1,0 +1,18 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": 1,
+      "severity": "non-blocking",
+      "label": "(d) 后续方案漏了选项级亲和门控",
+      "detail": "tuning-report §3 R9 / §8 任务 1 只给出“亲和向初值回归”新机制；events.yaml 选项 requires 已支持 affinity below（brief 允许改条件），应在 §8 任务 1 列为备选并说明会改变选项可见性、需用户确认，再与回归机制比较。"
+    },
+    {
+      "id": 2,
+      "severity": "non-blocking",
+      "label": "README 没写 tune_stats 退出码",
+      "detail": "README 退出码只覆盖引擎 CLI（0/1/2），tools\\tune_stats.py 当前以 3 退出；在 README 调参命令旁注明“四个目标全部达成返回 0，否则 3，当前为 3，见 tuning-report §6”。"
+    }
+  ],
+  "reviewDoc": "d:\\Projects\\redship\\.agents\\tasks\\be-m12b-review.md"
+}

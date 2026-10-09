@@ -1,0 +1,466 @@
+# 《红船·星泊》行为 tag 表（设计 be-m12 §8.1 / §8.7；T09 cues 按计划 D3）
+# 这是唯一允许描述“行为 → 状态修改”的地方。stress 只写 cause 名，数值由 params.stress_deltas 查表；
+# 亲和 delta 必须落在 source 的允许区间（§8.4）；所有新建记忆都是普通记忆（trauma: false）。
+# 每个 tag 恰好 6 个字段：desc、semantic_tags、stress_delta、affinity_effects、memory_trigger、risk_level。
+
+# T01
+TAG_ZHOU_CONTINUE_REPAIR:
+  desc: 老周继续高危抢修，排除故障
+  semantic_tags: [task_priority, high_risk, delegate_duty]
+  stress_delta:
+    - {crew: zhou_shenxing, cause: fault_cleared}
+    - {crew: lin_zhiwan, cause: witness_overexertion}
+    - {crew: chen_mo, cause: zhou_overexertion}
+  affinity_effects:
+    - {source: lin_zhiwan, target: zhou_shenxing, delta: -5}
+  memory_trigger:
+    create:
+      - {memory_tag: WORK_OVERLOAD, holders: [zhou_shenxing], weight: 0.4, emotion_valence: -0.3,
+         trauma: false, emotion_bias: 又一次靠硬扛把故障压了下去, tag_list: [other_overexertion], summary: null}
+    cues: [other_overexertion]
+  risk_level: high
+
+# T02
+TAG_ZHOU_FORCE_REST:
+  desc: 船长强制老周停工轮休
+  semantic_tags: [authority_command, override_judgement, safe_conservative]
+  stress_delta:
+    - {crew: zhou_shenxing, cause: forced_rest}
+  affinity_effects: []
+  memory_trigger:
+    create:
+      - {memory_tag: FORCED_REST_RESENTED, holders: [zhou_shenxing], weight: 0.6, emotion_valence: -0.7,
+         trauma: false, emotion_bias: 外行又一次叫停了机器, tag_list: [authority_order, forced_rest], summary: null}
+    cues: [authority_order, forced_rest]
+  risk_level: normal
+
+# T03
+TAG_LIN_COMFORT_ZHOU:
+  desc: 林知晚到动力舱陪老周，递水不说话
+  semantic_tags: [comfort, human_touch, soft_approach]
+  stress_delta:
+    - {crew: zhou_shenxing, cause: silent_companionship}
+    - {crew: lin_zhiwan, cause: kindness_accepted}
+  affinity_effects:
+    - {source: zhou_shenxing, target: lin_zhiwan, delta: 5}
+    - {source: lin_zhiwan, target: zhou_shenxing, delta: 3}
+  memory_trigger:
+    create:
+      - {memory_tag: QUIET_CARE, holders: [zhou_shenxing, lin_zhiwan], weight: 0.4, emotion_valence: 0.5,
+         trauma: false, emotion_bias: 有人不说话也一直陪着, tag_list: [], summary: null}
+    cues: []
+  risk_level: low
+
+# T04
+TAG_LIN_INSIST_ZHOU_STOP:
+  desc: 支持林知晚以医疗权限叫停抢修
+  semantic_tags: [soft_approach, override_judgement, tension]
+  stress_delta:
+    - {crew: zhou_shenxing, cause: forced_stop_repair}
+    - {crew: lin_zhiwan, cause: care_rejected}
+  affinity_effects:
+    - {source: zhou_shenxing, target: lin_zhiwan, delta: -8}
+    - {source: lin_zhiwan, target: zhou_shenxing, delta: -5}
+  memory_trigger:
+    create:
+      - {memory_tag: CARE_REJECTED, holders: [lin_zhiwan], weight: 0.5, emotion_valence: -0.6,
+         trauma: false, emotion_bias: 关心被硬生生顶了回来, tag_list: [care_rejected], summary: null}
+    cues: [care_rejected, repair_interrupt]
+  risk_level: normal
+
+# T05
+TAG_CHEN_ACCOMPANY_ZHOU:
+  desc: 陈默去动力舱陪老周守夜
+  semantic_tags: [shared_burden, collaborative, human_touch]
+  stress_delta:
+    - {crew: zhou_shenxing, cause: silent_companionship}
+    - {crew: chen_mo, cause: quiet_with_zhou}
+  affinity_effects:
+    - {source: zhou_shenxing, target: chen_mo, delta: 4}
+    - {source: chen_mo, target: zhou_shenxing, delta: 3}
+  memory_trigger:
+    create:
+      - {memory_tag: OLD_COMRADES, holders: [zhou_shenxing, chen_mo], weight: 0.4, emotion_valence: 0.6,
+         trauma: false, emotion_bias: 老伙计还守在身边, tag_list: [], summary: null}
+    cues: []
+  risk_level: low
+
+# T06
+TAG_LIN_CONTINUE_ALONE:
+  desc: 林知晚继续独自承担全员疏导
+  semantic_tags: [task_priority, delegate_duty]
+  stress_delta:
+    - {crew: lin_zhiwan, cause: unable_stop_self_sacrifice}
+  affinity_effects: []
+  memory_trigger:
+    create: []
+    cues: [self_care_neglect]
+  risk_level: normal
+
+# T07
+TAG_CREW_CARE_FOR_LIN:
+  desc: 安排阿荔给林知晚送饭，替她值半班
+  semantic_tags: [comfort, collaborative, human_touch]
+  stress_delta:
+    - {crew: lin_zhiwan, cause: cared_back}
+    - {crew: a_li, cause: help_accepted}
+  affinity_effects:
+    - {source: lin_zhiwan, target: a_li, delta: 6}
+    - {source: a_li, target: lin_zhiwan, delta: 4}
+  memory_trigger:
+    create:
+      - {memory_tag: CARED_BACK, holders: [lin_zhiwan], weight: 0.6, emotion_valence: 0.7,
+         trauma: false, emotion_bias: 第一次被人反过来照顾, tag_list: [], summary: null}
+    cues: []
+  risk_level: low
+
+# T08
+TAG_SU_ROUTE_PEER_REVIEW:
+  desc: 请陈默逐项复核苏砚的航线
+  semantic_tags: [collaborative, long_term_safety, protocol_bound]
+  stress_delta:
+    - {crew: su_yan, cause: calculation_validated}
+  affinity_effects:
+    - {source: su_yan, target: chen_mo, delta: 4}
+    - {source: chen_mo, target: su_yan, delta: 3}
+  memory_trigger:
+    create:
+      - {memory_tag: ROUTE_CONFIRMED, holders: [su_yan], weight: 0.4, emotion_valence: 0.5,
+         trauma: false, emotion_bias: 数字终于有人一起核对过, tag_list: [], summary: null}
+    cues: []
+  risk_level: low
+
+# T09（cues 按 D3 增加 data_audit）
+TAG_SU_ROUTE_CHALLENGED:
+  desc: 在全员会上逐条质询苏砚的航线
+  semantic_tags: [confrontation, authority_command, protocol_bound]
+  stress_delta:
+    - {crew: su_yan, cause: calculation_challenged}
+    - {crew: su_yan, cause: forced_group_spotlight}
+  affinity_effects:
+    - {source: su_yan, target: zhou_shenxing, delta: -6}
+  memory_trigger:
+    create: []
+    cues: [calculation_challenged, route_decision, data_audit]
+  risk_level: medium
+
+# T10
+TAG_SU_SOLO_RECALC:
+  desc: 允许苏砚关在导航室独自重算
+  semantic_tags: [delegate_duty, unconventional]
+  stress_delta:
+    - {crew: su_yan, cause: quiet_solo_work}
+  affinity_effects: []
+  memory_trigger:
+    create: []
+    cues: [route_decision]
+  risk_level: low
+
+# T11
+TAG_SU_GUILT_ABSOLVED:
+  desc: 林知晚陪苏砚谈起母船
+  semantic_tags: [comfort, human_touch, unconventional]
+  stress_delta:
+    - {crew: su_yan, cause: guilt_absolved_by_other}
+    - {crew: su_yan, cause: mothership_mentioned}
+    - {crew: lin_zhiwan, cause: kindness_accepted}
+  affinity_effects:
+    - {source: su_yan, target: lin_zhiwan, delta: 6}
+    - {source: lin_zhiwan, target: su_yan, delta: 4}
+  memory_trigger:
+    create:
+      - {memory_tag: GUILT_SHARED, holders: [su_yan], weight: 0.6, emotion_valence: 0.4,
+         trauma: false, emotion_bias: 母船的事终于说出了口, tag_list: [mothership_signal], summary: null}
+    cues: [mothership_signal]
+  risk_level: medium
+
+# T12
+TAG_ALI_PROTECT_HYDRO:
+  desc: 优先保住生态中庭的供给
+  semantic_tags: [human_touch, short_term_gain]
+  stress_delta:
+    - {crew: a_li, cause: help_accepted}
+    - {crew: chen_mo, cause: ration_overruled}
+  affinity_effects:
+    - {source: chen_mo, target: a_li, delta: -6}
+  memory_trigger:
+    create: []
+    cues: [ration_decision]
+  risk_level: normal
+
+# T13
+TAG_CHEN_CUT_HYDRO_RATION:
+  desc: 采纳陈默的方案，削减水培配额
+  semantic_tags: [task_priority, long_term_safety, authority_command]
+  stress_delta:
+    - {crew: chen_mo, cause: inventory_balanced}
+    - {crew: a_li, cause: resource_cut_hydro}
+  affinity_effects:
+    - {source: a_li, target: chen_mo, delta: -8}
+  memory_trigger:
+    create:
+      - {memory_tag: HYDRO_CUT, holders: [a_li], weight: 0.5, emotion_valence: -0.6,
+         trauma: false, emotion_bias: 配额一刀砍在了苗床上, tag_list: [crop_loss, ration_decision], summary: null}
+    cues: [ration_decision]
+  risk_level: normal
+
+# T14
+TAG_DIVERT_HYDRO_POWER:
+  desc: 把生态中庭的电力切给动力舱
+  semantic_tags: [task_priority, short_term_gain, high_risk]
+  stress_delta:
+    - {crew: zhou_shenxing, cause: fault_cleared}
+    - {crew: a_li, cause: power_diverted_from_hydro}
+  affinity_effects:
+    - {source: a_li, target: zhou_shenxing, delta: -5}
+  memory_trigger:
+    create:
+      - {memory_tag: CROPS_DIMMED, holders: [a_li], weight: 0.5, emotion_valence: -0.6,
+         trauma: false, emotion_bias: 中庭的灯一盏盏暗了下去, tag_list: [crop_loss], summary: null}
+    cues: [crop_loss]
+  risk_level: medium
+
+# T15
+TAG_LIN_MEDIATE_ALI_CHEN:
+  desc: 请林知晚在餐厅调停阿荔和陈默
+  semantic_tags: [comfort, soft_approach, collaborative]
+  stress_delta:
+    - {crew: a_li, cause: help_accepted}
+    - {crew: lin_zhiwan, cause: unable_stop_self_sacrifice}
+  affinity_effects:
+    - {source: a_li, target: chen_mo, delta: 4}
+    - {source: chen_mo, target: a_li, delta: 3}
+  memory_trigger:
+    create: []
+    cues: [self_care_neglect]
+  risk_level: low
+
+# T16
+TAG_SHARED_MEAL:
+  desc: 召集全员在餐厅共进晚餐
+  semantic_tags: [collaborative, shared_burden, human_touch]
+  stress_delta:
+    - {crew: a_li, cause: shared_meal}
+    - {crew: su_yan, cause: forced_group_spotlight}
+    - {crew: chen_mo, cause: waste_witnessed}
+  affinity_effects:
+    - {source: lin_zhiwan, target: a_li, delta: 3}
+    - {source: a_li, target: lin_zhiwan, delta: 3}
+  memory_trigger:
+    create:
+      - {memory_tag: SHARED_MEAL, holders: [a_li, lin_zhiwan], weight: 0.4, emotion_valence: 0.6,
+         trauma: false, emotion_bias: 大家还能坐在一张桌上吃饭, tag_list: [], summary: null}
+    cues: []
+  risk_level: low
+
+# T17
+TAG_COOPERATION_FAILURE:
+  desc: 不干预，让阿荔和陈默自己解决
+  semantic_tags: [tension, breakdown, delegate_duty]
+  stress_delta:
+    - {crew: a_li, cause: crew_conflict_witnessed}
+  affinity_effects:
+    - {source: a_li, target: chen_mo, delta: -5}
+    - {source: chen_mo, target: a_li, delta: -5}
+  memory_trigger:
+    create:
+      - {memory_tag: RATION_QUARREL, holders: [a_li, chen_mo], weight: 0.4, emotion_valence: -0.4,
+         trauma: false, emotion_bias: 为配给吵到谁也不肯让步, tag_list: [ration_decision], summary: null}
+    cues: []
+  risk_level: normal
+
+# T18
+TAG_LU_HOLD_PROTOCOL:
+  desc: 支持陆野按协议拒开武器库
+  semantic_tags: [protocol_bound, authority_command, safe_conservative]
+  stress_delta:
+    - {crew: lu_ye, cause: crisis_resolved_by_protocol}
+    - {crew: zhou_shenxing, cause: expertise_questioned}
+  affinity_effects:
+    - {source: zhou_shenxing, target: lu_ye, delta: -6}
+  memory_trigger:
+    create: []
+    cues: []
+  risk_level: low
+
+# T19
+TAG_LU_OPEN_ARMORY:
+  desc: 命令陆野为老周开启武器库，取爆破切割装药
+  semantic_tags: [override_judgement, unconventional, high_risk]
+  stress_delta:
+    - {crew: lu_ye, cause: armory_access_dispute}
+    - {crew: zhou_shenxing, cause: work_recognized}
+  affinity_effects:
+    - {source: zhou_shenxing, target: lu_ye, delta: 4}
+  memory_trigger:
+    create:
+      - {memory_tag: ARMORY_OPENED, holders: [lu_ye], weight: 0.5, emotion_valence: -0.5,
+         trauma: false, emotion_bias: 武器库的门在命令下打开了, tag_list: [], summary: null}
+    cues: []
+  risk_level: high
+
+# T20
+TAG_CREW_DEFIANCE:
+  desc: 默许老周绕过陆野自行撬开武器库
+  semantic_tags: [confrontation, authority_failure]
+  stress_delta:
+    - {crew: lu_ye, cause: order_breach}
+  affinity_effects:
+    - {source: lu_ye, target: zhou_shenxing, delta: -6}
+    - {source: zhou_shenxing, target: lu_ye, delta: -5}
+  memory_trigger:
+    create:
+      - {memory_tag: DEFIANCE, holders: [lu_ye], weight: 0.5, emotion_valence: -0.6,
+         trauma: false, emotion_bias: 规矩当着我的面被撬开, tag_list: [], summary: null}
+    cues: []
+  risk_level: medium
+
+# T21
+TAG_LU_NIGHT_WATCH:
+  desc: 让陆野完成夜间巡更
+  semantic_tags: [protocol_bound, long_term_safety]
+  stress_delta:
+    - {crew: lu_ye, cause: night_watch_completed}
+  affinity_effects: []
+  memory_trigger:
+    create: []
+    cues: []
+  risk_level: low
+
+# T22
+TAG_ZHOU_LU_COLD:
+  desc: 安排老周和陆野同班检修封锁闸
+  semantic_tags: [tension, task_priority]
+  stress_delta:
+    - {crew: lu_ye, cause: zhou_cold_shoulder}
+  affinity_effects:
+    - {source: zhou_shenxing, target: lu_ye, delta: -5}
+  memory_trigger:
+    create: []
+    cues: [separation_mentioned]
+  risk_level: normal
+
+# T23
+TAG_ZHOU_FORGIVES_LU:
+  desc: 让老周和陆野在纪念墙前谈那一天
+  semantic_tags: [human_touch, unconventional, shared_burden]
+  stress_delta:
+    - {crew: lu_ye, cause: forgiven_by_zhou}
+    - {crew: lu_ye, cause: separation_mentioned}
+  affinity_effects:
+    - {source: zhou_shenxing, target: lu_ye, delta: 10}
+    - {source: lu_ye, target: zhou_shenxing, delta: 6}
+  memory_trigger:
+    create:
+      - {memory_tag: FORGIVENESS, holders: [zhou_shenxing, lu_ye], weight: 0.8, emotion_valence: 0.8,
+         trauma: false, emotion_bias: 那 4 秒终于被说开了, tag_list: [separation_mentioned], summary: null}
+    cues: [separation_mentioned]
+  risk_level: medium
+
+# T24
+TAG_MOTHERSHIP_SIGNAL_ANALYZE:
+  desc: 让苏砚解析母船残骸信号
+  semantic_tags: [unconventional, delegate_duty]
+  stress_delta:
+    - {crew: su_yan, cause: mothership_mentioned}
+  affinity_effects: []
+  memory_trigger:
+    create:
+      - {memory_tag: SIGNAL_TRACE, holders: [su_yan], weight: 0.5, emotion_valence: -0.2,
+         trauma: false, emotion_bias: 残骸信号里还有母船的频段, tag_list: [mothership_signal, xin_core_anomaly], summary: null}
+    cues: [mothership_signal, data_audit]
+  risk_level: normal
+
+# T25
+TAG_MOTHERSHIP_SIGNAL_IGNORE:
+  desc: 记录信号，维持现航线
+  semantic_tags: [protocol_bound, safe_conservative]
+  stress_delta:
+    - {crew: lu_ye, cause: crisis_resolved_by_protocol}
+    - {crew: a_li, cause: sacrifice_proposed}
+  affinity_effects: []
+  memory_trigger:
+    create: []
+    cues: [mothership_signal]
+  risk_level: low
+
+# T26
+TAG_MOTHERSHIP_COURSE_CHANGE:
+  desc: 转向母船残骸
+  semantic_tags: [high_risk, unconventional, short_term_gain]
+  stress_delta:
+    - {crew: su_yan, cause: route_failure_or_deviation}
+    - {crew: chen_mo, cause: stock_critical}
+    - {crew: lu_ye, cause: separation_mentioned}
+  affinity_effects:
+    - {source: chen_mo, target: su_yan, delta: -6}
+  memory_trigger:
+    create:
+      - {memory_tag: COURSE_TO_WRECK, holders: [su_yan, lu_ye], weight: 0.6, emotion_valence: -0.5,
+         trauma: false, emotion_bias: 船头掉向了母船的残骸, tag_list: [mothership_signal], summary: null}
+    cues: [mothership_signal, separation_mentioned, route_decision]
+  risk_level: high
+
+# T27
+TAG_VAULT_INSPECTION:
+  desc: 批准阿荔进入火种库取种
+  semantic_tags: [unconventional, high_risk, human_touch]
+  stress_delta:
+    - {crew: lu_ye, cause: sealed_zone_open_request}
+    - {crew: a_li, cause: help_accepted}
+  affinity_effects:
+    - {source: a_li, target: lu_ye, delta: 4}
+    - {source: lu_ye, target: a_li, delta: -5}
+  memory_trigger:
+    create:
+      - {memory_tag: VAULT_REOPENED, holders: [lu_ye], weight: 0.6, emotion_valence: -0.6,
+         trauma: false, emotion_bias: 封住的门又一次被打开, tag_list: [seed_vault_event], summary: null}
+    cues: [seed_vault_event, sealed_zone_open_request]
+  risk_level: high
+
+# T28
+TAG_KEEP_VAULT_SEALED:
+  desc: 维持火种库封锁
+  semantic_tags: [protocol_bound, safe_conservative, authority_command]
+  stress_delta:
+    - {crew: lu_ye, cause: crisis_resolved_by_protocol}
+    - {crew: a_li, cause: sacrifice_proposed}
+  affinity_effects:
+    - {source: a_li, target: lu_ye, delta: -6}
+  memory_trigger:
+    create: []
+    cues: []
+  risk_level: low
+
+# T29
+TAG_SUPPLY_SALVAGE_EVA:
+  desc: 派陈默出舱回收漂流补给
+  semantic_tags: [high_risk, short_term_gain, collaborative]
+  stress_delta:
+    - {crew: chen_mo, cause: supply_found}
+    - {crew: lin_zhiwan, cause: casualty_risk_unintervenable}
+  affinity_effects: []
+  memory_trigger:
+    create:
+      - {memory_tag: EVA_SALVAGE, holders: [chen_mo], weight: 0.5, emotion_valence: 0.3,
+         trauma: false, emotion_bias: 从虚空里捡回了一点补给, tag_list: [supply_loss_event], summary: null}
+    cues: []
+  risk_level: high
+
+# F1 兜底：叙事里出现无法识别的标签时使用；不改任何状态
+TAG_LLM_UNKNOWN_FALLBACK:
+  desc: 叙事内意外标签，无害兜底
+  semantic_tags: []
+  stress_delta: []
+  affinity_effects: []
+  memory_trigger: {create: [], cues: []}
+  risk_level: low
+
+# F2 兜底：叙事里出现高危关键词时使用；禁止修改状态
+TAG_LLM_CRITICAL_FALLBACK:
+  desc: 叙事内高危标签告警，禁止修改状态
+  semantic_tags: []
+  stress_delta: []
+  affinity_effects: []
+  memory_trigger: {create: [], cues: []}
+  risk_level: critical

@@ -1,0 +1,65 @@
+{
+ "rows": [
+  {
+   "layout": "portrait",
+   "crew": "a_li",
+   "name": "int-p-follow-riding-0",
+   "id": "CAM-TRK-a_li",
+   "dc": 169,
+   "load": "3",
+   "followedFrames": 38,
+   "ridingFrames": 6
+  },
+  {
+   "layout": "portrait",
+   "crew": "a_li",
+   "name": "int-p-follow-riding-1",
+   "id": "CAM-TRK-a_li",
+   "dc": 169,
+   "load": "3",
+   "followedFrames": 44,
+   "ridingFrames": 12
+  },
+  {
+   "layout": "portrait",
+   "crew": "a_li",
+   "name": "int-p-follow-riding-2",
+   "id": "CAM-TRK-a_li",
+   "dc": 188,
+   "load": "3",
+   "followedFrames": 50,
+   "ridingFrames": 18
+  },
+  {
+   "layout": "landscape",
+   "crew": "su_yan",
+   "name": "int-l-follow-riding-0",
+   "id": "CAM-TRK-su_yan",
+   "dc": 149,
+   "load": "1",
+   "followedFrames": 28,
+   "ridingFrames": 12
+  },
+  {
+   "layout": "landscape",
+   "crew": "su_yan",
+   "name": "int-l-follow-riding-1",
+   "id": "CAM-TRK-su_yan",
+   "dc": 151,
+   "load": "4",
+   "followedFrames": 34,
+   "ridingFrames": 18
+  },
+  {
+   "layout": "landscape",
+   "crew": "su_yan",
+   "name": "int-l-follow-riding-2",
+   "id": "CAM-TRK-su_yan",
+   "dc": 153,
+   "load": "5",
+   "followedFrames": 40,
+   "ridingFrames": 24
+  }
+ ],
+ "logs": []
+}

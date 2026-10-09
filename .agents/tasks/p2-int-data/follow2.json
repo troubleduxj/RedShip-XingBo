@@ -1,0 +1,145 @@
+{
+ "rows": [
+  {
+   "layout": "portrait",
+   "crew": "a_li",
+   "id": "CAM-TRK-a_li",
+   "seq": [
+    {
+     "name": "int-p-follow-ride-seq-00",
+     "dc": 170,
+     "elev": "电梯 doorsOpen ↑ D6 · y 26.0 · 载 4/6",
+     "frame": 352
+    },
+    {
+     "name": "int-p-follow-ride-seq-01",
+     "dc": 170,
+     "elev": "电梯 doorsOpen ↑ D6 · y 26.0 · 载 4/6",
+     "frame": 364
+    },
+    {
+     "name": "int-p-follow-ride-seq-02",
+     "dc": 188,
+     "elev": "电梯 moving ↑ D5 · y 26.0 · 载 4/6",
+     "frame": 376
+    },
+    {
+     "name": "int-p-follow-ride-seq-03",
+     "dc": 193,
+     "elev": "电梯 moving ↑ D5 · y 29.3 · 载 4/6",
+     "frame": 388
+    },
+    {
+     "name": "int-p-follow-ride-seq-04",
+     "dc": 192,
+     "elev": "电梯 doorsOpen ↑ D5 · y 30.0 · 载 4/6",
+     "frame": 400
+    },
+    {
+     "name": "int-p-follow-ride-seq-05",
+     "dc": 193,
+     "elev": "电梯 doorsOpen ↑ D5 · y 30.0 · 载 4/6",
+     "frame": 412
+    },
+    {
+     "name": "int-p-follow-ride-seq-06",
+     "dc": 191,
+     "elev": "电梯 doorsOpen ↑ D5 · y 30.0 · 载 3/6",
+     "frame": 425
+    },
+    {
+     "name": "int-p-follow-ride-seq-07",
+     "dc": 199,
+     "elev": "电梯 closing ↑ D5 · y 30.0 · 载 3/6",
+     "frame": 439
+    },
+    {
+     "name": "int-p-follow-ride-seq-08",
+     "dc": 209,
+     "elev": "电梯 moving ↑ D3 · y 33.7 · 载 3/6",
+     "frame": 451
+    },
+    {
+     "name": "int-p-follow-ride-seq-09",
+     "dc": 247,
+     "elev": "电梯 doorsOpen ↑ D3 · y 38.0 · 载 3/6",
+     "frame": 462
+    }
+   ]
+  },
+  {
+   "layout": "landscape",
+   "crew": "zhou_shenxing",
+   "id": "CAM-TRK-zhou_shenxing",
+   "seq": [
+    {
+     "name": "int-l-follow-ride-seq-00",
+     "dc": 144,
+     "elev": "电梯 doorsOpen ↓ D6 · y 26.0 · 载 2/6",
+     "frame": 515
+    },
+    {
+     "name": "int-l-follow-ride-seq-01",
+     "dc": 144,
+     "elev": "电梯 doorsOpen ↓ D6 · y 26.0 · 载 2/6",
+     "frame": 527
+    },
+    {
+     "name": "int-l-follow-ride-seq-02",
+     "dc": 138,
+     "elev": "电梯 closing ↓ D6 · y 26.0 · 载 2/6",
+     "frame": 539
+    },
+    {
+     "name": "int-l-follow-ride-seq-03",
+     "dc": 134,
+     "elev": "电梯 moving ↓ D7 · y 24.3 · 载 2/6",
+     "frame": 551
+    },
+    {
+     "name": "int-l-follow-ride-seq-04",
+     "dc": 133,
+     "elev": "电梯 doorsOpen ↓ D7 · y 22.0 · 载 2/6",
+     "frame": 563
+    },
+    {
+     "name": "int-l-follow-ride-seq-05",
+     "dc": 132,
+     "elev": "电梯 doorsOpen ↓ D7 · y 22.0 · 载 2/6",
+     "frame": 575
+    },
+    {
+     "name": "int-l-follow-ride-seq-06",
+     "dc": 132,
+     "elev": "电梯 doorsOpen ↓ D7 · y 22.0 · 载 1/6",
+     "frame": 586
+    },
+    {
+     "name": "int-l-follow-ride-seq-07",
+     "dc": 124,
+     "elev": "电梯 moving ↓ D10 · y 21.9 · 载 1/6",
+     "frame": 598
+    },
+    {
+     "name": "int-l-follow-ride-seq-08",
+     "dc": 115,
+     "elev": "电梯 moving ↓ D10 · y 17.9 · 载 1/6",
+     "frame": 611
+    },
+    {
+     "name": "int-l-follow-ride-seq-09",
+     "dc": 116,
+     "elev": "电梯 moving ↓ D10 · y 8.9 · 载 1/6",
+     "frame": 623
+    },
+    {
+     "name": "int-l-follow-ride-seq-10",
+     "dc": 101,
+     "elev": "电梯 moving ↓ D10 · y 3.6 · 载 1/6",
+     "frame": 635
+    }
+   ]
+  }
+ ],
+ "logs": []
+}

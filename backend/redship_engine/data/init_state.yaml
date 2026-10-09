@@ -1,0 +1,93 @@
+# 《红船·星泊》Round 0 初始状态（设计 be-m12 §13.2；数据，不是参数）
+round: 0
+hull: {health: 100}
+crew:                                # C 8.5
+  zhou_shenxing: {stress: 0, latent_tension: 15, room_id: cabin_zhou, activity_intent: null}
+  lin_zhiwan:    {stress: 0, latent_tension: 12, room_id: cabin_lin,  activity_intent: null}
+  su_yan:        {stress: 0, latent_tension: 18, room_id: cabin_su,   activity_intent: null}
+  a_li:          {stress: 0, latent_tension: 8,  room_id: cabin_ali,  activity_intent: null}
+  chen_mo:       {stress: 0, latent_tension: 10, room_id: cabin_chen, activity_intent: null}
+  lu_ye:         {stress: 0, latent_tension: 20, room_id: cabin_lu,   activity_intent: null}
+affinity:                            # C 8.6，行对列
+  zhou_shenxing: {lin_zhiwan: 50, su_yan: 42, a_li: 50, chen_mo: 72, lu_ye: 38}
+  lin_zhiwan:    {zhou_shenxing: 55, su_yan: 60, a_li: 62, chen_mo: 52, lu_ye: 56}
+  su_yan:        {zhou_shenxing: 50, lin_zhiwan: 58, a_li: 48, chen_mo: 46, lu_ye: 45}
+  a_li:          {zhou_shenxing: 60, lin_zhiwan: 65, su_yan: 55, chen_mo: 50, lu_ye: 52}
+  chen_mo:       {zhou_shenxing: 75, lin_zhiwan: 52, su_yan: 45, a_li: 46, lu_ye: 50}
+  lu_ye:         {zhou_shenxing: 48, lin_zhiwan: 55, su_yan: 47, a_li: 50, chen_mo: 52}
+captain_projection:
+  to_captain:   {zhou_shenxing: 45, lin_zhiwan: 50, su_yan: 50, a_li: 55, chen_mo: 50, lu_ye: 60}   # C 8.6 船长列
+  from_captain: {zhou_shenxing: 50, lin_zhiwan: 50, su_yan: 50, a_li: 50, chen_mo: 50, lu_ye: 50}   # C 3.2 + 本设计补全（P7）
+initial_memories:                    # C 4.1 / 4.2 / 8.1~8.4；emotion_valence 为本设计补值（P11）
+  - holder: zhou_shenxing
+    tag: AUTHORITY_MISTAKE
+    summary: 过往危机中，船长宏观指令干扰轮机抢修，导致设备轻微永久损耗
+    emotion_bias: 不信任外行干预、抵触强制停工指令
+    weight: 0.85
+    trauma: true
+    decay_rate: 0.01
+    emotion_valence: -0.7
+    trigger_tags: [authority_order, forced_rest, repair_interrupt]
+  - holder: lin_zhiwan
+    tag: OVERLOAD_CARE
+    summary: 长期独自承担全员心理安抚，无人顾及自身情绪
+    emotion_bias: 温柔疲惫、隐性内耗
+    weight: 0.75
+    trauma: true
+    decay_rate: 0.02
+    emotion_valence: -0.6
+    trigger_tags: [self_care_neglect, care_rejected, other_overexertion]
+  - holder: su_yan
+    tag: ROUTE_GUILT
+    summary: 她提交的节能规避航线获批三天后，母船驶入乱流边缘并解体
+    emotion_bias: 自责、过度验算、回避谈论母船
+    weight: 0.90
+    trauma: true
+    decay_rate: 0.01
+    emotion_valence: -0.9
+    trigger_tags: [route_decision, mothership_signal, calculation_challenged]
+  - holder: su_yan
+    tag: HIDDEN_DATACARD
+    summary: 分离时私自备份了母船最后一份航线数据卡，至今没有告诉任何人
+    emotion_bias: 秘密、执念、轻微的不安
+    weight: 0.60
+    trauma: false
+    decay_rate: 0.03
+    emotion_valence: -0.3
+    trigger_tags: [data_audit, xin_core_anomaly]
+  - holder: a_li
+    tag: LOST_MENTOR_FARM
+    summary: 师父和母船生态团队全部留在了母船农场，她因巡检才在应急舱段活下来
+    emotion_bias: 幸存者愧疚，转化为"必须让作物活下去"的执念
+    weight: 0.70
+    trauma: true
+    decay_rate: 0.02
+    emotion_valence: -0.7
+    trigger_tags: [crop_loss, mothership_signal, sacrifice_proposed]
+  - holder: chen_mo
+    tag: SUPPLY_COUNTDOWN
+    summary: 分离后清点库存，算出按现有消耗物资撑不到宜居带
+    emotion_bias: 长期紧绷、倾向削减、对浪费敏感
+    weight: 0.80
+    trauma: true
+    decay_rate: 0.015
+    emotion_valence: -0.6
+    trigger_tags: [stock_audit, ration_decision, supply_loss_event]
+  - holder: lu_ye
+    tag: SEPARATION_LEVER
+    summary: 分离倒计时剩 4 秒时，他看见走廊里还有人在跑，仍然拉下了脱离闸
+    emotion_bias: 自我惩罚、对规则偏执、回避老周的目光
+    weight: 0.95
+    trauma: true
+    decay_rate: 0.005
+    emotion_valence: -0.95
+    trigger_tags: [separation_mentioned, mothership_signal, sealed_zone_open_request]
+  - holder: lu_ye
+    tag: VAULT_SEALED
+    summary: 火种库失压时下令封锁，部分储存罐随之熄灭
+    emotion_bias: 第二次关门的负罪感
+    weight: 0.65
+    trauma: true
+    decay_rate: 0.02
+    emotion_valence: -0.7
+    trigger_tags: [seed_vault_event, sealed_zone_open_request]

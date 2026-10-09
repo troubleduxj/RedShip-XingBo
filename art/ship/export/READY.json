@@ -1,0 +1,348 @@
+{
+ "file": "art/ship/export/xingbo_web.glb",
+ "generated": "2026-10-05 07:46:17",
+ "bytes": 19295260,
+ "megabytes": 18.4,
+ "triangles": 288848,
+ "objects": 55,
+ "mesh_objects": 46,
+ "materials": [
+  {
+   "name": "EMIT_beacon",
+   "purpose": "oath mast beacon (red)",
+   "color": "#FF2A2A",
+   "strength": 30,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_intake",
+   "purpose": "engine fan-intake glow rings (pods 01 02 04)",
+   "color": "#2F7DFF",
+   "strength": 5,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_airlock_lamp",
+   "purpose": "airlock status panel (warm)",
+   "color": "#FFCF7A",
+   "strength": 7,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_status_red",
+   "purpose": "small red status lamps (stern, airlock)",
+   "color": "#FF2020",
+   "strength": 22,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_atrium",
+   "purpose": "eco-atrium skylight band, foliage baked",
+   "color": "#6CE38A",
+   "strength": 1.899999976158142,
+   "emissive_texture": true
+  },
+  {
+   "name": "EMIT_bow_lamps",
+   "purpose": "blue lamp row along the lower bow edge",
+   "color": "#3E9BFF",
+   "strength": 9,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_dome_interior",
+   "purpose": "observation dome floor glow",
+   "color": "#FFB765",
+   "strength": 2,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_vault_tanks",
+   "purpose": "seed-vault storage tanks seen through the breach (cold cyan)",
+   "color": "#5FF5FF",
+   "strength": 1.2000000476837158,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_dining",
+   "purpose": "mess hall panoramic band, interior baked",
+   "color": "#FFB765",
+   "strength": 2,
+   "emissive_texture": true
+  },
+  {
+   "name": "EMIT_ember_damaged",
+   "purpose": "embers inside the torn shell of pod 03",
+   "color": "#FF5A14",
+   "strength": 1.600000023841858,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_exhaust",
+   "purpose": "exhaust bell inner wall, falloff baked deep->lip",
+   "color": "#7CC4FF",
+   "strength": 1.7999999523162842,
+   "emissive_texture": true
+  },
+  {
+   "name": "EMIT_exhaust_core",
+   "purpose": "exhaust injector bowl (hottest)",
+   "color": "#C8E6FF",
+   "strength": 3,
+   "emissive_texture": true
+  },
+  {
+   "name": "EMIT_exhaust_cone",
+   "purpose": "exhaust tail cone, falloff baked root->tip",
+   "color": "#9FD2FF",
+   "strength": 1.0,
+   "emissive_texture": true
+  },
+  {
+   "name": "EMIT_fin_grille",
+   "purpose": "dorsal fin grilles (dark orange)",
+   "color": "#E0561A",
+   "strength": 2.2362125515937805,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_hull_lamps",
+   "purpose": "white hull flood / tip lamps",
+   "color": "#F2F6FF",
+   "strength": 12,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_navlight_port",
+   "purpose": "port nav light (red)",
+   "color": "#FF2020",
+   "strength": 22,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_navlight_stbd",
+   "purpose": "starboard nav light (green)",
+   "color": "#20FF60",
+   "strength": 22,
+   "emissive_texture": false
+  },
+  {
+   "name": "EMIT_windows",
+   "purpose": "cabin / corridor portholes, A-deck band (warm)",
+   "color": "#FFCF7A",
+   "strength": 7,
+   "emissive_texture": false
+  },
+  {
+   "name": "BAKE_gear",
+   "baseColorTexture": true,
+   "metallicRoughnessTexture": true,
+   "normalTexture": true,
+   "occlusionTexture": true
+  },
+  {
+   "name": "M_Glass"
+  },
+  {
+   "name": "M_GlassBubble"
+  },
+  {
+   "name": "M_GlassWin"
+  },
+  {
+   "name": "BAKE_details",
+   "baseColorTexture": true,
+   "metallicRoughnessTexture": true,
+   "normalTexture": true,
+   "occlusionTexture": true
+  },
+  {
+   "name": "BAKE_engines",
+   "baseColorTexture": true,
+   "metallicRoughnessTexture": true,
+   "normalTexture": true,
+   "occlusionTexture": true
+  },
+  {
+   "name": "BAKE_hull",
+   "baseColorTexture": true,
+   "metallicRoughnessTexture": true,
+   "normalTexture": true,
+   "occlusionTexture": true
+  }
+ ],
+ "textures": [
+  {
+   "name": "XB_emit_color",
+   "mimeType": "image/webp",
+   "bytes": 63124
+  },
+  {
+   "name": "XB_gear_normal",
+   "mimeType": "image/webp",
+   "bytes": 16698
+  },
+  {
+   "name": "XB_gear_orm",
+   "mimeType": "image/webp",
+   "bytes": 277216
+  },
+  {
+   "name": "XB_gear_base",
+   "mimeType": "image/webp",
+   "bytes": 237020
+  },
+  {
+   "name": "XB_details_normal",
+   "mimeType": "image/webp",
+   "bytes": 64450
+  },
+  {
+   "name": "XB_details_orm",
+   "mimeType": "image/webp",
+   "bytes": 933878
+  },
+  {
+   "name": "XB_details_base",
+   "mimeType": "image/webp",
+   "bytes": 1078614
+  },
+  {
+   "name": "XB_engines_normal",
+   "mimeType": "image/webp",
+   "bytes": 102628
+  },
+  {
+   "name": "XB_engines_orm",
+   "mimeType": "image/webp",
+   "bytes": 850674
+  },
+  {
+   "name": "XB_engines_base",
+   "mimeType": "image/webp",
+   "bytes": 914794
+  },
+  {
+   "name": "XB_hull_normal",
+   "mimeType": "image/webp",
+   "bytes": 164918
+  },
+  {
+   "name": "XB_hull_orm",
+   "mimeType": "image/webp",
+   "bytes": 409948
+  },
+  {
+   "name": "XB_hull_base",
+   "mimeType": "image/webp",
+   "bytes": 810114
+  }
+ ],
+ "anchors": [
+  "ANCHOR_beacon",
+  "ANCHOR_exhaust_lower_port",
+  "ANCHOR_exhaust_lower_stbd",
+  "ANCHOR_exhaust_main",
+  "ANCHOR_exhaust_upper_port",
+  "ANCHOR_exhaust_upper_stbd",
+  "ANCHOR_intake_lower_port",
+  "ANCHOR_intake_lower_stbd",
+  "ANCHOR_intake_upper_port",
+  "ANCHOR_intake_upper_stbd",
+  "ANCHOR_navlight_port",
+  "ANCHOR_navlight_stbd",
+  "ANCHOR_spark_damaged"
+ ],
+ "gear": [
+  "GEAR_DOOR_fl_a",
+  "GEAR_DOOR_fl_b",
+  "GEAR_DOOR_fr_a",
+  "GEAR_DOOR_fr_b",
+  "GEAR_DOOR_rl_a",
+  "GEAR_DOOR_rl_b",
+  "GEAR_DOOR_rr_a",
+  "GEAR_DOOR_rr_b",
+  "GEAR_fl",
+  "GEAR_fl_foot",
+  "GEAR_fl_oleo",
+  "GEAR_fr",
+  "GEAR_fr_foot",
+  "GEAR_fr_oleo",
+  "GEAR_rl",
+  "GEAR_rl_foot",
+  "GEAR_rl_oleo",
+  "GEAR_rr",
+  "GEAR_rr_foot",
+  "GEAR_rr_oleo"
+ ],
+ "gear_hierarchy": {
+  "GEAR_DOOR_fl_a": null,
+  "GEAR_DOOR_fl_b": null,
+  "GEAR_DOOR_fr_a": null,
+  "GEAR_DOOR_fr_b": null,
+  "GEAR_DOOR_rl_a": null,
+  "GEAR_DOOR_rl_b": null,
+  "GEAR_DOOR_rr_a": null,
+  "GEAR_DOOR_rr_b": null,
+  "GEAR_fl": null,
+  "GEAR_fl_foot": "GEAR_fl_oleo",
+  "GEAR_fl_oleo": "GEAR_fl",
+  "GEAR_fr": null,
+  "GEAR_fr_foot": "GEAR_fr_oleo",
+  "GEAR_fr_oleo": "GEAR_fr",
+  "GEAR_rl": null,
+  "GEAR_rl_foot": "GEAR_rl_oleo",
+  "GEAR_rl_oleo": "GEAR_rl",
+  "GEAR_rr": null,
+  "GEAR_rr_foot": "GEAR_rr_oleo",
+  "GEAR_rr_oleo": "GEAR_rr"
+ },
+ "actions": [
+  {
+   "name": "gear_deploy",
+   "channels": 20,
+   "nodes": [
+    "GEAR_DOOR_fl_a",
+    "GEAR_DOOR_fl_b",
+    "GEAR_DOOR_fr_a",
+    "GEAR_DOOR_fr_b",
+    "GEAR_DOOR_rl_a",
+    "GEAR_DOOR_rl_b",
+    "GEAR_DOOR_rr_a",
+    "GEAR_DOOR_rr_b",
+    "GEAR_fl",
+    "GEAR_fl_foot",
+    "GEAR_fl_oleo",
+    "GEAR_fr",
+    "GEAR_fr_foot",
+    "GEAR_fr_oleo",
+    "GEAR_rl",
+    "GEAR_rl_foot",
+    "GEAR_rl_oleo",
+    "GEAR_rr",
+    "GEAR_rr_foot",
+    "GEAR_rr_oleo"
+   ]
+  }
+ ],
+ "default_pose": "gear stowed (gear_deploy frame 0 = stowed, frame 60 = landed; 24 fps -> 2.5 s)",
+ "extensionsUsed": [
+  "KHR_materials_clearcoat",
+  "KHR_materials_emissive_strength",
+  "KHR_materials_specular",
+  "EXT_texture_webp"
+ ],
+ "draco": false,
+ "coordinates": {
+  "up_axis": "glTF Y-up (exporter export_yup)",
+  "blender_to_gltf": "Blender (x, y, z) -> glTF (x, z, -y)",
+  "axes": "+X bow (stern face at x=0, bow tip x=45), +Y up, +Z starboard, -Z port",
+  "units": "metres"
+ },
+ "notes": [
+  "Static hull / engines / details are 3 meshes with one baked PBR material each (BAKE_*); GEAR_* share BAKE_gear.",
+  "Ambient occlusion is 50% multiplied into the base colour and also stored in the occlusion texture (ORM red).",
+  "EMIT_* materials are emissive-only; scale emissive intensity per material name in code. EMIT_exhaust*, EMIT_atrium, EMIT_dining carry a baked emissive texture (falloff / interior); the rest are flat colours.",
+  "GLASS_* use alpha blending (canopy, dome, turret lens, big-window outer panes)."
+ ]
+}

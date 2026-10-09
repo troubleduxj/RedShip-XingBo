@@ -1,0 +1,37 @@
+{
+  "verdict": "APPROVED",
+  "approved": true,
+  "findings": [
+    {
+      "id": 1,
+      "req": "R4 / 交付 glb",
+      "blocking": false,
+      "confidence": "confirmed",
+      "title": "着色器细节进不了 glb",
+      "evidence": "art/ship/v4-verify.md（已知限制）；art/ship/xingbo_v4.glb",
+      "detail": "M_HullPeel 掉漆遮罩、E_Dining/E_Atrium 内景剪影、M_HullWhite 浅凹子面板只在 Blender 里生效，导出 glTF 后只剩基础色和自发光；03 号舱在 three.js 里可能失去 R4 要求的剥漆效果（上轮按面分配的材质本来能导出）。",
+      "action": "把这些效果烘焙成贴图（基础色 + 法线，03 号舱至少 2K），glTF 材质改为引用这些贴图；在 three.js 或 glTF 查看器里截一张 03 号舱的图放进 verify，确认导出后掉漆还在。接入 src/ship3d 之前完成。"
+    },
+    {
+      "id": 2,
+      "req": "R6",
+      "blocking": false,
+      "confidence": "likely",
+      "title": "后腿折线偏弱、脚垫偏薄",
+      "evidence": "art/ship/renders/v4/preview/xingbo_v4_landed.png",
+      "detail": "前腿的 Z 形折线读得出来；后腿在着陆图里仍接近竖直，斜撑看不见，4 只脚垫都读成薄圆片。",
+      "action": "后腿膝关节向外再偏 0.3–0.5 m，拖曳斜撑套管加粗到约 Ø0.5 m；脚垫边缘加厚到 0.4 m 以上，或者加一圈深色侧裙。"
+    },
+    {
+      "id": 3,
+      "req": "R2",
+      "blocking": false,
+      "confidence": "likely",
+      "title": "大窗近景仍偏平",
+      "evidence": "art/ship/renders/v4/preview/xingbo_v4_landed.png",
+      "detail": "在着陆图的距离下，餐厅窗仍是 3 块均匀的米色亮块，看不到内景剪影。",
+      "action": "剪影对比度再拉高，或者把窗框内唇的阴影加深一级；烘焙方式和第 1 条一起处理。"
+    }
+  ],
+  "reviewDoc": "d:\\Projects\\redship\\art\\ship\\v4.1-review.md"
+}

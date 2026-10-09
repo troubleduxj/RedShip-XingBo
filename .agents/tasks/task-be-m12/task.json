@@ -1,0 +1,11 @@
+{
+  "task_id": "task-be-m12",
+  "task_description": "Implement the 红船·星泊 Python rules engine milestones 1 and 2 under d:\\Projects\\redship\\backend, following the approved design .agents/tasks/be-m12-design.md and the plan .agents/tasks/be-m12-plan.md (decisions D1-D12).",
+  "status": "completed",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003"
+  ],
+  "blocked_reason": null
+}

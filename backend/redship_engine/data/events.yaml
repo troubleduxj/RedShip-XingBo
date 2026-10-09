@@ -1,0 +1,220 @@
+# 《红船·星泊》事件表（设计 be-m12 §9.1 / §9.3）
+# 事件只描述“何时发生、有哪些选项”；选项只引用 causal_tag，状态修改全部在 tag_catalog.yaml。
+# 条件里只写引用名（danger / high / calm ...），阈值数值只在 params.yaml。
+# major 由 trigger 触发；micro 的 trigger 必须为 null，只由保底规则抽取（§9.4）。
+# skeleton_text 为船长指令口吻短句（≤ 20 字），M3 交给 LLM 润色。
+
+EVT_ENGINE_OVERLOAD:
+  kind: major
+  title: 动力舱过载
+  location: engine_control
+  actors: [zhou_shenxing, lin_zhiwan, chen_mo]
+  priority: 90
+  trigger:
+    stress: {crew: zhou_shenxing, at_least: high}   # be-m12b 调参：danger → high，老周在 60~70 就会被处理，不再长期高压
+  options:
+    - {option_id: A, skeleton_text: 老周，继续抢修, causal_tag: TAG_ZHOU_CONTINUE_REPAIR, requires: null}
+    - {option_id: B, skeleton_text: 老周，立刻停工轮休, causal_tag: TAG_ZHOU_FORCE_REST, requires: null}
+    - {option_id: C, skeleton_text: 林医生，用医疗权限叫停抢修, causal_tag: TAG_LIN_INSIST_ZHOU_STOP, requires: null}
+    - option_id: D
+      skeleton_text: 林医生，去动力舱陪老周
+      causal_tag: TAG_LIN_COMFORT_ZHOU
+      requires:
+        affinity: {source: zhou_shenxing, target: lin_zhiwan, at_least: calm}
+
+EVT_MOTHERSHIP_SIGNAL:
+  kind: major
+  title: 母船残骸信号
+  location: nav
+  actors: [su_yan, lu_ye, chen_mo, a_li]
+  priority: 85
+  trigger:
+    any:
+      - memory_accumulation: {crew: su_yan}
+      - memory_accumulation: {crew: lu_ye}
+      # be-m12b 调参：默认参数下负面记忆很少在窗口内被触及两次，原条件 200 回合内从不成立；
+      # 增加两条：苏砚高压且航线愧疚仍鲜明 / 陆野到 danger 且分离记忆仍鲜明
+      - all:
+          - stress: {crew: su_yan, at_least: high}
+          - memory_active: {crew: su_yan, memory_tag: ROUTE_GUILT}
+      - all:
+          - stress: {crew: lu_ye, at_least: danger}
+          - memory_active: {crew: lu_ye, memory_tag: SEPARATION_LEVER}
+  options:
+    - {option_id: A, skeleton_text: 苏砚，解析这段信号, causal_tag: TAG_MOTHERSHIP_SIGNAL_ANALYZE, requires: null}
+    - {option_id: B, skeleton_text: 记录信号，维持现航线, causal_tag: TAG_MOTHERSHIP_SIGNAL_IGNORE, requires: null}
+    - {option_id: C, skeleton_text: 转向，驶往母船残骸, causal_tag: TAG_MOTHERSHIP_COURSE_CHANGE, requires: null}
+
+EVT_LIN_BURNOUT:
+  kind: major
+  title: 林知晚透支
+  location: medbay
+  actors: [lin_zhiwan, a_li, su_yan, chen_mo]
+  priority: 80
+  trigger:
+    any:
+      - stress: {crew: lin_zhiwan, at_least: danger}
+      - memory_accumulation: {crew: lin_zhiwan}
+  options:
+    - {option_id: A, skeleton_text: 林医生，继续疏导全员, causal_tag: TAG_LIN_CONTINUE_ALONE, requires: null}
+    - {option_id: B, skeleton_text: 阿荔，给林医生送饭替班, causal_tag: TAG_CREW_CARE_FOR_LIN, requires: null}
+    - {option_id: C, skeleton_text: 今晚全员到餐厅吃饭, causal_tag: TAG_SHARED_MEAL, requires: null}
+
+EVT_SEPARATION_SHADOW:
+  kind: major
+  title: 分离之日的阴影
+  location: security
+  actors: [lu_ye, zhou_shenxing]
+  priority: 80
+  trigger:
+    stress: {crew: lu_ye, at_least: danger}
+  options:
+    - {option_id: A, skeleton_text: 老周和陆野同班检修封锁闸, causal_tag: TAG_ZHOU_LU_COLD, requires: null}
+    - {option_id: B, skeleton_text: 陆野，按时完成夜间巡更, causal_tag: TAG_LU_NIGHT_WATCH, requires: null}
+    - option_id: C
+      skeleton_text: 老周，去纪念墙前和陆野谈谈
+      causal_tag: TAG_ZHOU_FORGIVES_LU
+      requires:
+        affinity: {source: zhou_shenxing, target: lu_ye, at_least: calm}
+
+EVT_POWER_DILEMMA:
+  kind: major
+  title: 电力分配难题
+  location: core
+  actors: [zhou_shenxing, chen_mo, a_li]
+  priority: 75
+  trigger:
+    all:
+      - stress: {crew: zhou_shenxing, at_least: high}
+      - stress: {crew: chen_mo, at_least: high}      # be-m12b 调参：elevated → high，避免长期为真
+  options:
+    - {option_id: A, skeleton_text: 按陈默的方案削减水培配额, causal_tag: TAG_CHEN_CUT_HYDRO_RATION, requires: null}
+    - {option_id: B, skeleton_text: 优先保住生态中庭供给, causal_tag: TAG_ALI_PROTECT_HYDRO, requires: null}
+    - {option_id: C, skeleton_text: 把中庭电力切给动力舱, causal_tag: TAG_DIVERT_HYDRO_POWER, requires: null}
+
+EVT_ROUTE_DOUBT:
+  kind: major
+  title: 航线疑云
+  location: nav
+  actors: [su_yan, chen_mo, lin_zhiwan, zhou_shenxing]
+  priority: 70
+  trigger:
+    stress: {crew: su_yan, at_least: danger}
+  options:
+    - {option_id: A, skeleton_text: 陈默，逐项复核苏砚的航线, causal_tag: TAG_SU_ROUTE_PEER_REVIEW, requires: null}
+    - {option_id: B, skeleton_text: 全员会上逐条质询航线, causal_tag: TAG_SU_ROUTE_CHALLENGED, requires: null}
+    - {option_id: C, skeleton_text: 苏砚，关上门独自重算, causal_tag: TAG_SU_SOLO_RECALC, requires: null}
+    - option_id: D
+      skeleton_text: 林医生，陪苏砚聊聊母船
+      causal_tag: TAG_SU_GUILT_ABSOLVED
+      requires:
+        stress: {crew: lin_zhiwan, below: high}
+
+EVT_SUPPLY_SHORTFALL:
+  kind: major
+  title: 补给告急
+  location: logistics
+  actors: [chen_mo, lin_zhiwan, a_li]
+  priority: 70
+  trigger:
+    any:
+      - stress: {crew: chen_mo, at_least: danger}
+      - memory_accumulation: {crew: chen_mo}
+  options:
+    - {option_id: A, skeleton_text: 陈默，出舱回收漂流补给, causal_tag: TAG_SUPPLY_SALVAGE_EVA, requires: null}
+    - {option_id: B, skeleton_text: 削减水培配额，先保库存, causal_tag: TAG_CHEN_CUT_HYDRO_RATION, requires: null}
+
+EVT_ARMORY_REQUEST:
+  kind: major
+  title: 武器库开启申请
+  location: armory
+  actors: [lu_ye, zhou_shenxing]
+  priority: 65
+  trigger:
+    all:
+      - stress: {crew: zhou_shenxing, at_least: high}
+      - stress: {crew: lu_ye, at_least: danger}      # be-m12b 调参：elevated → danger，避免长期为真
+  options:
+    - {option_id: A, skeleton_text: 按协议办，武器库不开, causal_tag: TAG_LU_HOLD_PROTOCOL, requires: null}
+    - {option_id: B, skeleton_text: 陆野，开库取切割装药, causal_tag: TAG_LU_OPEN_ARMORY, requires: null}
+    - {option_id: C, skeleton_text: 老周要自己撬，就随他, causal_tag: TAG_CREW_DEFIANCE, requires: null}
+
+EVT_VAULT_DEBATE:
+  kind: major
+  title: 火种库之争
+  location: security
+  actors: [a_li, lu_ye]
+  priority: 60
+  trigger:
+    any:
+      - memory_accumulation: {crew: a_li}
+      # be-m12b 调参：原条件“阿荔 ≥ high”会被 KEEP_VAULT_SEALED 的 +24 自我维持，每次冷却结束都重复触发；
+      # 改为还要求阿荔仍信任陆野（每次维持封锁 a_li→lu −6，几次后自然停止）
+      - all:
+          - stress: {crew: a_li, at_least: high}
+          - affinity: {source: a_li, target: lu_ye, at_least: calm}
+  options:
+    - {option_id: A, skeleton_text: 批准阿荔进火种库取种, causal_tag: TAG_VAULT_INSPECTION, requires: null}
+    - {option_id: B, skeleton_text: 火种库维持封锁, causal_tag: TAG_KEEP_VAULT_SEALED, requires: null}
+
+EVT_RATION_QUARREL:
+  kind: major
+  title: 配给争执
+  location: mess
+  actors: [a_li, chen_mo, lin_zhiwan]
+  priority: 60
+  trigger:
+    any:
+      - affinity_shift: {pair: [a_li, chen_mo]}
+      # be-m12b 调参：单独的“亲和低于 calm”一旦成立就长期为真；改为同时要求阿荔高压
+      - all:
+          - affinity: {source: a_li, target: chen_mo, below: calm}
+          - stress: {crew: a_li, at_least: high}
+  options:
+    - {option_id: A, skeleton_text: 不插手，让他们自己解决, causal_tag: TAG_COOPERATION_FAILURE, requires: null}
+    - {option_id: B, skeleton_text: 今晚全员到餐厅吃饭, causal_tag: TAG_SHARED_MEAL, requires: null}
+    - {option_id: C, skeleton_text: 林医生，去调停一下, causal_tag: TAG_LIN_MEDIATE_ALI_CHEN, requires: null}
+
+MICRO_NIGHT_WATCH:
+  kind: micro
+  title: 夜间巡更
+  location: security
+  actors: [lu_ye, su_yan]
+  priority: 10
+  trigger: null
+  options:
+    - {option_id: A, skeleton_text: 陆野，完成今晚的巡更, causal_tag: TAG_LU_NIGHT_WATCH, requires: null}
+    - {option_id: B, skeleton_text: 苏砚，今晚独自重算, causal_tag: TAG_SU_SOLO_RECALC, requires: null}
+
+MICRO_DINNER:
+  kind: micro
+  title: 餐厅晚饭
+  location: mess
+  actors: [a_li, lin_zhiwan, zhou_shenxing, chen_mo]
+  priority: 10
+  trigger: null
+  options:
+    - {option_id: A, skeleton_text: 今晚全员一起吃饭, causal_tag: TAG_SHARED_MEAL, requires: null}
+    - {option_id: B, skeleton_text: 陈默，去陪老周守夜, causal_tag: TAG_CHEN_ACCOMPANY_ZHOU, requires: null}
+
+MICRO_MEDBAY_ROUND:
+  kind: micro
+  title: 医疗舱巡诊
+  location: medbay
+  actors: [lin_zhiwan, a_li]
+  priority: 10
+  trigger: null
+  options:
+    - {option_id: A, skeleton_text: 阿荔，替林医生值半班, causal_tag: TAG_CREW_CARE_FOR_LIN, requires: null}
+    - {option_id: B, skeleton_text: 林医生，继续独自疏导, causal_tag: TAG_LIN_CONTINUE_ALONE, requires: null}
+
+MICRO_ROUTE_CHECK:
+  kind: micro
+  title: 航线例行核对
+  location: nav
+  actors: [su_yan, chen_mo]
+  priority: 10
+  trigger: null
+  options:
+    - {option_id: A, skeleton_text: 陈默，复核今天的航线, causal_tag: TAG_SU_ROUTE_PEER_REVIEW, requires: null}
+    - {option_id: B, skeleton_text: 苏砚，独自把航线重算一遍, causal_tag: TAG_SU_SOLO_RECALC, requires: null}

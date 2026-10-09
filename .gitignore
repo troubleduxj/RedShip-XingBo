@@ -1,0 +1,36 @@
+# ---- 依赖与构建产物 ----
+node_modules/
+dist/
+*.tsbuildinfo
+
+# ---- Python ----
+backend/.venv/
+backend/out/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- 密钥与本地环境（绝不提交）----
+.env
+.env.*
+!.env.example
+
+# ---- Blender 中间文件与可重新生成的大文件 ----
+*.blend1
+art/ship/_bake/
+art/ship/_tmp/
+# 程序化材质版 glb，可由 build_xingbo.py 重新生成
+art/ship/xingbo_v4.glb
+# 直播用 glb 的副本已放在 public/models/xingbo.glb，这里只保留 READY.json
+art/ship/export/*.glb
+# 渲染原图体积大，只提交 preview/
+art/ship/renders/**/*.png
+!art/ship/renders/**/preview/*.png
+
+# ---- 工作流截图（数量多，体积大）----
+.agents/screenshots/
+
+# ---- 系统与编辑器 ----
+Thumbs.db
+.DS_Store
+*.log

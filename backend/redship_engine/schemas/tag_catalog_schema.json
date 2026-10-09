@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/tag_catalog_schema.json",
+  "title": "tag_catalog.yaml (design §8.1)",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": {"type": "string", "pattern": "^TAG_[A-Z0-9_]+$"},
+  "additionalProperties": {"$ref": "#/$defs/tag"},
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["desc", "semantic_tags", "stress_delta", "affinity_effects", "memory_trigger", "risk_level"],
+      "properties": {
+        "desc": {"type": "string", "minLength": 1},
+        "semantic_tags": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/name"}},
+        "stress_delta": {"type": "array", "items": {"$ref": "#/$defs/stress_ref"}},
+        "affinity_effects": {"type": "array", "items": {"$ref": "#/$defs/affinity_effect"}},
+        "memory_trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["create", "cues"],
+          "properties": {
+            "create": {"type": "array", "items": {"$ref": "#/$defs/memory_spec"}},
+            "cues": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/name"}}
+          }
+        },
+        "risk_level": {"$ref": "#/$defs/name"}
+      }
+    },
+    "stress_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["crew", "cause"],
+      "properties": {
+        "crew": {"$ref": "#/$defs/name"},
+        "cause": {"$ref": "#/$defs/name"}
+      }
+    },
+    "affinity_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "delta"],
+      "properties": {
+        "source": {"$ref": "#/$defs/name"},
+        "target": {"$ref": "#/$defs/name"},
+        "delta": {"type": "number"}
+      }
+    },
+    "memory_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memory_tag", "holders", "weight", "emotion_valence", "trauma", "emotion_bias", "tag_list", "summary"],
+      "properties": {
+        "memory_tag": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+        "holders": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/name"}},
+        "weight": {"type": "number"},
+        "emotion_valence": {"type": "number"},
+        "trauma": {"type": "boolean"},
+        "emotion_bias": {"type": "string", "minLength": 1},
+        "tag_list": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/name"}},
+        "summary": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

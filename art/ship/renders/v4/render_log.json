@@ -1,0 +1,146 @@
+{
+ "xingbo_v4_front.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 64,
+  "res": [
+   1600,
+   1078
+  ],
+  "pct": 100,
+  "seconds": 28.8,
+  "bloom": false,
+  "gear": "stowed (frame 0)",
+  "bytes": 1319553,
+  "preview": "preview\\xingbo_v4_front.png",
+  "preview_bytes": 874018,
+  "date": "2026-10-05 07:15:24"
+ },
+ "xingbo_v4_rear.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 64,
+  "res": [
+   1600,
+   1078
+  ],
+  "pct": 100,
+  "seconds": 23.0,
+  "bloom": false,
+  "gear": "stowed (frame 0)",
+  "bytes": 1369639,
+  "preview": "preview\\xingbo_v4_rear.png",
+  "preview_bytes": 911450,
+  "date": "2026-10-05 07:15:52"
+ },
+ "xingbo_v4_stbd.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 64,
+  "res": [
+   1600,
+   640
+  ],
+  "pct": 100,
+  "seconds": 18.1,
+  "bloom": false,
+  "gear": "stowed (frame 0)",
+  "bytes": 790978,
+  "preview": "preview\\xingbo_v4_stbd.png",
+  "preview_bytes": 523345,
+  "date": "2026-10-05 07:16:13"
+ },
+ "xingbo_v4_port.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 64,
+  "res": [
+   1600,
+   640
+  ],
+  "pct": 100,
+  "seconds": 17.4,
+  "bloom": false,
+  "gear": "stowed (frame 0)",
+  "bytes": 746329,
+  "preview": "preview\\xingbo_v4_port.png",
+  "preview_bytes": 494689,
+  "date": "2026-10-05 07:16:33"
+ },
+ "xingbo_v4_top.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 64,
+  "res": [
+   1600,
+   948
+  ],
+  "pct": 100,
+  "seconds": 21.1,
+  "bloom": false,
+  "gear": "stowed (frame 0)",
+  "bytes": 1116140,
+  "preview": "preview\\xingbo_v4_top.png",
+  "preview_bytes": 731756,
+  "date": "2026-10-05 07:16:58"
+ },
+ "xingbo_v4_bottom.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 64,
+  "res": [
+   1600,
+   948
+  ],
+  "pct": 100,
+  "seconds": 20.4,
+  "bloom": false,
+  "gear": "stowed (frame 0)",
+  "bytes": 1111908,
+  "preview": "preview\\xingbo_v4_bottom.png",
+  "preview_bytes": 729851,
+  "date": "2026-10-05 07:17:23"
+ },
+ "xingbo_v4_hero_front.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 96,
+  "res": [
+   1920,
+   1080
+  ],
+  "pct": 100,
+  "seconds": 36.4,
+  "bloom": true,
+  "gear": "stowed (frame 0)",
+  "bytes": 1613192,
+  "preview": "preview\\xingbo_v4_hero_front.png",
+  "preview_bytes": 768669,
+  "date": "2026-10-05 07:18:03"
+ },
+ "xingbo_v4_hero_rear.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 96,
+  "res": [
+   1920,
+   1080
+  ],
+  "pct": 100,
+  "seconds": 34.0,
+  "bloom": true,
+  "gear": "stowed (frame 0)",
+  "bytes": 1542579,
+  "preview": "preview\\xingbo_v4_hero_rear.png",
+  "preview_bytes": 728521,
+  "date": "2026-10-05 07:18:41"
+ },
+ "xingbo_v4_landed.png": {
+  "engine": "BLENDER_EEVEE",
+  "samples": 96,
+  "res": [
+   1920,
+   1080
+  ],
+  "pct": 100,
+  "seconds": 61.0,
+  "bloom": true,
+  "gear": "deployed (frame 60)",
+  "bytes": 2068397,
+  "preview": "preview\\xingbo_v4_landed.png",
+  "preview_bytes": 972851,
+  "date": "2026-10-05 07:19:44"
+ }
+}

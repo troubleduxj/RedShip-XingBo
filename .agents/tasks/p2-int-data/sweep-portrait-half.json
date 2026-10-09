@@ -1,0 +1,250 @@
+{
+ "rows": [
+  {
+   "name": "cutaway",
+   "id": "CAM-SEC-01",
+   "dc1": 336,
+   "dc": 336
+  },
+  {
+   "name": "exterior",
+   "id": "CAM-EXT-01",
+   "dc1": 97,
+   "dc": 97
+  },
+  {
+   "name": "follow-riding",
+   "id": "CAM-TRK-zhou_shenxing",
+   "dc1": 189,
+   "dc": 174,
+   "crew": "zhou_shenxing",
+   "state": "riding",
+   "load": "3"
+  },
+  {
+   "name": "deck-D1",
+   "id": "CAM-D1-00",
+   "dc1": 162,
+   "dc": 162
+  },
+  {
+   "name": "deck-D2",
+   "id": "CAM-D2-00",
+   "dc1": 198,
+   "dc": 198
+  },
+  {
+   "name": "deck-D3",
+   "id": "CAM-D3-00",
+   "dc1": 249,
+   "dc": 246
+  },
+  {
+   "name": "deck-D4",
+   "id": "CAM-D4-00",
+   "dc1": 258,
+   "dc": 258
+  },
+  {
+   "name": "deck-D5",
+   "id": "CAM-D5-00",
+   "dc1": 255,
+   "dc": 255
+  },
+  {
+   "name": "deck-D6",
+   "id": "CAM-D6-00",
+   "dc1": 277,
+   "dc": 277
+  },
+  {
+   "name": "deck-D7",
+   "id": "CAM-D7-00",
+   "dc1": 287,
+   "dc": 287
+  },
+  {
+   "name": "deck-D8",
+   "id": "CAM-D8-00",
+   "dc1": 261,
+   "dc": 260
+  },
+  {
+   "name": "deck-D9",
+   "id": "CAM-D9-00",
+   "dc1": 177,
+   "dc": 176
+  },
+  {
+   "name": "deck-D10",
+   "id": "CAM-D10-00",
+   "dc1": 141,
+   "dc": 141
+  },
+  {
+   "name": "room-CAM-D1-01",
+   "id": "CAM-D1-01",
+   "dc1": 95,
+   "dc": 94
+  },
+  {
+   "name": "room-CAM-D1-02",
+   "id": "CAM-D1-02",
+   "dc1": 87,
+   "dc": 94
+  },
+  {
+   "name": "room-CAM-D2-01",
+   "id": "CAM-D2-01",
+   "dc1": 115,
+   "dc": 115
+  },
+  {
+   "name": "room-CAM-D2-02",
+   "id": "CAM-D2-02",
+   "dc1": 100,
+   "dc": 100
+  },
+  {
+   "name": "room-CAM-D2-03",
+   "id": "CAM-D2-03",
+   "dc1": 99,
+   "dc": 99
+  },
+  {
+   "name": "room-CAM-D3-01",
+   "id": "CAM-D3-01",
+   "dc1": 172,
+   "dc": 173
+  },
+  {
+   "name": "room-CAM-D3-02",
+   "id": "CAM-D3-02",
+   "dc1": 112,
+   "dc": 112
+  },
+  {
+   "name": "room-CAM-D4-01",
+   "id": "CAM-D4-01",
+   "dc1": 137,
+   "dc": 137
+  },
+  {
+   "name": "room-CAM-D4-02",
+   "id": "CAM-D4-02",
+   "dc1": 125,
+   "dc": 124
+  },
+  {
+   "name": "room-CAM-D4-03",
+   "id": "CAM-D4-03",
+   "dc1": 149,
+   "dc": 150
+  },
+  {
+   "name": "room-CAM-D5-01",
+   "id": "CAM-D5-01",
+   "dc1": 142,
+   "dc": 142
+  },
+  {
+   "name": "room-CAM-D5-02",
+   "id": "CAM-D5-02",
+   "dc1": 152,
+   "dc": 151
+  },
+  {
+   "name": "room-CAM-D6-01",
+   "id": "CAM-D6-01",
+   "dc1": 138,
+   "dc": 138
+  },
+  {
+   "name": "room-CAM-D6-02",
+   "id": "CAM-D6-02",
+   "dc1": 144,
+   "dc": 144
+  },
+  {
+   "name": "room-CAM-D7-01",
+   "id": "CAM-D7-01",
+   "dc1": 109,
+   "dc": 109
+  },
+  {
+   "name": "room-CAM-D7-02",
+   "id": "CAM-D7-02",
+   "dc1": 129,
+   "dc": 129
+  },
+  {
+   "name": "room-CAM-D7-03",
+   "id": "CAM-D7-03",
+   "dc1": 128,
+   "dc": 128
+  },
+  {
+   "name": "room-CAM-D8-01",
+   "id": "CAM-D8-01",
+   "dc1": 199,
+   "dc": 199
+  },
+  {
+   "name": "room-CAM-D8-02",
+   "id": "CAM-D8-02",
+   "dc1": 99,
+   "dc": 99
+  },
+  {
+   "name": "room-CAM-D9-01",
+   "id": "CAM-D9-01",
+   "dc1": 96,
+   "dc": 96
+  },
+  {
+   "name": "room-CAM-D9-02",
+   "id": "CAM-D9-02",
+   "dc1": 107,
+   "dc": 107
+  },
+  {
+   "name": "room-CAM-D10-01",
+   "id": "CAM-D10-01",
+   "dc1": 116,
+   "dc": 116
+  },
+  {
+   "name": "room-CAM-D10-02",
+   "id": "CAM-D10-02",
+   "dc1": 92,
+   "dc": 92
+  },
+  {
+   "name": "cutaway-after-toggle",
+   "id": "CAM-SEC-01",
+   "dc1": 336,
+   "dc": 336
+  },
+  {
+   "name": "switch-landscape",
+   "id": "CAM-D4-00",
+   "dc1": 208,
+   "dc": 207
+  },
+  {
+   "name": "switch-layout",
+   "stageLayout": "landscape"
+  },
+  {
+   "name": "meta",
+   "fps": "4.13",
+   "frames": 1352,
+   "seconds": 508,
+   "viewport": {
+    "width": 540,
+    "height": 960
+   }
+  }
+ ],
+ "logs": []
+}

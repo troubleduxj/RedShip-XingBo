@@ -1,0 +1,30 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": 1,
+      "severity": "non-blocking",
+      "file": "backend/redship_engine/conditions.py",
+      "detail": "validate_condition 对 memory_active 只校验 crew，memory_tag 只有 events_schema 的正则约束；拼错的 memory_tag 能正常加载但永远求值为假，事件 / 选项会静默不可达。建议加载期与 init_state 初始记忆 tag 和 tag_catalog memory_create.memory_tag 的并集交叉校验，并补一个反例测试（当前 events.yaml 未使用 memory_active，默认配置不受影响）。"
+    },
+    {
+      "id": 2,
+      "severity": "non-blocking",
+      "file": "backend/redship_engine/event_trigger.py",
+      "detail": "合并规则 (priority 降序, event_id 升序) 确定且不排队，默认种子 50 回合内 EVT_VAULT_DEBATE 被合并 10 次、触发 0 次；EVT_MOTHERSHIP_SIGNAL、EVT_SEPARATION_SHADOW 也 0 次。计划 §7 接受，但 10 个 major 中 3 个不可达，M3 前应通过 params 调参或给合并加防饿死机制。"
+    },
+    {
+      "id": 3,
+      "severity": "non-blocking",
+      "file": "backend/redship_engine/auto_agent.py",
+      "detail": "HULL_FULL = 100.0 / PERCENT = 100.0 写在代码里，HULL_FULL 与 init_state.hull.health 形成两处来源；config.load_config 的 effective_milestone >= 2 与 rule_engine.M2 重复。M1/M2 船体恒为 100，暂无行为偏差，建议从 init_state（或新增 ranges.hull）派生，并统一里程碑常量。"
+    },
+    {
+      "id": 4,
+      "severity": "non-blocking",
+      "file": "backend/redship_engine/state_store.py",
+      "detail": "check_static_invariants 和 StateStore.load 每次都 load_schema('state_schema') 从磁盘读取并新建 Draft202012Validator；这是多余的 IO，且让提交结果依赖运行期磁盘上的 schema 文件。建议在加载 Config 时读一次并冻结缓存。"
+    }
+  ],
+  "reviewDoc": "d:\\Projects\\redship\\.agents\\tasks\\be-m12-review.md"
+}

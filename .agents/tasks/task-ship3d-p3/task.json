@@ -1,0 +1,12 @@
+{
+  "task_id": "task-ship3d-p3",
+  "task_description": "P3：星泊号 3D 舞台从竖塔重建为水平舰体 + 右舷（+z）剖面娃娃屋。新甲板布局（A/B/C + 封锁火种库，xingbo_v4_decks.md v4.3）、门—廊道寻路与多人电梯、glb 外观（尾焰/电火花/誓约灯/航行灯/起落架）、clipping 剖面 + 切口描边、程序化舱室美术迁移、新镜头与导播 API（setGear/focusExterior/assignFeed）、横屏剖面全景 + ShipMap、竖屏「薪」监控墙（FBO 3 路），DC 预算 400/600/300。完整计划见 .agents/tasks/p3-plan.md。",
+  "status": "completed",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004"
+  ],
+  "blocked_reason": null
+}

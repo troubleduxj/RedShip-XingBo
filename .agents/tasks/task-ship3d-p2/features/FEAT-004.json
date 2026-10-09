@@ -1,0 +1,34 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "舱室美术（C）与舱内常驻动效（D）：通用复古舱壳、分舱门随人开合、电梯轿厢 / 楼层门 / 运行指示灯、13 个非 D8 舱的辨识道具精修、全息星图、生态舱补光呼吸与水雾、CRT 滚动屏、誓约墙文字。家具位置一律来自 FURNITURE，不改锚点。D8 内部不动，cryo 外壳走 LegacyRoomShell。完成后输出全量验证证据 verify-p2.md。依赖 FEAT-001/002/003。规格见 p2-plan.md C1–C5 与第 6 节。",
+  "status": "completed",
+  "steps": [
+    "C1：src/ship3d/scene/decks/RoomShell.tsx 中把 P1 实现原样保留为 LegacyRoomShell，id==='cryo' 时使用它。新版 RoomShell 包括：墙厚 0.25，后墙和侧墙用 panelTexture()；顶部 2 根外露管道 + 每 1.5 m 一个线缆托架；每舱 2–3 盏钨丝壁灯（金属罩 B + 自发光灯泡，颜色取 ZONE_STYLE.strip）；地板格栅贴片（canvas 格栅贴图 plane，y=0.01，覆盖舱室 bounds 内缩 0.2）；分舱门洞加粗门框 + hazardTexture 警示条 + 门顶编号牌（textTexture，如 'D4-L 厨房'）；后墙舱号。全部在 Decks.tsx 已有的 StaticBatch 内。",
+    "C2：新建 src/ship3d/scene/decks/Doors.tsx，在 Decks.tsx 中挂载（剖面可见组内）。分舱门：遍历 side!=='full' 且非 sealed 的舱，在 x=±(SHAFT.halfX+WALL_T/2)、z=DOOR_Z 处放两扇推拉门（每扇宽 DOORWAY.width/2，高 DOORWAY.height），1 个 InstancedMesh。useFrame 读 useShipWorld().world.crew：同层船员距门洞中心水平距离 < FX.doors.openRadius 时 open 目标为 1，按 FX.doors.speed 指数阻尼，沿 ±z 滑开。电梯楼层门：每个非 locked 层在 z=SHAFT.halfZ+0.04 处放两扇门（另 1 个 InstancedMesh），当 |elevator.y − deckFloorY(deck)| < 0.05 时开度 = elevator.door，否则为 0。D8 不放门，原封锁横杆保留。",
+    "C3：src/ship3d/scene/decks/ElevatorShaft.tsx 的 ElevatorCar 改为复古样式（栅格门用条纹 InstancedMesh 或保留双扇半透明门 + 金属栅条、铆钉框、钨丝顶灯、后壁楼层读数屏 crtMaterial），静态部分放进移动 group 内的 StaticBatch。井道加 2 根导轨与配重块（StaticBatch）。楼层指示灯用 1 个 InstancedMesh（每层门顶 1 盏灯 + 上/下箭头 2 块），useFrame 中 setColorAt：轿厢所在层亮琥珀，运行方向的箭头按 FX.elevatorIndicator.blinkPeriod 闪烁，locked 层常红，其余暗。",
+    "C4 指挥区（src/ship3d/scene/decks/props/CommandProps.tsx）：D1 全息星图改为 ShaderMaterial 线框球 + 扫描带（uTime，FX.holo），数据点用 Points，轨道环倾斜自转，望远镜加三脚支架和配重。D2 空船长椅（furn('bridge','captain_seat')，z=4.8）加金属骨架、誓约红坐垫、扶手终端；投票祭台保持静态；导航席加 CRT 双屏和拨杆排；「薪」主控核心环改为 uTime 呼吸着色器（替代 ref 动画），中央加琥珀「眼」。",
+    "C4 生活区（src/ship3d/scene/decks/props/LivingProps.tsx）：D3 种植架加滴灌管，补光灯 InstancedMesh 共享材质由 useFrame 按 FX.hydro.growPeriod/growMin/growMax 呼吸，新增水雾 Points（FX.hydro.mistCount，uTime 着色器上升 mistRise、漂移、淡出，加法混合，depthWrite=false）。D4 厨房复古灶台、排风罩、调料架；餐厅长桌加长凳和吊灯；誓约墙用 textTexture('船不灭 · 人不绝 · 薪火不熄') 红金自发光贴片，6 盏誓约灯改为共享 uTime 呼吸 ShaderMaterial（删除 OathLampMat 的 ref 动画）。D5 诊疗床、扫描拱、监护屏改为青色波形 ShaderMaterial，药品柜；疏导室加沙发、落地灯、书架。D6 宿舍个人物件：周慎行的扳手、林知晚的听诊器（torus + tube）、苏砚的星图卷轴和六分仪、阿荔的盆栽幼苗、陈默的清单夹板和收纳箱、陆野的头盔和警棍。位置相对各自床位 furn，铭牌用 textTexture(name)，每人一个床头钨丝灯。",
+    "C4 守备与动力区：GuardProps.tsx 中 D7 后勤货架加货物标签、气闸门加转轮和警示条、EVA 服架 2 套（躯干 / 头盔 / 背包）；安保监控墙 4×2 CRT 用 crtMaterial（滚动画面），封锁闸控制台加红色拉杆和黄黑立柱（BLAST_HATCH 本体不动）。PowerProps.tsx 中 D9 工具墙扳手剪影用 InstancedMesh（≥ 12 把），工作台加虎钳，车床；轮机控制台加指针仪表（指针随 uTime 小幅摆动的 ShaderMaterial 或单独 1 个 noBatch mesh）、CRT、阀门手轮、管线；D10 控制台复古化（核心本体保持 FEAT-003 状态）。",
+    "C5：确认所有 Screen 都走 crtMaterial，绿 / 琥珀 / 青都有扫描线、闪烁、滚动文字；整舱的光色氛围只靠自发光 + Bloom，LIGHTS 数量不变。",
+    "全量验证并写 d:\\Projects\\redship\\.agents\\tasks\\verify-p2.md：npm test 和 npm run build 的输出摘要；DC 表（剖面全景竖屏 / 横屏、外观全景、D4 楼层、D10 核心、跟随乘梯，以及 13 个非 D8 舱主机位，全部 ≤ 400）；截图清单 .agents/screenshots/p2/（与 P1 同名机位全部重拍，加引擎特写和 13 舱）；D8 两个机位与 P1 的 08/09 对比结论；运行 120 s 的事件日志（候梯→乘梯间隔 < 35 s，出现多人同乘）；门开合截图；控制台 error/warning 统计；?page=toString/__proto__ 结果；基线哈希比对（新增 / 修改 / 未改，确认 CryoProps.tsx 未改）；不能验证的项（真 GPU 帧率、OBS）。"
+  ],
+  "acceptance_criteria": [
+    "`npm test` 全绿，`npm run build` 0 错误",
+    "所有截图机位的 [data-testid=draw-calls] ≤ 400，剖面全景竖屏和横屏也都 ≤ 400",
+    "13 个非 D8 舱截图都能认出该舱的辨识道具（p2-plan.md C4 清单），并呈现复古未来风格：面板墙、外露管道、CRT、钨丝灯、格栅、编号警示",
+    "誓约墙可见「船不灭 · 人不绝 · 薪火不熄」",
+    "分舱门在有人经过时打开，无人时关闭；电梯楼层门只在轿厢停靠的那一层开启",
+    "D8 两张截图与 P1 一致；CryoProps.tsx 哈希等于基线",
+    "LIGHTS.length ≤ 8",
+    "verify-p2.md 已写好，且包含上述全部证据"
+  ],
+  "verification": [
+    "cd d:\\Projects\\redship; npm test",
+    "cd d:\\Projects\\redship; npm run build",
+    "Playwright：按 context.json 的流程对竖屏和横屏逐个调用 window.__ship3d.focusRoom(room,0)（13 个非 D8 舱 + cryo 0/1），以及 resetView、setMode('exterior')、focusDeck('D4')、followCharacter(有跨层行程的船员)。每个机位等待 ≥ 3 s 后截图并读 DC，运行 120 s 收集事件日志与控制台",
+    "PowerShell：把 Get-FileHash 的结果与 .agents\\tasks\\p2-baseline.sha256.json 比对，列出改动范围"
+  ],
+  "blocked_reason": null,
+  "findings": "已完成，全量证据见 .agents/tasks/verify-p2.md。npm test：10 个文件 70 个测试全绿；npm run build：0 错误。\n\n【DC】剖面全景竖屏 / 横屏均为 336（第一轮保留 P1 后墙压条时为 341），外观 97，D4 楼层 横 196 / 竖 270，D10 核心 113–114，跟随乘梯 竖 221 / 横 128，13 舱主机位 93–188，D8 79–198。全部 ≤ 400。对比 FEAT-003 的剖面 253，增加 83。\n\n【新增文件】\n- scene/decks/decor.tsx：带缓存的 panelMaterial(zone) / panelBoxGeometry（面板按世界尺寸平铺 1.2 m）、gratingMaterial / gratingGeometry（整层舱挖电梯井洞）、hazardMaterial / hazardGeometry、signMaterial + labelGeometry（全船共用 1 张文字图集：舱号、门牌、船员名、货签）、<Label> / <Hazard> / <WallLamp>、roomCode / roomSign。\n- scene/decks/Doors.tsx：分舱推拉门 16 扇和楼层门 18 扇，各用 1 个 InstancedMesh，frustumCulled=false。\n- procedural.ts 新增 gratingTexture()。\n\n【实现要点】\n- C1：LegacyRoomShell 是 P1 原样代码，cryo 使用它。新墙的内表面与 P1 对齐、向外加厚到 0.25，舱内道具不需要挪动。\n- C3：楼层指示灯是 1 个 InstancedMesh，每帧 setColorAt；D8 只有常红灯，与 P1 外观等效。导轨 / 配重跳过 D8 区间。轿厢折叠铜栅条是 InstancedMesh。\n- C4：所有逐帧动画都改为 uTime 着色器，且不透明、可合批，已去掉 noBatch。包括：全息球 / 点 / 环、「薪」环与眼、誓约灯、心电屏、指针仪表。仪表相位编码在 uv.x 的整数部分，合批只保留 uv。补光灯仍按计划用 useFrame 改共享材质；水雾是 Points + 加法混合。\n\n【偏离 / 说明】\n- D6 铭牌用共享文字图集（同样是 canvas 文字），没有每人单独调用 textTexture(name)，这样每舱只占 1 个 DC。\n- FURNITURE 新增落地家具：mess 的 bench_l / bench_r（solid:false，与扶手椅同理）、medbay 的 iv_stand、counsel 的 sofa / floor_lamp。logistics 的 eva_rack 深度从 0.64 改为 1.3，用来放 2 套服装（pos 不变，前沿在门线通道外）。锚点没有改动，validateShipConfig 返回 []。\n- 新舱壳去掉了 P1 的后墙竖向压条：压条会挡住监护屏这类后墙屏幕。分割线改由面板贴图提供。\n- 餐厅吊灯抬到灯罩底 2.9：原高度在誓约墙机位会挡住誓词。\n- 楼层门是半透明玻璃，轿厢经过时仍能看到乘客。\n- scheduler.test 的超时从 30 s 放宽到 90 s：外部 headless chrome 高负载时，600 s 用例单跑要 32 s。断言没有改。\n\n【遗留】\n- 120 s 事件日志里，候梯→乘梯有 2/8 次超过 35 s（35.8 s、37.3 s），都在开场 6 人同发的那一波，与 FEAT-001 已确认的单轿厢统计阈值（p90 < 35、最长 < 60）一致。sim 未改。\n- D6 个人物件在主机位里偏小。\n- 跟随乘梯截图是在镜头收敛过程中拍的。\n- 真 GPU 帧率和 OBS 未验证。\n\n【环境】dev server 在 5174 端口，由脚本 spawn 并 taskkill。收尾时 5173 和 5174 都无监听；预先存在的 pid 41604 已不在，不是本步骤关闭的。临时目录已删除。\n\n【集成第 1 轮】源码未改。全机位 DC 扫描（10 楼层 + 25 舱室机位 + 剖面 / 外观 / 跟随 / 往返 / 运行时换布局，两种布局）最大 336，全部 ≤ 400；全分辨率剖面复核 336。3D 舞台控制台 0 error/warning。D8 两机位与 P1 08/09 一致。基线比对 17/35/26/0 不变。跟随乘梯遮挡问题见 FEAT-001 findings，待确认。详见 verify-p2.md 第 0 节。\n【集成第 2 轮】按 p2-review.md 发现 1 修复：FEAT-004 新着色器里的动效字面量移进 fx.config.ts，以 uniform 传入，数值不变。新增 FX.xin（base 2.2 / amp 0.6 / freq 1.6 / eyeSpin 0.6）、FX.medMonitor.sweep 0.22、FX.gauge（swingAmp 0.22 / swingFreq 0.8 / swingFreqVar 1.4 / jitterAmp 0.04 / jitterFreq 9.0），补 FX.holo.twinkle 3.1、FX.hydro.mistSway（0.6 / 0.45 / 0.18）。改动文件：CommandProps.tsx、LivingProps.tsx、PowerProps.tsx。config.test 新增 2 例：字段数值断言；用 ?raw 读源码，断言三个文件里不再有 uTime×数字字面量。npm test 11 个文件 76 个测试全部通过，build 0 错误。Playwright 两种布局最大 DC 336，控制台 0 error / warning，着色器全部编译通过。舰桥、轮机、医疗截图与之前一致（int2-*）。详见 verify-p2.md 第 0' 节。"
+}
