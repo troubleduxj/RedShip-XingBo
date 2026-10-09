@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMERAS, DECKS, FEED_ASPECT, ROOMS, SLAB_T, ROOM_FRONT_Z, ROOM_IDS, deckFloorY, hullInner, roomShot, roomsOnDeck, shotNdc, type RoomId, type Shot, type Vec3,
 } from '../ship.config';
-import { camSamples, corridorOuterZ, crewDoorFade, crewTagVisibleInRoom, isMasked, roomMaskEdges, shellOfRoom } from '../scene/interior/layout';
+import { camSamples, corridorOuterZ, crewDoorFade, crewTagVisibleInRoom, isMasked, roomMaskEdges, shellOfRoom, sideMasked, STERN_PLATE } from '../scene/interior/layout';
 
 /**
  * 舱室镜头剖切面遮罩（用户选 2A）：边线按机位到本舱截面的上 / 下切线求出。
@@ -128,15 +128,51 @@ describe('RoomCutMask · 遮罩边线', () => {
     expect(isMasked(edgesOf('core', shot, LANDSCAPE), n)).toBe(true);
   });
 
+  it('折线点数不超过着色器数组（RoomCutMask N = 64，站位 60 + 端面封口 ≤ 4）', () => {
+    for (const [id, i, kind, aspect] of CASES) {
+      const shot = shotOf(id, i, kind);
+      const e = roomMaskEdges(id, shot.pos, (p) => shotNdc(shot, aspect, p), 60, 12, 0.2, clipOf(shot, aspect));
+      expect(e.top.length, id).toBeLessThanOrEqual(64);
+      expect(e.bottom.length, id).toBeLessThanOrEqual(64);
+    }
+  });
+
+  it('船尾挡板：在所有舱室船尾隔墙之后，盖住整个船体截面；船尾端舱室镜头里从 x = 1 外穿过的视线都打在挡板上', () => {
+    const P = STERN_PLATE;
+    for (const id of ROOM_IDS) expect(P.x, id).toBeLessThan(shellOfRoom(ROOMS[id]).x[0]);
+    expect(P.y[0]).toBeLessThan(-7);
+    expect(P.y[1]).toBeGreaterThan(9.8);
+    for (const [id, kind, aspect] of [['engine_control', 'landscape', LANDSCAPE], ['core', 'landscape', LANDSCAPE], ['engine_control', 'feed', FEED_ASPECT]] as const) {
+      const shot = shotOf(id, 0, kind);
+      const c = clipOf(shot, aspect);
+      // 画面四边各 9 个点的视线：若越过 x = 1，则与挡板平面的交点落在挡板之内
+      for (let k = 0; k <= 8; k++)
+        for (const [x, y] of [[-1, -1 + k / 4], [1, -1 + k / 4], [-1 + k / 4, -1], [-1 + k / 4, 1]]) {
+          const d: Vec3 = [0, 1, 2].map((j) => c.f[j] + c.right[j] * x + c.up[j] * y) as Vec3;
+          if (d[0] >= 0) continue;
+          const t = (P.x - shot.pos[0]) / d[0];
+          const yy = shot.pos[1] + d[1] * t;
+          const zz = shot.pos[2] + d[2] * t;
+          // 越过 x = 1 之前已离开画面纵深；或几乎平行于挡板、早已打到地板 / 天花（> 25 m）
+          if (zz > 9 || t > 25) continue;
+          expect(yy, `${id} ${x},${y}`).toBeGreaterThan(P.y[0]);
+          expect(yy).toBeLessThan(P.y[1]);
+          expect(zz).toBeGreaterThan(P.z[0]);
+        }
+    }
+  });
+
   it('船尾端面：横屏聚变核心画面左缘越过 x = 1（船壳外、看到星空）的部分被盖住，舱内不受影响', () => {
     const shot = shotOf('core', 0, 'landscape');
     const e = edgesOf('core', shot, LANDSCAPE);
     expect(e.side).toBeDefined();
-    // 左缘中部：近裁面上 x < 1
-    const x = e.side!.a + e.side!.b * -0.98 + e.side!.c * 0;
-    expect(x).toBeLessThan(1);
-    expect(isMasked(e, { x: -0.98, y: 0 })).toBe(true);
+    // 左缘：视线在前脸 z 4.9 上已越过 x = 1 → 盖住；画面中央露出
+    expect(sideMasked(e.side!, { x: -0.95, y: -0.5 })).toBe(true);
+    expect(isMasked(e, { x: -0.95, y: -0.5 })).toBe(true);
     expect(isMasked(e, { x: 0, y: 0 })).toBe(false);
+    // 船尾端面外的点（x 0.5，前脸外侧 z 5.2）投影进画面后必被盖住
+    const n = shotNdc(shot, LANDSCAPE, [0.5, -2, 4.95]);
+    if (Math.abs(n.x) <= 1 && Math.abs(n.y) <= 1) expect(isMasked(e, n)).toBe(true);
   });
 
   it('火种库：C 层居住舱（上方）全部盖住；储存罐长廊露出', () => {
@@ -195,13 +231,14 @@ describe('舱室镜头船员跨门淡出', () => {
     for (const id of ROOM_IDS) for (const a of ROOMS[id].anchors) expect(crewDoorFade(a.pos[2]), `${id}/${a.id}`).toBe(1);
   });
 
-  it('名牌：本舱内可见；上下层 / 廊道上的人隐藏', () => {
+  it('名牌：本舱内可见；上下层 / 廊道上 / 隔壁舱的人隐藏', () => {
     const a = ROOMS.mess.anchors[0].pos;
-    expect(crewTagVisibleInRoom('mess', { y: a[1], z: a[2] })).toBe(true);
-    expect(crewTagVisibleInRoom('mess', { y: deckFloorY('A'), z: 0 })).toBe(false);
-    expect(crewTagVisibleInRoom('mess', { y: deckFloorY('C'), z: 0 })).toBe(false);
-    expect(crewTagVisibleInRoom('mess', { y: a[1], z: 6.05 })).toBe(false);
+    expect(crewTagVisibleInRoom('mess', { x: a[0], y: a[1], z: a[2] })).toBe(true);
+    expect(crewTagVisibleInRoom('mess', { x: 32, y: deckFloorY('A'), z: 0 })).toBe(false);
+    expect(crewTagVisibleInRoom('mess', { x: 32, y: deckFloorY('C'), z: 0 })).toBe(false);
+    expect(crewTagVisibleInRoom('mess', { x: a[0], y: a[1], z: 6.05 })).toBe(false);
+    expect(crewTagVisibleInRoom('hydro', { x: 3, y: deckFloorY('A'), z: 0 })).toBe(false);
     // 挑高舰桥：A 层挑台高度的人仍算本舱
-    expect(crewTagVisibleInRoom('bridge', { y: deckFloorY('A'), z: 0 })).toBe(true);
+    expect(crewTagVisibleInRoom('bridge', { x: 37.5, y: deckFloorY('A'), z: 0 })).toBe(true);
   });
 });

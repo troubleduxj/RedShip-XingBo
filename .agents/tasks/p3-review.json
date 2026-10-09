@@ -1,47 +1,23 @@
 {
-  "verdict": "CHANGES_REQUESTED",
+  "verdict": "APPROVED",
   "findings": [
     {
-      "severity": "blocking",
-      "label": "中庭默认机位被门扇挡住",
-      "detail": "CAM-A-03 生态中庭（竖屏监控墙默认第三路）机位 x 14.4 正对 x 14.2 的中庭门；闭合栅格门扇（z≈4.97，在近裁面 z≈5.15 之后）横在画面正中，挡住垂直农场（i2-room-hydro-0.png、i2-portrait-wall.png）。把机位挪离门洞（如 x≈12.3 或 16.4 并微调看点），重跑 cameraOcclusion 与截图。",
+      "severity": "non-blocking",
+      "label": "餐厅机位左侧的亮白竖条",
+      "detail": "CAM-B-07 左侧门洞（x 30.4）附近有一块亮白色竖直面板，i3-compare-room-mess-0.png 与 i3-compare-portrait-wall.png 第一路都可见；likely 是门洞侧壁或未归入 LAYERS.FRONT 的前脸残件被走廊灯照亮，cameraOcclusion 的细件占比检查不覆盖实心面。查清来源后移到 FRONT 层或压暗。",
+      "files": ["src/ship3d/scene/interior/RoomShell.tsx", "src/ship3d/scene/interior/FrontFace.tsx", "src/ship3d/scene/interior/layout.ts"]
+    },
+    {
+      "severity": "non-blocking",
+      "label": "火种库镜头大部分被遮罩盖住",
+      "detail": "CAM-V-01 横屏画面上下各约 30% 是剖切面遮罩，储存罐长廊只占中间一条带（i3-compare-room-vault-0.png）。遮罩按实际层高计算正确，但构图偏空；可压低 / 拉近机位或收窄 fov。",
       "files": ["src/ship3d/ship.config.ts"]
     },
     {
       "severity": "non-blocking",
-      "label": "遮挡测试量不出画面占比",
-      "detail": "cameraOcclusion 只测锚点 / 舱心 / 后墙 3×3 射线，细件 ≤10% 即通过，门框与门扇的屏幕占比无约束，导致第 1 条漏检。为前脸门框 / 门扇增加投影面积检查，或按门中心 x 与机位 x 的距离设下限。",
-      "files": ["src/ship3d/__tests__/cameraOcclusion.test.ts", "src/ship3d/scene/interior/layout.ts"]
-    },
-    {
-      "severity": "non-blocking",
-      "label": "誓约墙机位左侧被门框占据",
-      "detail": "CAM-B-07（默认第一路）左侧约 25% 画面是近景门框与门扇（门 x 30.4，机位 x 31.5），誓约墙本身未被遮挡。可把机位往 +x 挪，建议与第 1 条一起处理。",
-      "files": ["src/ship3d/ship.config.ts"]
-    },
-    {
-      "severity": "non-blocking",
-      "label": "横屏舱室和楼层机位压在 ShipMap 下",
-      "detail": "只有全景留了 safeBottom 0.19；横屏舱室和楼层画面下方 19% 被半透明导航条覆盖（如餐厅长凳）。给 room / deck shot 加横屏安全区取景。",
-      "files": ["src/ship3d/ship.config.ts"]
-    },
-    {
-      "severity": "non-blocking",
-      "label": "舱室镜头透过楼板看到邻层",
-      "detail": "舱室画面上沿可见上层管线 / 设备，火种库画面上半部是 C 层居住舱。可考虑给舱室镜头加上下裁切平面。",
-      "files": ["src/ship3d/scene/CameraRig.tsx"]
-    },
-    {
-      "severity": "non-blocking",
-      "label": "前起落架舱 Filler 与 v4.3 实测值有偏差",
-      "detail": "甲板规格（10-05 更新）写收起舱体 X 35.43→41.11、铰点 X 36.2；config 的 nose_gear_bay 为 35.4→40.7，注释写铰点≈35.5。按规格更新。",
-      "files": ["src/ship3d/ship.config.ts"]
-    },
-    {
-      "severity": "non-blocking",
-      "label": "电火花缺少可见截图证据",
-      "detail": "f4-spark-0..2 在 SwiftShader 下没有捕到可辨认的火花，证据只有代码与 DC。在真 GPU 或放慢爆发节奏的调试模式下补一张。",
-      "files": ["src/ship3d/scene/hull/DamageSparks.tsx"]
+      "label": "甲板规格中前起落架数值前后不一致",
+      "detail": "xingbo_v4_decks.md 舱室表第 66 行为实测值（铰点 36.2，X 35.43→41.11），v4.3 修订说明与第 83 行仍是旧约数（铰点≈35.5，X 35.4→40.7）。config 已跟实测值；规格需由美术工作流统一，本工作流不写 art/**。",
+      "files": ["art/ship/xingbo_v4_decks.md"]
     }
   ],
   "reviewDoc": "d:\\Projects\\redship\\.agents\\tasks\\p3-review.md"

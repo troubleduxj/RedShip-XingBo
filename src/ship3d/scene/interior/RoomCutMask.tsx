@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { FX } from '../../fx.config';
 import { LAYERS, PALETTE, type RoomId, type Vec3 } from '../../ship.config';
 import { FRAG_HEAD, FRAG_TAIL, fxMaterial, uColor } from '../fx/glsl';
-import { roomMaskEdges, type Project } from './layout';
+import { STERN_PLATE, roomMaskEdges, type Project } from './layout';
 
 /** 折线点数上限（= 着色器数组长度） */
 const N = 64;
@@ -36,9 +36,16 @@ uniform vec2 uRes;
 uniform vec3 uSteel, uLine;
 uniform float uLineGain, uBand, uLit, uShade, uGrain;
 uniform vec2 uLineAt;
-uniform vec3 uSide;
+uniform vec3 uEye, uF, uR, uU;
 uniform vec2 uSideX;
-uniform float uSideOn;
+uniform float uPlaneZ, uSideOn;
+
+/** 视线在前脸平面 z = uPlaneZ 上的世界 x（视线不朝 −z 时返回 −1e4 = 船外） */
+float frontX(vec2 ndc) {
+  vec3 d = uF + uR * ndc.x + uU * ndc.y;
+  if (d.z >= -1e-6) return -1e4;
+  return uEye.x + (uPlaneZ - uEye.z) / d.z * d.x;
+}
 
 float polyY(int which, float x, float fallback) {
   int n = which == 0 ? uTopN : uBotN;
@@ -60,10 +67,12 @@ void main() {
   float dB = (polyY(1, ndc.x, -1e4) - ndc.y) * 0.5 * uRes.y;
   float d = max(dT, dB);
   if (uSideOn > 0.5) {
-    // 船体纵向端面：近裁面上的世界 x 越出 [x0, x1] 即在船壳外（像素距离按 x 的屏幕梯度换算）
-    float wx = uSide.x + uSide.y * ndc.x + uSide.z * ndc.y;
-    float g = length(vec2(uSide.y, uSide.z)) * 2.0 / max(uRes.y, 1.0);
-    d = max(d, max(uSideX.x - wx, wx - uSideX.y) / max(g, 1e-6));
+    // 船体纵向端面：视线在前脸平面上的世界 x 越出 [x0, x1] 即从船尾 / 船首外穿过（像素距离按 x 的屏幕梯度换算）
+    float wx = frontX(ndc);
+    vec2 px = 2.0 / max(uRes, vec2(1.0));
+    float g = length(vec2(frontX(ndc + vec2(px.x, 0.0)) - wx, frontX(ndc + vec2(0.0, px.y)) - wx));
+    float sd = max(uSideX.x - wx, wx - uSideX.y);
+    d = max(d, wx < -1e3 ? 1e4 : sd / max(g, 1e-6));
   }
   if (d < 0.0) discard;
   float band = max(uBand * uRes.y, 2.0);
@@ -110,8 +119,12 @@ export function RoomCutMask() {
         uShade: { value: M.shade },
         uGrain: { value: M.grain },
         uLineAt: { value: new THREE.Vector2(...M.line) },
-        uSide: { value: new THREE.Vector3() },
+        uEye: { value: new THREE.Vector3() },
+        uF: { value: new THREE.Vector3(0, 0, -1) },
+        uR: { value: new THREE.Vector3(1, 0, 0) },
+        uU: { value: new THREE.Vector3(0, 1, 0) },
         uSideX: { value: new THREE.Vector2(0, 1) },
+        uPlaneZ: { value: 0 },
         uSideOn: { value: 0 },
       },
       transparent: true,
@@ -119,7 +132,8 @@ export function RoomCutMask() {
     });
     mat.depthTest = false;
     const geo = new THREE.PlaneGeometry(2, 2);
-    return { mat, geo };
+    const plate = new THREE.MeshBasicMaterial({ color: new THREE.Color(PALETTE.steel).multiplyScalar(M.shade), side: THREE.DoubleSide, toneMapped: false });
+    return { mat, geo, plate };
   }, []);
 
   useLayoutEffect(() => {
@@ -146,12 +160,17 @@ export function RoomCutMask() {
       const t = Math.tan(THREE.MathUtils.degToRad(pc.fov / 2));
       right.setFromMatrixColumn(camera.matrixWorld, 0).normalize().multiplyScalar(t * pc.aspect);
       up.setFromMatrixColumn(camera.matrixWorld, 1).normalize().multiplyScalar(t);
-      const e = roomMaskEdges(room, eye, project, N, undefined, undefined, {
+      // 站位数 N − 4：首 / 尾端面各可能追加 2 个封口点
+      const e = roomMaskEdges(room, eye, project, N - 4, undefined, undefined, {
         f: [dir.x, dir.y, dir.z], near, right: [right.x, right.y, right.z], up: [up.x, up.y, up.z],
       });
       if (e.side) {
-        u.uSide.value.set(e.side.a, e.side.b, e.side.c);
+        u.uEye.value.set(...e.side.eye);
+        u.uF.value.set(...e.side.f);
+        u.uR.value.set(...e.side.right);
+        u.uU.value.set(...e.side.up);
         u.uSideX.value.set(e.side.x0, e.side.x1);
+        u.uPlaneZ.value = e.side.planeZ;
       }
       u.uSideOn.value = e.side ? 1 : 0;
       e.top.forEach((p, i) => u.uTop.value[i].set(p[0], p[1]));
@@ -169,5 +188,14 @@ export function RoomCutMask() {
     };
   }, [res]);
 
-  return <mesh ref={mesh} geometry={res.geo} material={res.mat} layers={LAYERS.MASK} frustumCulled={false} renderOrder={10000} />;
+  const P = STERN_PLATE;
+  return (
+    <>
+      <mesh ref={mesh} geometry={res.geo} material={res.mat} layers={LAYERS.MASK} frustumCulled={false} renderOrder={10000} />
+      {/* 船尾挡板：从船尾端面外穿过的视线打在这里（深度测试，舱内隔墙 / 天花在它之前） */}
+      <mesh position={[P.x, (P.y[0] + P.y[1]) / 2, (P.z[0] + P.z[1]) / 2]} rotation={[0, Math.PI / 2, 0]} material={res.plate} layers={LAYERS.MASK}>
+        <planeGeometry args={[P.z[1] - P.z[0], P.y[1] - P.y[0]]} />
+      </mesh>
+    </>
+  );
 }

@@ -624,10 +624,20 @@ export interface MaskEdges {
   /** 下沿折线：低于它的部分被盖住 */
   bottom: Vec2[];
   /**
-   * 船体纵向端面：视线在近裁面上的世界 x = a + b·ndcX + c·ndcY；x 落在 [x0, x1] 之外 = 一出镜头就在船壳外
-   * （横屏安全区取景放大视角后，聚变核心画面左缘会越过 x = 1 船尾端面看到星空），一并盖住。
+   * 船体纵向端面：NDC (x, y) 的视线 d = f + right·x + up·y 穿过本舱前脸平面 z = planeZ 处的世界 x
+   * 落在 [x0, x1]（HULL_PROFILE 首尾站位）之外 = 视线从船尾 / 船首端面外穿过，后面只有星空
+   * （横屏安全区取景放大视角后，聚变核心画面左缘会越过 x = 1 船尾端面），一并盖住；视线不朝 −z 也盖住。
    */
-  side?: { a: number; b: number; c: number; x0: number; x1: number };
+  side?: { eye: Vec3; f: Vec3; right: Vec3; up: Vec3; planeZ: number; x0: number; x1: number };
+}
+
+/** side 判定：视线在前脸平面上的世界 x 是否越出船体纵向范围 */
+export function sideMasked(s: NonNullable<MaskEdges['side']>, ndc: { x: number; y: number }): boolean {
+  const dz = s.f[2] + s.right[2] * ndc.x + s.up[2] * ndc.y;
+  if (dz >= -1e-6) return true;
+  const dx = s.f[0] + s.right[0] * ndc.x + s.up[0] * ndc.y;
+  const x = s.eye[0] + ((s.planeZ - s.eye[2]) / dz) * dx;
+  return x < s.x0 || x > s.x1;
 }
 
 /**
@@ -677,11 +687,52 @@ export function roomMaskEdges(id: RoomId, eye: Vec3, project: Project, n = 64, s
     if (b.depth > minDepth) bottom.push([b.x, b.y]);
   }
   const byX = (p: Vec2, q: Vec2) => p[0] - q[0];
-  const out: MaskEdges = { top: top.sort(byX), bottom: bottom.sort(byX) };
+  top.sort(byX);
+  bottom.sort(byX);
+  // 站位到了船首端（x = 44）：端面之外（屏幕上端点站位投影的外侧）没有舱内空间，整列盖住，
+  // 否则折线水平外延会从船首收拢处露出星空。每条折线最多加 3 个点（调用方 n 留出余量）。
+  // 封口位置 = 端面站位截面轮廓（近裁面收进后）投影的最外侧点，不是切线点——切线点在天花 / 地板转角，
+  // 透视下比前沿更靠画面中央，按它封口会把舱内一条墙也盖掉
+  const E = 1e-4;
+  const endCap = (xe: number, side: -1 | 1) => {
+    let best: { x: number; yMax: number; yMin: number } | null = null;
+    for (const row of sectionAt(s, xe, ys)) {
+      if (row.r - row.l < 1e-6) continue;
+      let r = row.r;
+      if (clip && clip.f[2] < -1e-6) r = Math.min(r, eye[2] + (clip.near - clip.f[0] * (xe - eye[0]) - clip.f[1] * (row.y - eye[1])) / clip.f[2]);
+      if (r < row.l || eye[2] - r <= 0.05) continue;
+      const q = project([xe, row.y, r]);
+      if (q.depth <= minDepth) continue;
+      if (!best || side * q.x > side * best.x) best = { x: q.x, yMax: q.y, yMin: q.y };
+      best.yMax = Math.max(best.yMax, q.y);
+      best.yMin = Math.min(best.yMin, q.y);
+    }
+    return best;
+  };
+  // 船尾端（x = 1）不在这里封口：视线可能先打到本舱天花 / 隔墙再越过 x = 1，屏幕空间封口会误盖舱内；
+  // 改由 STERN_PLATE（x = 1 外侧的深度测试挡板）只挡真正从船尾端面外穿过的视线
+  if (hi >= xs[xs.length - 1] - 1e-9 && top.length && bottom.length) {
+    const c = endCap(xs[xs.length - 1], 1);
+    const lt = top[top.length - 1];
+    const lb = bottom[bottom.length - 1];
+    const cx = Math.max(c?.x ?? lt[0], lt[0], lb[0]);
+    if (c && cx > lt[0] + E) top.push([cx, Math.max(c.yMax, lt[1])]);
+    if (c && cx > lb[0] + E) bottom.push([cx, Math.min(c.yMin, lb[1])]);
+    top.push([cx + E, -10], [1e4, -10]);
+    bottom.push([cx + E, 10], [1e4, 10]);
+  }
+  const out: MaskEdges = { top, bottom };
   if (clip?.right && clip.up)
-    out.side = { a: eye[0] + clip.near * clip.f[0], b: clip.near * clip.right[0], c: clip.near * clip.up[0], x0: xs[0], x1: xs[xs.length - 1] };
+    out.side = { eye: [...eye], f: clip.f, right: clip.right, up: clip.up, planeZ: s.z[1], x0: xs[0], x1: xs[xs.length - 1] };
   return out;
 }
+
+/**
+ * 船尾挡板（舱室镜头专用，LAYERS.MASK，深度测试）：x = 船壳首站位 − 0.05 处一块大平板，颜色同剖切面遮罩。
+ * 从船尾端面外穿过的视线（轮机控制室 / 聚变核心画面左缘，船壳在船尾收拢处）打在它上面，而不是看到星空；
+ * 先打到舱内隔墙 / 天花的视线被深度测试挡在前面，不受影响。
+ */
+export const STERN_PLATE = { x: HULL_PROFILE.x[0] - 0.05, y: [-16, 16] as Range, z: [-16, 9] as Range };
 
 /** 折线在 x 处的 y（两端外按端点水平延伸）；空折线返回 fallback */
 export function polylineY(pts: Vec2[], x: number, fallback: number): number {
@@ -700,9 +751,7 @@ export function polylineY(pts: Vec2[], x: number, fallback: number): number {
 /** NDC 点是否被遮罩盖住（与 RoomCutMask 片元着色器同一判定） */
 export function isMasked(e: MaskEdges, ndc: { x: number; y: number }): boolean {
   if (ndc.y > polylineY(e.top, ndc.x, Infinity) || ndc.y < polylineY(e.bottom, ndc.x, -Infinity)) return true;
-  if (!e.side) return false;
-  const x = e.side.a + e.side.b * ndc.x + e.side.c * ndc.y;
-  return x < e.side.x0 || x > e.side.x1;
+  return !!e.side && sideMasked(e.side, ndc);
 }
 
 /**
@@ -715,10 +764,13 @@ export function crewDoorFade(z: number): number {
   return Math.min(1, Math.max(0, (d - gone) / (full - gone)));
 }
 
-/** 舱室镜头里显示名牌：可见度 > 0 且脚底在本舱竖向范围内（天花以上 / 地板以下的人被遮罩盖住） */
-export function crewTagVisibleInRoom(id: RoomId, p: { y: number; z: number }): boolean {
+/**
+ * 舱室镜头里显示名牌：可见度 > 0、脚底在本舱竖向范围内（天花以上 / 地板以下的人被遮罩盖住）、
+ * 且在本舱 x 范围内（隔壁舱的人被横隔墙挡住，DOM 名牌不会被几何遮挡，必须显式隐藏）。
+ */
+export function crewTagVisibleInRoom(id: RoomId, p: { x: number; y: number; z: number }): boolean {
   const s = shellOfRoom(ROOMS[id]);
-  return crewDoorFade(p.z) > 0 && p.y >= s.y[0] - 0.1 && p.y <= s.y[1] - 0.5;
+  return crewDoorFade(p.z) > 0 && p.y >= s.y[0] - 0.1 && p.y <= s.y[1] - 0.5 && p.x >= s.x[0] && p.x <= s.x[1] && p.z >= s.z[0];
 }
 
 /* ---------------- 舱内局部坐标（props） ---------------- */

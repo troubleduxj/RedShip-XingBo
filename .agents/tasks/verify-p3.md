@@ -280,3 +280,110 @@ FEAT-003 的 10 段合批下，竖屏监控墙的最坏情况（feed0 = 全景�
 - `package.json` sha256 `a47e07cf…` 与基线一致。本轮修改 `src/ship3d/{ship.config,fx.config}.ts`、`scene/hull/{cutaway.ts,glbProcess.ts,ShipModel.tsx,Thrusters.tsx,DamageSparks.tsx,NavLights.tsx}`、`__tests__/glbProcess.test.ts`，无新增 / 删除源文件。
 - `art/**` 未写入（只读了 READY.json 和 glb 哈希；art 下 2026-10-08 22:10 之后无文件变动）。
 - 新截图 `i1-*`（修复前，部分带调试面板）、`i2-*`（修复后，无调试面板）、`i2-compare-*`；`%TEMP%\ship3d-p3-verify`（Playwright、扫描 / glb 采样脚本、结果 JSON、Thrusters 备份）已删除，5174 无监听，5173 未触碰。
+
+
+## 集成验证 · 第 2 轮（2026-10-09 ~ 10-10，fixer，对应 p3-review.json 7 条 findings）
+
+环境同第 1 轮（Playwright 1.55.0 + SwiftShader，横屏 1280×720、竖屏 540×960，dpr 1；vite 在脚本进程内以项目 vite.config.ts 启动在 5174，watch 忽略 backend / art / .agents / dist）。截图隐藏调试面板与 FPS 角标。用户在本轮中途做了两项选择（**1A**：舱室镜头不画朝镜头一侧的前脸门框 / 门扇 / 包边；**2A**：舱室镜头加剖切面遮罩），并补充：舱内其他门照常、跨门不穿帮（淡入淡出）、遮罩与切口描边同色同质感、贴天花 / 地板不露缝、挑高舱按实际高度、重拍 6 组前后对比并复核 DC。
+
+### 1. 构建、测试、glb
+
+- `npm test`：18 个文件 **419 例**全过（第 1 轮 227 例）。新增 `__tests__/roomMask.test.ts`（127 例）；`cameraOcclusion.test` 增加画面中心 60% 细件投影占比检查（横屏 + 监控画面 × 29 机位）与对照用例；`shots.test` 增加横屏安全区取景；`config.test` / `followShot.test` 更新。
+- `npm run build`：0 错误（只有已知 chunk > 500 kB 警告）。
+- glb：READY.json 仍在，`public/models/xingbo.glb` = `xingbo_web.glb`（sha256 `91de168d…`），未换文件。
+- 注：有一次全量测试与浏览器扫描并发运行，3 例 5 s 超时（CPU 争用）；单独重跑全绿，上面是单独运行的结果。
+
+### 2. 逐条修复
+
+| # | finding | 处理 |
+|---|---|---|
+| 1 | 中庭 CAM-A-03 门扇挡画面中央（blocking） | 用户选 1A：`LAYERS.FRONT`（3）新层放前脸件——横隔墙端头包边 + 前脸门门框（`FrontFace.tsx`，单独 StaticBatch 根）、前脸门扇与武器库双锁灯（`Doors.tsx` 拆成前脸 / 舰桥两个 InstancedMesh）。`SHOT_LAYERS.room = [0, 2, MASK]` 不含 FRONT；全景 / 楼层 / 外观 / 跟随含 FRONT，门照常显示和开合。舰桥门（x = 35 横隔壁，不朝镜头）留在 layer 0，舱室镜头里照常画。机位不动。 |
+| 2 | 遮挡测试量不出画面占比 | `cameraOcclusion.test` 新增：画面中心 60% 区域 60 × 60 条射线，统计近裁面之后被**实际渲染的**细件挡住的比例，29 个机位 × 横屏（安全区取景）/ 监控画面两种 aspect，全部 ≤ 5%。对照用例：照常画前脸时，中庭 / 苏砚居住舱 / 餐厅都 > 5%（修复前实测 8.6–34%）。另断言 FRONT 层成员清单与舰桥门不在其中。 |
+| 3 | 誓约墙 CAM-B-07 左侧门框 | 同第 1 条，前脸门框不画后左侧近景消失（见对比图）。 |
+| 4 | 横屏舱室 / 楼层镜头压在 ShipMap 下 | `ship.config.fitSafeFrame(pos, target, fov, safe)`：机位不动，视线下俯、视角放大，把原构图整幅放进 NDC y ∈ [−1 + 2·0.19, 1 − 2·0.09]。`roomShot` / `deckShot` 增加 `safe` 参数（缺省 `NO_SAFE`，监控画面不变），`CameraRig.computeShot` 横屏时传 `CAMERAS.safe.landscape`，near 按新视线重算。代价：横屏舱室 / 楼层画面里的内容约缩小 28%。 |
+| 5 | 舱室镜头透过楼板看到邻层 | 用户选 2A：`RoomCutMask.tsx`（LAYERS.MASK = 4，只在舱室镜头）：1 个全屏四边形，onBeforeRender 按正在渲染的相机（主视图或监控墙某一路，`camera.userData.roomCut`）用 `layout.roomMaskEdges` 求本舱截面（矩形 ∩ 船壳内轮廓，舰桥 A+B、聚变核心 B+C、火种库按实际竖向范围）的上 / 下切线折线；折线外画暗钢面 + 贴边亮钢条 + 中线誓约红（`FX.cutaway.roomMask`，颜色 / 强度取切口描边的 `PALETTE.steel` / `FX.cutaway.edgeColor` / `edgeIntensity`）。补了三处边界：切线点按近裁面收进（俯拍时天花楼板被近裁面切成空心夹层，否则上沿露缝）；船首端面外整列封口；船尾端面加深度测试挡板 `STERN_PLATE`（x = 0.95，只挡从船尾端面外穿过的视线，舱内隔墙 / 天花在它之前）。另加前脸平面越出船体 x 范围的判定（横屏放大视角后聚变核心左缘越过 x = 1）。每个舱室镜头 +1–2 DC。 |
+| 6 | 前起落架舱 Filler 与 v4.3 实测不符 | `nose_gear_bay.x` 改为 35.43 → 41.11，注释写铰点 X 36.2（甲板规格 10-05 实测）；config.test 断言同步。 |
+| 7 | 电火花缺少可见截图 | 调试面板新增「电火花慢放」滑条（`fxOverrides.sparkTimeScale`，`data-testid=fx-spark-scale`，默认 1 = 实时，只在 ?debug=1 出现）；DamageSparks 爆发节奏改用本地时钟 × 倍率。慢放 0.05 下外观 3/4 后视每 0.9 s 截一次 03 号残缺引擎附近 120 × 80 区域，40 帧里有 6 帧捕到爆发（亮像素 34–57 个，空闲帧 15 个）。 |
+
+### 3. 跨门不穿帮（1A 的副作用处理）
+
+前脸门框不画后，进出门的人会被舱室镜头的近裁面（z ≈ 5.05）切开。处理：`layout.crewDoorFade(z)`，船员身体中心离前脸 ≥ 0.75 m 完全可见，≤ 0.25 m 完全隐藏（此时胶囊前沿 5.0 仍在近裁面之前），中间按 4×4 有序抖动淡出（与右舷引擎舱淡出同一套 dither，不透明、不重编译）。只在舱室镜头生效（按渲染相机的 `userData.roomCut`），所以监控墙里同一个人可以在别的路照常可见。名牌：舱室镜头里跨门淡出中、在本舱天花以上 / 地板以下、不在本舱 x 范围（隔壁舱）的船员不显示。单测断言全部锚点都在完全可见区。
+
+实测（冻结模拟，阿荔放在中庭门中心 x 14.2，z 逐步从舱内走到廊道，CAM-A-03 横屏）：`i3-door-fade-0..7.png` 对应 z = 3.9 / 4.15 / 4.3 / 4.45 / 4.6 / 4.75 / 4.9 / 5.25：3.9–4.15 完整，4.3–4.6 抖动渐隐，4.75 起完全不见、名牌同时隐藏；同一时刻 A 层楼层镜头 `i3-door-fade-deckA.png` 里她和前脸门框 / 门扇照常可见。
+
+### 4. 前后对比（左 = 第 1 轮 i2，右 = 本轮 i3，横屏）
+
+- `i3-compare-room-cabin_su-0.png`：苏砚居住舱，修改前横着三扇门，修改后只剩本舱（床、星图墙、台灯），上下贴边是剖切面。
+- `i3-compare-room-hydro-0.png`：中庭 CAM-A-03，门扇不再挡垂直农场。
+- `i3-compare-room-mess-0.png`：餐厅 CAM-B-07，左侧门框消失，上沿 A 层管线被剖切面盖住。
+- `i3-compare-room-vault-0.png`：火种库，上半部 C 层居住舱被盖住，只剩储存罐长廊。
+- `i3-compare-room-bridge-0.png`：舰桥，挑高 A+B 完整（A 层挑台栏杆在画内），船首端面外封口。
+- `i3-compare-room-core-0.png`：聚变核心，B+C 挑高坑完整，左缘船尾端面外由挡板 / 遮罩盖住。
+- 竖屏监控墙默认 3 路：`i3-compare-portrait-wall.png`；另有 `i3-portrait-wall-vault-bridge.png`（V-01 / V-02 / B-11）、`i3-portrait-wall-bridge-su-core.png`（B-09 / C-05 / B-01），遮罩与「薪」滤镜（暗角、扫描线、噪点）叠加正常。
+- 其余：全部 29 个舱室机位 `i3-room-<id>-<i>.png`、楼层 `i3-deck-A/B/C.png`（横屏安全区取景，门照常）、全景 `i3-landscape-cutaway.png`、跟随 `i3-follow-lin.png`、电火花 `i3-spark-compare.png`（左空闲 / 右爆发，4× 放大）、`i3-spark-burst-crop.png`、`i3-spark-idle-crop.png`、`i3-ext-rear34-sparkslow.png`。
+
+已知取舍（记录）：舰桥驾驶席 / 空船长席画面里，座舱玻璃外的星空保留（room 层不画 glb 座舱玻璃，读作舷窗外的太空）；船首端面之外封口。聚变核心横屏画面左上角一小块是船尾挡板的平涂钢色，没有誓约红描边线。
+
+### 5. DC（修复后，最后一轮扫描；每次切换等 ≥ 22 帧 + 0.7 s）
+
+| 项目 | 第 1 轮（i2） | 本轮（i3） | 预算 |
+|---|---|---|---|
+| 横屏全景 CAM-SEC-01 | 195 | **197** | ≤ 400 |
+| 楼层 A / B / C | 194 / 194 / 172 | 197 / 197 / 183 | — |
+| 29 个舱室机位（横屏） | 45–163 | 53–184 | — |
+| 外观 4 机位 | 65 | **65** | ≤ 300 |
+| 起落架展开中 / 放下 / 收回 | 83 / 84 / 65 | 84 / 84 / 65 | ≤ 300 |
+| 跟随林知晚（走动 3 次读数） | — | 172 / 172 / 171 | — |
+| 竖屏墙默认 B-07 / B-09 / A-03 | 333 | **339**（109 / 91 / 119） | ≤ 600 |
+| 竖屏墙 feed0 = 全景 | 394 | **398**（180 / 108 / 90） | ≤ 600 |
+| 全景 + A-00 + B-00 | 556（第 0 轮） | **558**（180 / 179 / 179） | ≤ 600 |
+| 3 个楼层镜头 | 530 | 536 | ≤ 600 |
+| 全景 + B-05 + B-06 | 486 | 491 | ≤ 600 |
+| V-01 / V-02 / B-11 | 278（第 0 轮） | 294 | ≤ 600 |
+| B-09 / C-05 / B-01 | — | 323 | ≤ 600 |
+| 竖屏外观单视图 | 65 | 66 | ≤ 300 |
+
+舱室镜头的增量来自：前脸件不画（−）、舱室镜头多画遮罩四边形 + 船尾挡板（+1–2）、横屏安全区取景放大视角后画面里多出的舱内件（+）。动态光仍为 8 盏。所有组合都在预算内，实测最大 558。
+
+### 6. 交互、控制台、回退
+
+- 横竖屏往返（setLayout）`data-layout` 正确；resetView 回默认 3 路（B-07 / B-09 / A-03）。
+- 四次扫描（含近裁面 / 端面修正后的复扫）console error 0、pageerror 0；`?page=toString` / `?page=__proto__` 回退 Live 页（只有 Live 页连不上 `ws://…/ws/live` 的 4 条 warning，与 3D 舞台无关）。
+
+### 7. 哈希、文件与清理
+
+- `package.json` sha256 `a47e07cf…` 与基线一致。`art/**` 未写入（只读 READY.json 与 glb 哈希）。工作区本轮中途变成 git 仓库（编排者建的基线提交 6a0d9cd）；本步骤没有执行任何 git 写操作。
+- 本轮新增：`src/ship3d/scene/interior/{FrontFace,RoomCutMask}.tsx`、`src/ship3d/__tests__/roomMask.test.ts`。修改：`ship.config.ts`（LAYERS.FRONT / MASK、SHOT_LAYERS.room、fitSafeFrame / NO_SAFE、roomShot / deckShot 的 safe 参数、CAMERAS.room.crewFade、nose_gear_bay）、`fx.config.ts`（cutaway.roomMask）、`scene/CameraRig.tsx`、`scene/crew/Crew.tsx`、`scene/interior/{Doors,Interior,RoomShell}.tsx`、`scene/interior/layout.ts`、`scene/hull/{DamageSparks.tsx,fxOverrides.ts}`、`ui/DebugPanel.tsx`、`__tests__/{cameraOcclusion,config,followShot,shots}.test.ts`。
+- `%TEMP%\ship3d-p3-verify`（Playwright、扫描脚本 sweep / sweep2 / sweep3、结果 JSON）已删除；临时诊断测试 `zz_diag.test.ts` 已删除；5174 无监听，5173 未触碰。
+
+## Finalize（2026-10-10，最终收尾）
+
+### 1. 评审结论
+- `p3-review.json` verdict = **APPROVED**（另有 3 条 non-blocking，列在下面的已知限制里）。
+
+### 2. glb 来源
+- `art/ship/export/READY.json` 存在（sha256 `738ecaf1…`）。`public/models/xingbo.source.json` 已指向 `art/ship/export/xingbo_web.glb`（`kind: web`，`ready: true`），不是临时的 `xingbo_v4.glb`。
+- `public/models/xingbo.glb` 与 `art/ship/export/xingbo_web.glb` 的 sha256 都是 `91de168d…0b398764`（19,295,260 B），和 source.json 一致。没有换文件，source.json 未改，所以按规则不需要重新做浏览器检查（DC / 控制台以第 2 轮的结果为准：全景 197，竖屏墙默认 339，外观 65，console error 0）。
+
+### 3. 构建与测试（最终一次）
+- `npm test`：18 个文件 **419 例**全过。
+- `npm run build`：0 错误，只有已知的 chunk > 500 kB 警告（ShipStagePage 1,213.79 kB / gzip 344.85 kB）。
+
+### 4. 基线哈希比对（对照 `p3-baseline.sha256.json`，范围 `src/**` + `package.json`）
+- 新增 **45**：`scene/hull/*`（Beacon、cutaway、DamageSparks、fxOverrides、Gear、glbProcess、glbStatus、NavLights、SectionEdge、sectionSlice、ShipModel、Thrusters）、`scene/interior/**`（含 props/ 9 个）、`scene/monitor/{feedLayout.ts,MonitorWall.tsx}`、`stage/stageReducer.ts`、`ui/{FeedTags,ShipMap}.tsx`，以及 7 个新测试（cameraOcclusion、feedLayout、glbProcess、interiorLayout、roomMask、sectionSlice、stageReducer）。
+- 修改 **32**：config（ship / crew / fx）、sim（crewAgent、elevator、navigation、scheduler）、scene（CameraRig、ShipScene、Effects、Lights、crew/Crew、decks/decor、batch/*、textures/procedural）、stage（ShipStageContext、shotLabel、types）、ShipStage、ui（DebugPanel、XinTicker），以及 10 个已有测试。
+- 删除 **16**：`scene/decks/{Decks,Doors,ElevatorShaft,RoomShell}.tsx`、`scene/decks/props/*`（5 个，含 CryoProps）、`scene/hull/{Dome,Engine,Hull,HullDetails,OathBeacon,Radiators}.tsx`、`ui/DeckNavigator.tsx`。P2 原件在 `.agents/tasks/task-ship3d-p3/p2-src-snapshot/` 留有快照，可以回退。
+- `package.json`：与基线一致，**未修改**。`art/**` 未写入。
+
+### 5. 清理
+- `%TEMP%` 下没有本工作流的验证脚本或目录（`ship3d-p3-verify` 已在第 2 轮删除）。
+- 5174 端口无监听。
+- `src/` 与 `.agents/` 下没有 .tmp / .bak / .log / 临时脚本，也没有临时诊断测试。`p2-src-snapshot` 是有意保留的回退快照。
+
+### 6. 已知限制
+- A、C 两层廊道只有单行道宽（约 z 4.9 → 5.6），门线和候梯排在同一条线上，路过的人和候梯的人会短暂重叠。只有 B 层是 1.6 m 双车道。原因是船壳截面不够宽。
+- 餐厅 CAM-B-07 左侧门洞附近有一块亮白竖条（来源未定位，non-blocking）。
+- 火种库 V-01 横屏画面上下各约 30% 是剖切遮罩，储存罐长廊只占中间一条带（non-blocking，可以压低机位或收窄 fov）。
+- `xingbo_v4_decks.md` 里前起落架数值前后不一致，归美术工作流更新。config 跟的是实测值 36.2 / 35.43 → 41.11。
+- 舰桥画面座舱玻璃外保留星空。聚变核心横屏画面左上角的船尾挡板是平涂钢色，没有誓约红描边。
+- 构建有 chunk > 500 kB 警告（ShipStagePage），P1 起就有。
