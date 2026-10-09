@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/snapshot_schema.json",
+  "title": "LLM snapshot (doc B §4 + doc C part 6, be-m3 §3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "narrative_anchor", "active_memories", "emotional_underlay", "crew_state", "affinity_preview",
+    "previous_round_context", "allowed_options", "event", "token_directives", "round"
+  ],
+  "properties": {
+    "snapshot_version": {"type": "string", "minLength": 1},
+    "round": {"type": "integer", "minimum": 1},
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "kind", "title", "location", "location_label", "actors", "trigger_reason"],
+      "properties": {
+        "event_id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "enum": ["major", "micro"]},
+        "title": {"type": "string", "minLength": 1},
+        "location": {"type": "string", "minLength": 1},
+        "location_label": {"type": "string", "minLength": 1},
+        "actors": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+        "trigger_reason": {"type": "string"}
+      }
+    },
+    "narrative_anchor": {"type": "string", "minLength": 1},
+    "active_memories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["holder", "event_id", "summary", "emotion_bias", "strength", "trauma"],
+        "properties": {
+          "holder": {"type": "string", "minLength": 1},
+          "event_id": {"type": "string", "minLength": 1},
+          "summary": {"type": "string"},
+          "emotion_bias": {"type": "string"},
+          "strength": {"type": "number", "minimum": 0, "maximum": 1},
+          "trauma": {"type": "boolean"}
+        }
+      }
+    },
+    "emotional_underlay": {"type": "array", "items": {"type": "string"}},
+    "crew_state": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/$defs/character"}
+    },
+    "affinity_preview": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "mood", "mood_label"],
+        "properties": {
+          "value": {"type": "number"},
+          "mood": {"type": "string", "minLength": 1},
+          "mood_label": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "previous_round_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["last_narrative_summary", "last_decision", "last_affinity_change"],
+      "properties": {
+        "last_narrative_summary": {"type": "string"},
+        "last_decision": {"type": "string"},
+        "last_affinity_change": {"type": "object", "additionalProperties": {"type": "number"}},
+        "last_narrative_excerpt": {"type": "string"}
+      }
+    },
+    "allowed_options": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["option_id", "causal_tag", "enabled", "skeleton_text"],
+        "properties": {
+          "option_id": {"type": "string", "minLength": 1},
+          "causal_tag": {"type": "string", "minLength": 1},
+          "enabled": {"type": "boolean"},
+          "skeleton_text": {"type": "string", "minLength": 1},
+          "requires_reason": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "token_directives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["character_id", "token_anchor", "instruction"],
+        "properties": {
+          "character_id": {"type": "string", "minLength": 1},
+          "token_anchor": {"type": "string", "minLength": 1},
+          "instruction": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "unit": {"type": "number", "minimum": 0, "maximum": 1},
+    "text": {"type": "string", "minLength": 1},
+    "character": {
+      "type": "object",
+      "required": [
+        "character_id", "character_brief", "speech_style", "core_belief", "ocean", "current_stress",
+        "latent_tension", "affinity_to_target", "active_memory_tags", "token_anchor", "forbidden_voice"
+      ],
+      "properties": {
+        "character_id": {"$ref": "#/$defs/text"},
+        "character_brief": {"$ref": "#/$defs/text"},
+        "speech_style": {"$ref": "#/$defs/text"},
+        "core_belief": {"$ref": "#/$defs/text"},
+        "token_anchor": {"$ref": "#/$defs/text"},
+        "forbidden_voice": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1},
+        "ocean": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"],
+          "properties": {
+            "openness": {"$ref": "#/$defs/unit"},
+            "conscientiousness": {"$ref": "#/$defs/unit"},
+            "extraversion": {"$ref": "#/$defs/unit"},
+            "agreeableness": {"$ref": "#/$defs/unit"},
+            "neuroticism": {"$ref": "#/$defs/unit"}
+          }
+        },
+        "current_stress": {"type": "number"},
+        "latent_tension": {"type": "number"},
+        "affinity_to_target": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"type": "number"}
+        },
+        "active_memory_tags": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+        "name": {"$ref": "#/$defs/text"},
+        "short": {"$ref": "#/$defs/text"},
+        "role": {"$ref": "#/$defs/text"},
+        "stress_band": {"$ref": "#/$defs/text"},
+        "token_required": {"type": "boolean"}
+      }
+    }
+  }
+}

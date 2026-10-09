@@ -1,0 +1,14 @@
+### ${short}（${role}）
+- character_id：${character_id}
+- 全名：${name}
+- 人物简介：${character_brief}
+- 说话风格：${speech_style}
+- 核心信念：${core_belief}
+- 禁止语气（forbidden_voice）：${forbidden_voice}
+- 当前压力档位：${stress_band}（压力 ${current_stress} / 100）
+- 隐性张力：${latent_tension}
+- 对其他在场角色的亲和与心境：${affinity_lines}
+- 对船长的亲和投影：${captain_affinity}（只决定对船长说话的口吻）
+- 活跃记忆：${active_memory_tags}
+- 信物：${token_anchor}
+- 信物规则：本段必须写信物微动作 = ${token_required}。若为“是”，必须在 token_actions 中写出信物微动作“${token_anchor}”；若为“否”，本段不要描写该信物。

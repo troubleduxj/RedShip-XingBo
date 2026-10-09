@@ -3,17 +3,97 @@ write_params / write_init_state, never through switches in the engine code."""
 from __future__ import annotations
 
 import copy
+import ipaddress
+import socket
+from asyncio import proactor_events, selector_events
 from pathlib import Path
 
 import pytest
 import yaml
 
 from redship_engine import config as config_mod
+from redship_engine.narrative import llm_config
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 # Override value that removes the key instead of replacing it.
 DELETE = "__DELETE__"
+
+# Fake key used by every test that needs one; the real keys in the environment are never read.
+FAKE_KEY = "sk-test-FAKEKEY1234567890"
+API_KEY_ENVS = ("OPENAI_API_KEY", "DEEPSEEK_API_KEY", "CUSTOM_LLM_API_KEY")
+LOOPBACK_NAMES = ("localhost",)
+NETWORK_DISABLED = "network disabled in tests"
+PROXY_ENVS = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")
+
+
+# ---------------------------------------------------------------- network guard (be-m3 §8)
+
+def _is_loopback(host) -> bool:
+    if isinstance(host, bytes):
+        host = host.decode("ascii", "replace")
+    if host is None or host == "" or host in LOOPBACK_NAMES:
+        return True
+    try:
+        return ipaddress.ip_address(str(host).split("%", 1)[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def _check_address(address) -> None:
+    # AF_INET / AF_INET6 addresses are tuples; anything else (AF_UNIX paths) is local.
+    if isinstance(address, tuple) and address and not _is_loopback(address[0]):
+        raise RuntimeError(NETWORK_DISABLED)
+
+
+def _guard(original):
+    def guarded(self, address, *args, **kwargs):
+        _check_address(address)
+        return original(self, address, *args, **kwargs)
+    return guarded
+
+
+def _guard_sock_connect(original):
+    async def guarded(self, sock, address):
+        _check_address(address)
+        return await original(self, sock, address)
+    return guarded
+
+
+@pytest.fixture(autouse=True)
+def _no_network(request, monkeypatch):
+    """Non-live tests may only reach loopback addresses (Windows asyncio needs a loopback
+    socketpair). Covers socket.connect/connect_ex, DNS lookups and the asyncio event loops'
+    sock_connect (the proactor loop does not go through socket.connect)."""
+    if request.node.get_closest_marker("live"):
+        return
+    # A local proxy (env vars or the Windows registry, both honoured by httpx/urllib) listens on
+    # loopback and would forward to the internet, so proxies are switched off as well.
+    for name in PROXY_ENVS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setattr(socket.socket, "connect", _guard(socket.socket.connect))
+    monkeypatch.setattr(socket.socket, "connect_ex", _guard(socket.socket.connect_ex))
+    original_getaddrinfo = socket.getaddrinfo
+
+    def getaddrinfo(host, *args, **kwargs):
+        if not _is_loopback(host):
+            raise RuntimeError(NETWORK_DISABLED)
+        return original_getaddrinfo(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    for loop_cls in (selector_events.BaseSelectorEventLoop, proactor_events.BaseProactorEventLoop):
+        monkeypatch.setattr(loop_cls, "sock_connect", _guard_sock_connect(loop_cls.sock_connect))
+
+
+def pytest_collection_modifyitems(config, items):
+    """live tests run only when the -m expression mentions live."""
+    if "live" in (config.getoption("-m") or ""):
+        return
+    skip = pytest.mark.skip(reason="live provider test; run with -m live")
+    for item in items:
+        if item.get_closest_marker("live"):
+            item.add_marker(skip)
 
 
 def deep_merge(base: dict, overrides: dict) -> dict:
@@ -60,3 +140,19 @@ def cfg_m1():
 @pytest.fixture
 def cfg_m2():
     return config_mod.load_config(milestone=2)
+
+
+@pytest.fixture
+def llm_cfg(cfg_m2):
+    """Default llm.yaml (provider mock)."""
+    return llm_config.load_llm_config(None, cfg_m2)
+
+
+@pytest.fixture
+def fake_key(monkeypatch):
+    """Replace every provider key variable with FAKE_KEY (real values are never read) and
+    return the fake value."""
+    for name in API_KEY_ENVS:
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv(name, FAKE_KEY)
+    return FAKE_KEY

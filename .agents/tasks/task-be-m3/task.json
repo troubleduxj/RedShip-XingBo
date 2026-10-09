@@ -1,0 +1,7 @@
+{
+  "task_id": "task-be-m3",
+  "task_description": "《红船·星泊》Python 后端里程碑 3：LLM 叙事层。RuleEngine.preview + snapshot_builder（文档 B snapshot_schema + 文档 C 11 个强制字段、信物 edge 指令、只读）、llm.yaml 配置与密钥管理、mock / OpenAI / DeepSeek / 自定义 OpenAI 兼容 provider（httpx）、中文提示词模板、两阶段 llm_client（结构化 JSON、严格校验、重试/退避/预算/兜底、流式）、--run N 的 M3 循环与叙事 JSONL + Markdown 剧本、权限隔离测试。完整计划见 d:\\Projects\\redship\\.agents\\tasks\\be-m3-plan.md。",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}

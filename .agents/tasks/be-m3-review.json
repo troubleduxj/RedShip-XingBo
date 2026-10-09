@@ -1,0 +1,11 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {"id": "R1-01", "severity": "minor", "file": "backend/redship_engine/narrative/llm_client.py", "detail": "流式阶段1 整个包在 asyncio.wait_for(timeout_seconds=6) 里，限的是首包加完整生成的总时长；真实服务商写 400 字叙事很可能超时，重试时离 8 s 预算只剩约 1.5 s。建议流式请求只靠 httpx 的读空闲超时，总时长交给阶段预算；limits / max_tokens / 预算的取舍需要用户手动跑一次真实阶段1 再定。"},
+    {"id": "R1-02", "severity": "minor", "file": "backend/redship_engine/data/llm.yaml", "detail": "OpenAI 默认配置（gpt-6-luna、max_completion_tokens、reasoning_effort: none、https://api.openai.com/v1）在 live 冒烟里 20 s 内没有任何响应，未经验证；正式使用前需要用户确认模型、参数和网络连通性。"},
+    {"id": "R1-03", "severity": "minor", "file": "backend/redship_engine/narrative/providers.py", "detail": "RateLimiter 在 60 rpm 下要求两次请求至少间隔 1 s，并发发出的阶段2 总要晚 1 s，这 1 s 算在它的 8 s 预算里；建议改成允许小突发的令牌桶。"},
+    {"id": "R1-04", "severity": "minor", "file": "backend/redship_engine/narrative/llm_client.py", "detail": "没有用 finish_reason：输出被截断（length）时会用同样的 max_tokens 重试，结果一样失败（DeepSeek live 64 token 就是这样）；建议识别 length 后直接兜底或调高 token 上限。"},
+    {"id": "R1-05", "severity": "minor", "file": "backend/redship_engine/data/llm.yaml", "detail": "forbidden_phrases.lin_zhiwan 里的单字“滚”是子串匹配，会误伤“滚动”“翻滚”，造成无谓的 forbidden_voice 重试；建议改成多字短语。"},
+    {"id": "R1-06", "severity": "minor", "file": "backend/redship_engine/narrative/validation.py", "detail": "称呼检查只认 name / short，events.yaml 里的 skeleton 常用“林医生”：删掉“林医生”查不出来，改写成“林知晚”反而被判 name_changed；建议加角色别名表。"}
+  ]
+}

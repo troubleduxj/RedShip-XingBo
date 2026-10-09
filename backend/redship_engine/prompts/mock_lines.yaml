@@ -1,0 +1,44 @@
+# MockProvider 的确定性句库（离线演示与测试用）。
+# 不写船员 id；占位符：{round} {title} {location_label} {actors_short} {short} {keyword} {token_anchor}。
+# 句子不得提及选项、投票，不得含 llm.yaml forbidden_phrases 里的短语。
+
+broadcast:                           # 「薪」的系统播报
+  - "【薪·日志】第{round}回合，{location_label}：{title}。"
+  - "【薪·播报】{location_label}记录到异常——{title}。"
+  - "【薪·日志】第{round}回合，{title}，相关人员已就位。"
+
+narration:                           # 情境叙事
+  - "{location_label}的灯光暗了一档。{actors_short}先后停下手里的事，空气里只剩循环泵的低鸣。"
+  - "{title}的消息传到{location_label}时，{actors_short}都没有立刻开口，各自看着眼前的读数。"
+  - "警示灯在{location_label}的墙上一明一灭。{actors_short}站在原地，谁都知道这件事拖不过今晚。"
+  - "红船继续在黑暗里滑行。{location_label}里，{actors_short}围着同一块屏幕，屏幕上写着：{title}。"
+
+dialogue:                            # 按 stress_band 选语气的台词模板
+  calm:
+    - "先看数据，再说结论。"
+    - "{location_label}这边我来盯着。"
+    - "按流程走，一步一步来。"
+  elevated:
+    - "情况不太好，得抓紧。"
+    - "先把手头的事停一停。"
+    - "这个读数我不太放心。"
+  high:
+    - "不能再拖了。"
+    - "现在就得有人拿主意。"
+    - "再这样下去，撑不了多久。"
+  critical:
+    - "……我需要一点时间。"
+    - "别问了，先让我缓一下。"
+    - "我在听，只是现在说不出话。"
+
+token_action:                        # 信物微动作；必须含 {keyword}
+  - "{short}的手又落到了{keyword}上，停了很久才松开。"
+  - "{short}低头看了一眼{keyword}，没有说话。"
+  - "{short}把{keyword}攥在掌心，指节微微发白。"
+
+invalid_json:                        # behavior: invalid_json 的非 JSON 输出
+  - "【薪】叙事模块输出中断，结构化数据丢失。"
+  - "抱歉，这一段我只能用自然语言描述：船上很安静。"
+
+option_prefix: "——"                  # 阶段2 轻度改写：加前缀或句末句号
+option_suffix: "。"

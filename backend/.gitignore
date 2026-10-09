@@ -1,0 +1,10 @@
+# 密钥：.env 及其变体绝不提交；.env.example 只有变量名，可以提交
+.env
+.env.*
+!.env.example
+
+.venv/
+out/
+__pycache__/
+*.pyc
+.pytest_cache/

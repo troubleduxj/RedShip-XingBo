@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/llm_schema.json",
+  "title": "llm.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "provider", "stream", "json_mode", "temperature", "max_tokens", "timeout_seconds",
+    "retries", "backoff", "max_concurrency", "rate_limit", "budget", "dotenv", "providers",
+    "limits", "snapshot", "narrative", "fallback", "output"
+  ],
+  "properties": {
+    "version": {"type": "string", "minLength": 1},
+    "provider": {"$ref": "#/$defs/provider_name"},
+    "stream": {"type": "boolean"},
+    "json_mode": {"type": "boolean"},
+    "temperature": {"type": "number", "minimum": 0, "maximum": 2},
+    "max_tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage1", "stage2"],
+      "properties": {
+        "stage1": {"type": "integer", "minimum": 1},
+        "stage2": {"type": "integer", "minimum": 1}
+      }
+    },
+    "timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+    "retries": {"type": "integer", "minimum": 0, "maximum": 5},
+    "backoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_seconds", "max_seconds"],
+      "properties": {
+        "base_seconds": {"type": "number", "minimum": 0},
+        "max_seconds": {"type": "number", "minimum": 0}
+      }
+    },
+    "max_concurrency": {"type": "integer", "minimum": 1},
+    "rate_limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests_per_minute"],
+      "properties": {
+        "requests_per_minute": {"type": "integer", "minimum": 1}
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage1_seconds", "stage2_seconds"],
+      "properties": {
+        "stage1_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "stage2_seconds": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "dotenv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "path"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "path": {"type": "string", "minLength": 1}
+      }
+    },
+    "providers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mock", "openai", "deepseek", "custom"],
+      "properties": {
+        "mock": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "behavior", "chunk_chars", "chunk_delay_ms"],
+          "properties": {
+            "model": {"type": "string", "minLength": 1},
+            "behavior": {"type": "string", "enum": ["normal", "malicious", "invalid_json", "timeout", "error"]},
+            "chunk_chars": {"type": "integer", "minimum": 1},
+            "chunk_delay_ms": {"type": "integer", "minimum": 0}
+          }
+        },
+        "openai": {"$ref": "#/$defs/remote_provider"},
+        "deepseek": {"$ref": "#/$defs/remote_provider"},
+        "custom": {"$ref": "#/$defs/remote_provider"}
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["broadcast_max_chars", "narration_max_chars", "dialogue_max_lines", "line_max_chars",
+                   "token_action_max_chars", "option_text_max_chars"],
+      "properties": {
+        "broadcast_max_chars": {"type": "integer", "minimum": 1},
+        "narration_max_chars": {"type": "integer", "minimum": 1},
+        "dialogue_max_lines": {"type": "integer", "minimum": 1},
+        "line_max_chars": {"type": "integer", "minimum": 1},
+        "token_action_max_chars": {"type": "integer", "minimum": 1},
+        "option_text_max_chars": {"type": "integer", "minimum": 1}
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include_last_narrative_excerpt", "last_narrative_excerpt_max_chars",
+                   "active_memory_min_strength", "max_memories_per_crew", "narrative_anchor_template"],
+      "properties": {
+        "include_last_narrative_excerpt": {"type": "boolean"},
+        "last_narrative_excerpt_max_chars": {"type": "integer", "minimum": 1},
+        "active_memory_min_strength": {"type": "number", "minimum": 0, "maximum": 1},
+        "max_memories_per_crew": {"type": "integer", "minimum": 1},
+        "narrative_anchor_template": {"type": "string", "minLength": 1}
+      }
+    },
+    "narrative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["room_labels", "token_keywords", "forbidden_phrases", "stage1_banned_terms",
+                   "token_instruction_template"],
+      "properties": {
+        "room_labels": {
+          "type": "object",
+          "additionalProperties": {"type": "string", "minLength": 1}
+        },
+        "token_keywords": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/nonempty_string_list"}
+        },
+        "forbidden_phrases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "uniqueItems": true
+          }
+        },
+        "stage1_banned_terms": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "token_instruction_template": {"type": "string", "minLength": 1}
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["broadcast_template", "narration_template", "token_template"],
+      "properties": {
+        "broadcast_template": {"type": "string", "minLength": 1},
+        "narration_template": {"type": "string", "minLength": 1},
+        "token_template": {"type": "string", "minLength": 1}
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["narrative_jsonl", "script_md"],
+      "properties": {
+        "narrative_jsonl": {"type": "string", "minLength": 1},
+        "script_md": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "$defs": {
+    "provider_name": {"type": "string", "enum": ["mock", "openai", "deepseek", "custom"]},
+    "nonempty_string_list": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "nullable_string": {
+      "anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]
+    },
+    "remote_provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "base_url", "api_key_env", "api_key_required", "token_param",
+                   "send_temperature", "extra_body"],
+      "properties": {
+        "model": {"$ref": "#/$defs/nullable_string"},
+        "base_url": {"$ref": "#/$defs/nullable_string"},
+        "api_key_env": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+        "api_key_required": {"type": "boolean"},
+        "token_param": {"type": "string", "enum": ["max_tokens", "max_completion_tokens"]},
+        "send_temperature": {"type": "boolean"},
+        "extra_body": {"type": "object"}
+      }
+    }
+  }
+}

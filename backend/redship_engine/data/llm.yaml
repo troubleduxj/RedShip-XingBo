@@ -1,0 +1,114 @@
+# 《红船·星泊》LLM 叙事层配置（be-m3 §5.2）
+# 只放叙事层参数；规则参数在 params.yaml。--fast-forward 不读取本文件。
+# 这里只写环境变量名（api_key_env），绝不写密钥本身；加载时会拒绝疑似明文密钥。
+version: "be-m3-1"
+
+provider: mock                       # mock | openai | deepseek | custom；可被 --llm 覆盖
+stream: true                         # 阶段1 使用流式输出
+json_mode: true                      # 请求 response_format json_object；服务商拒绝时自动降级
+temperature: 0.8
+max_tokens: {stage1: 800, stage2: 300}
+timeout_seconds: 6.0                 # 单次 HTTP 请求超时
+retries: 2                           # 每阶段最多重试次数（0–5）
+backoff: {base_seconds: 0.5, max_seconds: 2.0}
+max_concurrency: 2
+rate_limit: {requests_per_minute: 60}
+budget: {stage1_seconds: 8.0, stage2_seconds: 8.0}   # 每阶段含重试的总时长，必须 ≤ params.vote.preview_seconds
+dotenv: {enabled: true, path: .env}                  # 相对 backend 目录；只在 provider ≠ mock 时读取，不覆盖已有环境变量
+
+providers:
+  mock:
+    model: mock-narrator-1
+    behavior: normal                 # normal | malicious | invalid_json | timeout | error（演示与测试用）
+    chunk_chars: 16
+    chunk_delay_ms: 0
+  openai:
+    model: gpt-6-luna
+    base_url: "https://api.openai.com/v1"
+    api_key_env: OPENAI_API_KEY
+    api_key_required: true
+    token_param: max_completion_tokens
+    send_temperature: false
+    extra_body: {reasoning_effort: none}
+  deepseek:
+    model: deepseek-flash
+    base_url: "https://api.deepseek.com"
+    api_key_env: DEEPSEEK_API_KEY
+    api_key_required: true
+    token_param: max_tokens
+    send_temperature: true
+    extra_body: {thinking: {type: disabled}}
+  custom:                            # 任意 OpenAI 兼容服务；选中时 model 与 base_url 必须非空（yaml 或 --model/--base-url）
+    model: null
+    base_url: null
+    api_key_env: CUSTOM_LLM_API_KEY
+    api_key_required: true           # 本地无鉴权服务可改为 false
+    token_param: max_tokens
+    send_temperature: true
+    extra_body: {}
+
+limits:                              # 字符数上限
+  broadcast_max_chars: 60
+  narration_max_chars: 400
+  dialogue_max_lines: 4
+  line_max_chars: 60
+  token_action_max_chars: 80
+  option_text_max_chars: 30
+
+snapshot:
+  include_last_narrative_excerpt: true
+  last_narrative_excerpt_max_chars: 120
+  active_memory_min_strength: 0.3
+  max_memories_per_crew: 3
+  narrative_anchor_template: "第{round}回合·{title}·{location_label}"
+
+narrative:
+  room_labels:                       # 键集合 = params.world.room_ids（文档 C 第一部分补充）
+    engine_control: 轮机控制室
+    workshop: 维修工坊
+    hydro: 生态中庭
+    security: 安保室
+    armory: 武器库
+    dome: 观星舱
+    nav: 导航与「薪」核心
+    bridge: 舰桥
+    core: 聚变核心
+    logistics: 后勤库与气闸
+    medbay: 医疗舱
+    counsel: 心理疏导室
+    galley: 厨房
+    mess: 餐厅与誓约墙
+    cabin_zhou: 老周居住舱
+    cabin_lu: 陆野居住舱
+    cabin_lin: 林知晚居住舱
+    washroom: 公共卫浴
+    cabin_ali: 阿荔居住舱
+    cabin_su: 苏砚居住舱
+    cabin_chen: 陈默居住舱
+    escape_bay: 逃生舱坞
+    vault: 火种库
+  token_keywords:                    # 键集合 = crew_order；信物动作文本须含其一
+    zhou_shenxing: [扳手]
+    lin_zhiwan: [听诊器]
+    su_yan: [数据卡]
+    a_li: [稻种, 玻璃管]
+    chen_mo: [账本]
+    lu_ye: [钥匙]
+  forbidden_phrases:                 # 键集合 = crew_order；台词中出现即判 forbidden_voice（只能拦截字面违例）
+    zhou_shenxing: [委屈, 求求你]
+    lin_zhiwan: [闭嘴, 滚, 随便你]
+    su_yan: [大概吧, 随便]
+    a_li: [牺牲就牺牲吧, 放弃吧]
+    chen_mo: [肯定够, 绝对够用]
+    lu_ye: [哈哈, 开个玩笑]
+  stage1_banned_terms: [选项, 投票, 请选择]
+  token_instruction_template: "本段叙事必须出现{short}的信物微动作：{token_anchor}"
+
+fallback:
+  broadcast_template: "【薪·日志】第{round}回合 {title}，{location_label}。"
+  narration_template: "{actors_short}在{location_label}。{last_narrative_summary}"
+  token_template: "{short}{token_anchor}"
+
+output:
+  narrative_jsonl: narrative_log.jsonl
+  script_md: narrative_script.md

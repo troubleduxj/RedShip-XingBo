@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/stage1_output_schema.json",
+  "title": "LLM stage 1 output: event situation narrative (be-m3 §4.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["broadcast", "narration", "dialogue", "token_actions"],
+  "properties": {
+    "broadcast": {"$ref": "#/$defs/text"},
+    "narration": {"$ref": "#/$defs/text"},
+    "dialogue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["speaker", "line"],
+        "properties": {
+          "speaker": {"$ref": "#/$defs/text"},
+          "line": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
+    "token_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["character_id", "text"],
+        "properties": {
+          "character_id": {"$ref": "#/$defs/text"},
+          "text": {"$ref": "#/$defs/text"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "pattern": "\\S"}
+  }
+}

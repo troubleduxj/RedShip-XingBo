@@ -8,16 +8,18 @@ S9 engine bookkeeping before S10. All of them act on the transaction draft, so t
 commit or roll back together.
 Stage functions are called through their module attributes so tests can
 monkeypatch them for fault injection (plan D10).
+preview() (M3, be-m3 D1) runs S1-S5 on a throwaway copy of the committed state and
+returns a frozen RoundPreview; it never touches the writer or the store.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from . import auto_agent, conditions, event_trigger, memory_system, stress_model, tags
-from .config import M2, Config, ConfigError, freeze, thaw
-from .state_store import GlobalState, StateStore, StateView, StateWriter, to_json
+from .config import M2, Config, ConfigError, EventDef, freeze, thaw
+from .state_store import GlobalState, StateStore, StateView, StateWriter, from_json, to_json
 
 SUPPORTED_MILESTONES = (1, M2)
 
@@ -52,6 +54,19 @@ class RoundRecord:
             "previous_round_context": self.previous_round_context,
             "warnings": self.warnings,
         }
+
+
+@dataclass(frozen=True)
+class RoundPreview:
+    """Decision-time view of the next round (be-m3 D1): state after S1-S3, the S4 event and
+    the S5 options. token[cid] = {triggered, reasons, edge}; edge compares this preview view
+    with the last committed view (plan D2). Everything is frozen."""
+    round: int
+    view: StateView
+    event: EventDef | None
+    trigger_reason: str
+    options: tuple[tags.EventOption, ...]
+    token: Mapping[str, Mapping[str, Any]]
 
 
 class RuleEngine:
@@ -93,23 +108,55 @@ class RuleEngine:
             record.warnings = outcome["warnings"]
         return record
 
+    def preview(self) -> RoundPreview:
+        """S1-S5 of the next round on an independent copy of the committed state (be-m3 D1).
+        The copy is discarded; no writer, no commit. M2 pipeline only."""
+        cfg = self._cfg
+        if cfg.milestone < M2:
+            raise ConfigError(f"preview needs milestone >= {M2} (got {cfg.milestone})",
+                              file=cfg.paths["params"], key_path=("engine", "milestone"))
+        committed = self._store.view()
+        draft = from_json(committed, cfg)
+        draft.round += 1                                        # S1
+        round_no = draft.round
+        stress_model.natural_stress(draft, cfg, round_no)      # S2
+        view, detection, options = self._detect_stage(draft, round_no)   # S3-S5
+        before = self._token_flags(committed)
+        token = {}
+        for cid in cfg.params["crew_order"]:
+            trig = memory_system.token_trigger(view, cid, cfg)
+            token[cid] = {"triggered": trig.triggered, "reasons": list(trig.reasons),
+                          "edge": trig.triggered and not before[cid]}
+        return RoundPreview(round=round_no, view=view, event=detection.event,
+                            trigger_reason=detection.trigger_reason, options=tuple(options),
+                            token=freeze(token))
+
     # ------------------------------------------------------------ M2 stages
+
+    def _detect_stage(self, draft: GlobalState, round_no: int
+                      ) -> tuple[StateView, event_trigger.Detection, tuple[tags.EventOption, ...]]:
+        """S3 latent tension on the draft, then S4 detection and S5 options on a frozen view.
+        Shared by tick() and preview(); options is () when no event fires."""
+        cfg = self._cfg
+        stress_model.evolve_latent_tension(draft, cfg)                    # S3
+        view = freeze(to_json(draft))                                     # read-only S4-S6
+        detection = event_trigger.detect(view, cfg, round_no)             # S4
+        options: tuple[tags.EventOption, ...] = ()
+        if detection.event is not None:
+            options = event_trigger.build_options(detection.event, view, cfg, round_no)   # S5
+        return view, detection, options
 
     def _m2_stages(self, draft: GlobalState, round_no: int) -> dict[str, Any]:
         """S3-S10 on the draft. Returns the record parts; any exception rolls the tick back."""
         cfg = self._cfg
         effects = empty_effects()
-        stress_model.evolve_latent_tension(draft, cfg)                    # S3
-
-        view = freeze(to_json(draft))                                     # read-only S4-S6
-        detection = event_trigger.detect(view, cfg, round_no)             # S4
+        view, detection, options = self._detect_stage(draft, round_no)    # S3-S5
         event_json = None
         affinity_change: dict[str, float] = {}
         written: set[tuple[str, str]] = set()
         chosen = None
         if detection.event is not None:
             event = detection.event
-            options = event_trigger.build_options(event, view, cfg, round_no)   # S5
             resolver = tags.TagResolver(cfg.tags, cfg.params)
             decision = auto_agent.decide(options, view, cfg, resolver)          # S6
             chosen = decision.chosen

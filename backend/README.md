@@ -1,10 +1,20 @@
 # 《红船·星泊》规则引擎（backend）
 
-Python 规则引擎，里程碑 1（纯数值循环）+ 里程碑 2（记忆、事件、自动决策）。所有状态变更由规则引擎 + tag 表完成，没有 LLM。设计文档：`.agents/tasks/be-m12-design.md`；调参报告：[docs/tuning-report.md](docs/tuning-report.md)。
+Python 规则引擎，里程碑 1（纯数值循环）+ 里程碑 2（记忆、事件、自动决策）+ 里程碑 3（LLM 叙事层）。所有状态变更由规则引擎 + tag 表完成；LLM 只把引擎已经定下的现状和选项写成文字，不改任何状态。设计文档：`.agents/tasks/be-m12-design.md`、`.agents/tasks/be-m3-plan.md`；调参报告：[docs/tuning-report.md](docs/tuning-report.md)。
 
 ## 安装
 
-需要 Python 3.12。依赖已精确锁定在 `requirements.txt`（PyYAML 6.0.3、jsonschema 4.26.0、pytest 9.1.1）。
+需要 Python 3.12。依赖已精确锁定在 `requirements.txt`：
+
+| 包 | 版本 | 用途 |
+|---|---|---|
+| PyYAML | 6.0.3 | 数据文件 |
+| jsonschema | 4.26.0 | 配置、快照、LLM 输出校验 |
+| pytest | 9.1.1 | 测试 |
+| httpx | 0.28.1 | M3 调用 OpenAI 兼容接口 |
+| httpcore / h11 / anyio / certifi / idna / typing_extensions | 1.0.9 / 0.16.0 / 4.15.1 / 2026.7.22 / 3.20 / 4.16.0 | httpx 的传递依赖 |
+
+不使用 openai SDK、python-dotenv、jinja2（理由见 be-m3-plan D4）。
 
 ```powershell
 cd backend
@@ -15,10 +25,10 @@ py -3.12 -m venv .venv
 ## 运行测试
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest
 ```
 
-测试目录由 `pytest.ini` 指定为 `tests/`，约 1 分钟。
+测试目录由 `pytest.ini` 指定为 `tests/`（已带 `-q`），约 2 分钟。默认测试完全离线：conftest 的 autouse fixture 只放行回环地址，并关闭代理环境变量。`@pytest.mark.live` 的真实调用测试默认跳过，只有 `pytest -m live tests\test_llm_live.py` 才运行（每家服务商 1 次最小请求，会产生少量费用）。
 
 ## 运行仿真
 
@@ -40,8 +50,9 @@ py -3.12 -m venv .venv
 | `--out-dir DIR` | 输出目录，默认 `out`（相对当前目录） |
 | `--params / --init-state / --tag-catalog / --events PATH` | 换用其他数据文件 |
 | `--load-state PATH` / `--save-state PATH` | 从状态 JSON 续跑 / 结束时存盘 |
+| `--run N` | 里程碑 3：连跑 N 回合并生成 LLM 叙事（见下文） |
 
-退出码：0 正常；1 配置错误（打印文件和键路径）；2 某回合回滚（JSONL 写一条 `rolled_back`）。
+退出码：0 正常；1 配置错误（打印文件和键路径；含 llm.yaml 错误、缺 API key）；2 某回合回滚（JSONL 写一条 `rolled_back`）。
 
 输出：CSV 每回合 1 行 47 列（round、6 人 stress、6 人最强记忆强度、30 个有向亲和、事件 4 列）；JSONL 每回合 1 条完整记录（事件、全部选项及得分拆解、被合并的事件、效果明细（M2 含亲和回归）、previous_round_context、信物触发（M2 含 `edge`））；控制台每回合 1 行。同一 seed 两次运行字节一致。
 
@@ -61,6 +72,15 @@ py -3.12 -m venv .venv
 | `export.py` | CSV / JSONL / 控制台 |
 | `hashrng.py` | 无状态确定性随机 `u(seed, round, purpose)` |
 | `cli.py` / `__main__.py` | 命令行 |
+| `m3_runner.py` | M3 循环；唯一同时持有 `RuleEngine` 与 `NarrativeClient` 的模块 |
+| `narrative/llm_config.py` | 加载校验 `llm.yaml`，解析服务商与 CLI 覆盖，拒绝明文密钥 |
+| `narrative/snapshot_builder.py` | 决策前快照（文档 B snapshot_schema + 文档 C 11 个强制字段）、校验、哈希 |
+| `narrative/secrets.py` | `.env` 解析、从环境变量取 key、脱敏、日志脱敏过滤器 |
+| `narrative/providers.py` | `MockProvider`（离线确定性）、`OpenAICompatibleProvider`（httpx）、速率限制 |
+| `narrative/prompt_builder.py` | 读取 `prompts/*.md` 模板并渲染两阶段消息 |
+| `narrative/validation.py` | LLM 输出解析与校验（schema、长度、选项集合、称呼、tag 注释、forbidden_voice） |
+| `narrative/llm_client.py` | 两阶段并发、重试 / 退避 / 参数降级 / 时延预算 / 兜底 / 流式 |
+| `narrative/narrative_export.py` | 叙事 JSONL 与 Markdown 剧本 |
 | `tools/tune_stats.py` | 多种子统计与调参目标判定（不属于引擎包） |
 
 ## 数据文件（`redship_engine/data/`）
@@ -71,6 +91,9 @@ py -3.12 -m venv .venv
 | `init_state.yaml` | Round 0：船体、6 人 stress / latent_tension / 房间、6×6 亲和、船长投影、8 条初始记忆 |
 | `tag_catalog.yaml` | 29 个行为 tag + 2 个兜底 tag；唯一描述“行为 → 状态修改”的地方。stress 只写 cause 名，数值查 params |
 | `events.yaml` | 10 个 major + 4 个 micro；条件只写阈值名（danger / high / calm…），不写数字 |
+| `llm.yaml` | M3 叙事层配置（见“里程碑 3”）；`--fast-forward` / `--rounds` 不读取 |
+
+提示词模板在 `redship_engine/prompts/`（`system.md`、`character.md`、`stage1.md`、`stage2.md`，mock 句库 `mock_lines.yaml`），代码里只有组装逻辑。
 
 `schemas/` 下是对应的 JSON Schema。加载期会拒绝：未知键、越界数值、拼错的 REF / MOOD / crew、未知 causal_tag、死 tag、`memory_active` 中不存在的 memory_tag 等。
 
@@ -117,12 +140,95 @@ py -3.12 -m venv .venv
 
 `captain_ocean_override` 非 null 时直接使用它，跳过映射。`poll_weight` / `preset_weight` 保留给投票，不参与映射。
 
-## 为 M3 预留（本轮不实现）
+## 里程碑 3：LLM 叙事
 
-- 快照：`snapshot_builder(view, round_record, cfg)` 将只读 `StateView` 与 JSONL 记录拼成文档 B 的 snapshot_schema。所需的 previous_round_context、选项（含 enabled / requires_reason）、emotional_underlay、token_trigger 现在都已产出；画像字段在 `params.characters`，必填字段清单在 `params.snapshot_required_fields`。
-- 信物输出：M2 记录的 `crew.<id>.token_trigger` 有三个字段 `{triggered, reasons, edge}`。`edge` 为 true 表示本回合由“否”转“是”：上一提交回合未触发、本回合触发；第 1 回合与第 0 回合比较。它由前后两个已提交状态派生，不回写任何状态，`--load-state` 续跑结果不变。用户决定：M3 快照只在 `edge` 为 true 的回合输出信物微动作，避免陆野连续几十回合“握钥匙”。M1 记录没有 `edge` 字段，以保持 M1 基线逐字节不变。
-- LLM：放在 `redship_engine/narrative/`，只能拿 `StateView` 和快照 dict。`test_architecture.py` 已限定只有 `rule_engine` / `state_store` 可以出现 `StateWriter`。LLM 输出的标签只能经 `TagValidator.normalize` 归一成 tag id 用于标注，永远不会变成状态修改（`TagResolver` 只接受 events.yaml 生成的选项）。
-- 预留字段：`crew.room_id`（23 个 RoomId，与前端 `ship.config.ts` 一致）、`crew.activity_intent`（M1/M2 恒为 null）、事件的 `location` / `actors`、`params.vote`。
+每回合顺序：`engine.preview()`（决策前现状：S1–S5 在独立副本上跑，不提交）→ 有事件时构建快照 → 阶段1（情境叙事，不含选项）与阶段2（润色船长指令选项）并发 → `engine.tick()`（auto_agent 决策 + 原子提交，与 `--fast-forward` 完全相同）→ 写出。LLM 失败、超时、输出违规时用模板兜底，回合照常继续。
+
+### 运行
+
+```powershell
+# 离线 mock（默认，不联网、不需要 key）
+.\.venv\Scripts\python.exe -m redship_engine --run 50 --llm mock --out-dir out\m3
+# 真实服务商（key 从环境变量或 backend\.env 读取）
+.\.venv\Scripts\python.exe -m redship_engine --run 20 --llm deepseek --out-dir out\m3ds
+.\.venv\Scripts\python.exe -m redship_engine --run 20 --llm openai --model gpt-6-luna --out-dir out\m3oa
+# 任意 OpenAI 兼容服务
+.\.venv\Scripts\python.exe -m redship_engine --run 20 --llm custom --model my-model --base-url http://127.0.0.1:8000/v1 --out-dir out\m3c
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--run N` | M3 模式，与 `--fast-forward` / `--rounds` 互斥；要求 milestone 2（否则退出码 1）；不 sleep |
+| `--llm {mock,openai,deepseek,custom}` | 覆盖 `llm.yaml` 的 `provider` |
+| `--model NAME` / `--base-url URL` | 覆盖所选服务商的模型 / 接口地址 |
+| `--llm-config PATH` | 换用其他 llm.yaml |
+| `--env-file PATH` | `.env` 路径（默认 `backend\` 下的 `dotenv.path`）；只在 provider 不是 mock 且 `dotenv.enabled` 时读取，不覆盖已有环境变量 |
+
+`--fast-forward` / `--rounds` 与这些参数同用时，stderr 打印 `note: --fast-forward skips LLM`（或 `--rounds`），完全不加载 llm.yaml、不构造 provider。`--run` 的 CSV、仿真 JSONL、控制台行与同种子 `--fast-forward` 逐字节相同（测试对 mock 的 normal / malicious / invalid_json / timeout 四种行为都做了核对）。
+
+### `data/llm.yaml`
+
+| 键 | 默认 | 说明 |
+|---|---|---|
+| `provider` | `mock` | mock / openai / deepseek / custom |
+| `stream` | true | 阶段1 用流式（SSE）；阶段2 总是整体返回 |
+| `json_mode` | true | 发 `response_format: {type: json_object}`；服务商 400 拒绝时自动关闭，改用文本解析 |
+| `temperature` | 0.8 | `send_temperature: false` 的服务商不发送 |
+| `max_tokens` | stage1 800 / stage2 300 | 按服务商的 `token_param` 发送（`max_tokens` 或 `max_completion_tokens`） |
+| `timeout_seconds` | 6.0 | 单次 HTTP 请求 |
+| `retries` | 2 | 每阶段重试次数（0–5）；401/403、其他 4xx 不重试 |
+| `backoff` | base 0.5 / max 2.0 | 退避 `min(max, base × 2^(n−1))`，429 用 Retry-After（同样封顶） |
+| `max_concurrency` / `rate_limit` | 2 / 60 rpm | 并发信号量与最小请求间隔（mock 不限速） |
+| `budget` | 8.0 / 8.0 s | 每阶段含重试的总时长，超出即兜底；加载时校验 ≤ `params.vote.preview_seconds`（10） |
+| `dotenv` | enabled, `.env` | 见上 |
+| `providers.*` | 见下表 | `model`、`base_url`、`api_key_env`（变量名）、`api_key_required`、`token_param`、`send_temperature`、`extra_body`（浅合并进请求体）；mock 另有 `behavior`（normal / malicious / invalid_json / timeout / error）、`chunk_chars`、`chunk_delay_ms` |
+| `limits` | 60 / 400 / 4 行 / 60 / 80 / 30 | 播报、叙事、台词行数、每行、信物动作、选项文本的字符上限 |
+| `snapshot` | | 是否带上一回合叙事摘录及其长度上限（120）、记忆强度下限 0.3、每人最多 3 条、叙事锚点模板 |
+| `narrative` | | 23 个房间中文名（键集合 = `world.room_ids`）、信物关键词、每人 forbidden_phrases、阶段1 禁用词、信物指令模板 |
+| `fallback` | | 兜底播报 / 叙事 / 信物动作模板 |
+| `output` | `narrative_log.jsonl` / `narrative_script.md` | 叙事输出文件名 |
+
+服务商默认值（2026-10-09 联网核实，来源与价格见 `.agents/tasks/be-m3-plan.md` §5.1）：
+
+| provider | base_url | 默认模型 | 其他 |
+|---|---|---|---|
+| openai | `https://api.openai.com/v1` | `gpt-6-luna` | `max_completion_tokens`，不发 temperature，`reasoning_effort: none`。**需用户确认**：base_url 未单独复核，模型参数部分来自非官方来源；400 参数降级兜底 |
+| deepseek | `https://api.deepseek.com` | `deepseek-flash` | `max_tokens`，`thinking: {type: disabled}` 关闭思考模式；来源 [DeepSeek API Docs](https://api-docs.deepseek.com/) |
+| custom | 必填（yaml 或 `--base-url`） | 必填（yaml 或 `--model`） | `CUSTOM_LLM_API_KEY`；本地无鉴权服务可设 `api_key_required: false`；非 https 且非回环地址会告警 |
+
+### API key
+
+- key 只来自环境变量：`OPENAI_API_KEY`、`DEEPSEEK_API_KEY`、`CUSTOM_LLM_API_KEY`（llm.yaml 只写变量名）。也可以把 `.env.example` 复制为 `backend\.env` 填写；`.env`、`.env.*` 已被 `backend\.gitignore` 忽略。
+- llm.yaml 中出现疑似密钥的键名（api_key、secret、token…）或值（`sk-…`、`Bearer …`）会被拒绝（退出码 1）。
+- 缺 key 时打印 `config error: missing API key env var <NAME>`，退出码 1，不含任何值。
+- 异常、日志（`redship_engine.narrative` logger 挂了脱敏过滤器）、叙事 JSONL 中的字符串都经 `secrets.redact`。
+
+### 输出
+
+`--run` 在 `--out-dir` 下写 4 个文件：`simulation_out.csv`、`simulation_log.jsonl`（与 fast-forward 相同）、`narrative_log.jsonl`、`narrative_script.md`。
+
+`narrative_log.jsonl`：每个事件回合一行紧凑 UTF-8 JSON，字段 `round`、`event_id`、`title`、`snapshot_sha256`、`snapshot_summary`（actors、involved、token_directives、enabled_options、required_fields_ok）、`state_hash_before` / `state_hash_after`（叙事前后的状态哈希，必须相等）、`provider`、`model`、`stage1`（broadcast、narration、dialogue、token_actions + 元数据）、`stage2`（options：option_id、skeleton_text、text、enabled + 元数据）、`chosen_option`、`chosen_text`（被选选项的润色文本）、`total_latency_ms`、`warnings`（preview 与 tick 不一致时为 `preview_mismatch`）。两阶段元数据：`fallback`、`fallback_reason`、`attempts`、`json_mode`、`latency_ms`、`usage`（mock 按字符数估算并带 `estimated: true`；服务商不返回时为 null）、`tag_annotations`、`warnings`。同种子两次 mock 运行去掉 `*latency_ms` 后完全相同。
+
+`narrative_script.md`：标题 + provider / model / seed / 回合数；每个事件回合一段 `## 第 N 回合 · 标题（地点）`，含薪的播报（引用块）、情境叙事、台词（`**称呼**：台词`）、信物动作（斜体）、选项（可选的显示润色文本并括注原文；未解锁的显示删除线原文和原因）、`船长的选择：X. 文本`，兜底时注明阶段与原因；连续无事件回合合并为 `*第 a–b 回合：船上无事。*`。
+
+### 权限隔离
+
+- `narrative/` 包只拿冻结的 `RoundPreview` / 快照 dict，拿不到写接口。`tests/test_narrative_isolation.py` 用 AST 检查它的 import 白名单（标准库、httpx、jsonschema、yaml、`..config`、`..tags`、`..memory_system`、`..hashrng`、`..state_store` 中只许 `StateView`、同包模块），并禁止出现 `StateStore`、`StateWriter`、`issue_writer`、`transaction`、`from_json`、`RuleEngine`、`TagResolver`、`EffectBundle`、`_state`、`_store`、`_writer`。
+- `m3_runner.py` 是唯一同时持有引擎和叙事客户端的模块，只调用 `engine.preview()`、`engine.tick()`（AST 检查无实参）、`engine.view()`；不引用 `TagResolver` / `StateWriter` / `issue_writer`。
+- LLM 结果只写进叙事 JSONL 和剧本。输出中的 `TAG_*` 只经 `TagValidator.normalize` 记为 `tag_annotations` 并从文本删除，不产生任何效果；多出的选项、改写的 causal_tag 会被校验拒绝并兜底。
+- 端到端证明：恶意 mock（多余字段 `set_stress` / `set_affinity`、选项 E、未知 tag）跑 30 回合，每个事件叙事前后状态哈希相等，最终状态与同种子 fast-forward 相等，RoundRecord 中不出现选项 E 和这些 tag。
+- `test_architecture.py` 自动覆盖新模块：模块级可变值、global、硬编码船员 id / tag id。
+
+### 已知差异与局限
+
+- 信物 edge 口径（plan D2）：快照基于 preview 视图，`edge = triggered(preview) and not triggered(上一提交态)`；JSONL 记录里的 `token_trigger.edge` 是决策后口径。决策本身把某人推过阈值时，记录有 edge 而快照没有，下一回合快照也不会补发。快照只在 edge 回合给信物指令，避免陆野连续几十回合“握钥匙”。M1 记录没有 `edge` 字段，M1 基线逐字节不变。
+- 文档冲突调和 D8（causal_tag）：文档 B 的 snapshot_schema 选项带 causal_tag，文档 A 说 LLM 不能读写 tag。后端保留快照中的 causal_tag（B 为准）；阶段1 提示词完全不含选项；阶段2 把 causal_tag 当作必须原样回传的不透明编号，只用来核对 option_id ↔ causal_tag；tag 的效果（tag_catalog）永不进提示词。
+- forbidden_voice 与含义检查只做字面级：台词命中 `narrative.forbidden_phrases` 或 forbidden_voice 原文才判违规；“多话”“情绪化倾诉”这类语气描述无法字面检测。选项“含义不变”只检查船员称呼不增不减。更细的风格检查需要人工抽检或二次模型评审。
+- 投票未接入：preview / tick 分离为它预留了位置，tick 仍由 auto_agent 决策。
+
+## 尚未实现
+
+- 预留字段：`crew.room_id`（23 个 RoomId，与前端 `ship.config.ts` 一致）、`crew.activity_intent`（M1/M2/M3 恒为 null）、`params.vote`（投票）。
 
 ### 与前端 `src/api/ws.ts` 的对接（只写约定）
 
