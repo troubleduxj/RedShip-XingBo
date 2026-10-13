@@ -1,0 +1,7 @@
+{
+  "task_id": "task-ship3d-p4",
+  "task_description": "《红船·星泊》3D 舞台 P4：舱室镜头重构图（右舷廊道 3/4 斜拍、只拍一间舱、标牌改小号贴墙舱号、修 P3 遗留的餐厅亮白竖条与火种库遮罩）；Blender 程序化生成 6 名低多边形船员（共用骨架、13 个动画片段、crew.glb）；前端用 glb 角色替换胶囊小人，动作状态机 + 交叉淡化 + 压力环名牌 + playToken/setTalking/setStress API；运行期验证与 DC 预算。施工依据 d:\\Projects\\redship\\.agents\\tasks\\p4-plan.md。",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}

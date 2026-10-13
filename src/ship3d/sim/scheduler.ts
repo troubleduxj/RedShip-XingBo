@@ -157,6 +157,14 @@ export class ShipWorld {
     }
   }
 
+  /** 原地驻留（P4：播信物动作时不被派走）：只对 idle 船员生效，dwell = max(dwell, seconds)；返回是否生效 */
+  holdCrew(id: CrewId, seconds: number): boolean {
+    const a = this.byId[id];
+    if (a.state !== 'idle') return false;
+    a.dwell = Math.max(a.dwell, seconds);
+    return true;
+  }
+
   /** 船员当前所在舱室 */
   roomOf(a: CrewAgent): RoomId | 'elevator' | null {
     if (a.state === 'riding') return 'elevator';

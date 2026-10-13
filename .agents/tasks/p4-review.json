@@ -1,0 +1,41 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": "P4-R1",
+      "severity": "non-blocking",
+      "summary": "火种库 V-01 / V-02 画面上方约 40% 是没打光的黑色天花，前排储存罐被横切，构图偏弱；遮罩覆盖率达标。建议把眼高降 0.2–0.3 m 或稍微上仰，或者给天花补暗光。",
+      "evidence": ".agents/screenshots/p4/f4-room-vault-0.png、f4-room-vault-1.png；ship.config.ts 火种库眼高 −5.3、地板 −6.8、舱高 2 m"
+    },
+    {
+      "id": "P4-R2",
+      "severity": "non-blocking",
+      "summary": "同一舱室镜头里有两套 X-NN 编号（角标 CAM-B-09 = 机位序号，贴墙牌 B-06 = 舱序号），容易混淆。建议舱号牌换格式或加前缀。",
+      "evidence": "f4-room-mess-0.png 中角标 CAM-B-09 与左墙 B-06 同框；layout.ts signDefs 的 plate 标签用 roomCode(id)"
+    },
+    {
+      "id": "P4-R3",
+      "severity": "non-blocking",
+      "summary": "工坊 A-03 detail 机位左侧约 18% 被近景大柜体遮挡。建议把机位 x 往船尾挪一些或收窄 fov。",
+      "evidence": ".agents/screenshots/p4/f4-room-workshop-1.png"
+    },
+    {
+      "id": "P4-R4",
+      "severity": "non-blocking",
+      "summary": "信物播放时间由状态机按夹到 0.1 s 的 dt 累加，低帧率时墙钟时长会被拉长（4.5 s 的片段实测约 6.9 s）。可以记作已知限制，或者改成按 mixer 时间推进。",
+      "evidence": "Crew.tsx useFrame 中 dt = Math.min(rawDt, 0.1) 与 tok.time = an.token.t；verify-p4.md §8.1 及集成第 1 轮记录 6.89 s"
+    },
+    {
+      "id": "P4-R5",
+      "severity": "non-blocking",
+      "summary": "信物 30 s 超时丢弃（tokenDropped）只有单测覆盖，没有运行期证据。",
+      "evidence": "verify-p4.md §6.2、§11；actionMachine.test.ts"
+    },
+    {
+      "id": "P4-R6",
+      "severity": "non-blocking",
+      "summary": "FEAT-001 findings 把卫浴编号误记为 C-07，与代码和计划中的 C-13 不符。建议改正记录。",
+      "evidence": "verify-p4.md §8.2"
+    }
+  ]
+}

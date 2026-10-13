@@ -32,6 +32,17 @@ export function HandWheel({ r, c, p, rot }: { r: number; c: string; p: Vec3; rot
   );
 }
 
+/** 圆凳（P4 补给 seat 锚点）：p = 底面中心；座面高 h、直径 w（FURNITURE 的 seatH / size） */
+export function Stool({ p, h, w }: { p: Vec3; h: number; w: number }) {
+  return (
+    <group position={p}>
+      <Cy p={[0, (h - 0.05) / 2, 0]} rad={0.04} h={h - 0.05} c={STEEL} metal={0.8} rough={0.3} />
+      <Cy p={[0, 0.015, 0]} rad={w * 0.4} h={0.03} c={STEEL} metal={0.8} rough={0.3} />
+      <Cy p={[0, h - 0.03, 0]} rad={w / 2} h={0.06} c="#4a4038" metal={0.2} rough={0.8} />
+    </group>
+  );
+}
+
 /** CRT 机壳 + 屏（朝 +z） */
 export function Crt({ p, size, color, rot, intensity }: { p: Vec3; size: [number, number]; color?: string; rot?: Vec3; intensity?: number }) {
   return (

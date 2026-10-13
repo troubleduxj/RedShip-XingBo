@@ -197,6 +197,10 @@ describe('ship.config · 结构约束', () => {
     expect(roomCamId('core', 1)).toBe('CAM-B-02');
     expect(roomCamId('vault', 0)).toBe('CAM-V-01');
     expect(roomCamId('vault', 1)).toBe('CAM-V-02');
+    expect(roomCamId('mess', 0)).toBe('CAM-B-09');
+    expect(roomCamId('cabin_zhou', 1)).toBe('CAM-C-02');
+    expect(roomCamId('bridge', 0)).toBe('CAM-B-11');
+    expect(roomCamId('hydro', 0)).toBe('CAM-A-04');
     const ids = ROOM_IDS.flatMap((r) => ROOMS[r].cams.map((_, i) => roomCamId(r, i)));
     expect(new Set(ids).size).toBe(ids.length);
   });

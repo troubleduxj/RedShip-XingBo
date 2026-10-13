@@ -5,7 +5,8 @@
    - 前脸 z = 4.9 只做门框（0.1 立柱 + 门楣）与 0.12 横隔墙端头包边——不挂门牌 / 警示条；
      这两样在 FrontFace.tsx（LAYERS.FRONT，舱室镜头不画），这里只留舰桥门门框
    - 地板格栅贴片（贴船壳收窄）；顶部外露管道 + 托架、钨丝壁灯、灯带（P2 做法）
-   - 舱名牌挂在左舷后墙（按内衬倾角贴合）；门号 / 门槛警示条是廊道地面贴片（Corridor）
+   - 舱名牌挂在左舷后墙（按内衬倾角贴合，P4 起只在 part = 'name'，即 LAYERS.NAME：全景 / 楼层）；
+     舱号牌贴横隔墙舱内侧面（detail 层，舱室 / 跟随镜头）；门号 / 门槛警示条是廊道地面贴片（Corridor）
    调试拾取：点内衬 → onPick（原 mesh 合批后隐藏但仍可被射线命中）。
    ============================================================ */
 import type { ThreeEvent } from '@react-three/fiber';
@@ -15,7 +16,7 @@ import { Label, WallLamp, gratingGeometry, gratingMaterial, labelWidth, panelMat
 import { B, Cy } from '../decks/primitives';
 import { bulkheadGeometry, shellGeometry } from './geometry';
 import { backWallZ, backWallZMax, bulkheads, doorFrames, isFrontDoor, shellOfRoom, signDefs } from './layout';
-import { Detail, FRAME_C, PIPE_A, PIPE_B, Struct } from './props/common';
+import { Detail, FRAME_C, NamePart, PIPE_A, PIPE_B, Struct } from './props/common';
 
 type Pick = ((e: ThreeEvent<MouseEvent>) => void) | undefined;
 
@@ -50,6 +51,9 @@ export function RoomShell({ id, onPick }: { id: RoomId; onPick?: Pick }) {
   const vault = r.deck === 'V';
   const kickZ = backWallZ(s, cx, r.y[0] + 0.06);
   const codeW = labelWidth(code.label!, code.h);
+  const plate = SIGNS.find((x) => x.id === `plate:${id}`)!;
+  const PL = INTERIOR.plate;
+  const plateW = labelWidth(plate.label!, PL.h);
 
   return (
     <group>
@@ -91,12 +95,19 @@ export function RoomShell({ id, onPick }: { id: RoomId; onPick?: Pick }) {
             </group>
           );
         })}
-        {/* 舱名牌：左舷后墙，底板 + 文字（按内衬倾角） */}
-        <group position={code.pos} rotation={code.rot}>
-          <B p={[0, 0, -0.012]} s={[codeW + 0.12, code.h + 0.1, 0.02]} c="#14171c" metal={0.8} rough={0.3} />
-          <Label label={code.label!} h={code.h} p={[0, 0, 0.002]} />
+        {/* 舱号牌（「B-06」）：贴离 cams[0] 较远那片横隔墙的舱内侧面，底板 + 文字 */}
+        <group position={plate.pos} rotation={plate.rot}>
+          <B p={[0, 0, -0.012]} s={[plateW + 2 * PL.border, PL.h + 2 * PL.border, 0.02]} c="#14171c" metal={0.8} rough={0.3} />
+          <Label label={plate.label!} h={PL.h} p={[0, 0, 0.002]} />
         </group>
       </Detail>
+      <NamePart>
+        {/* 舱名牌（「B·餐厅」）：左舷后墙，底板 + 文字（按内衬倾角）；LAYERS.NAME，只在全景 / 楼层显示 */}
+        <group position={code.pos} rotation={code.rot}>
+          <B p={[0, 0, -0.012]} s={[codeW + code.h * 0.5, code.h * 1.4, 0.02]} c="#14171c" metal={0.8} rough={0.3} />
+          <Label label={code.label!} h={code.h} p={[0, 0, 0.002]} />
+        </group>
+      </NamePart>
     </group>
   );
 }

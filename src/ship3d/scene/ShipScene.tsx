@@ -1,10 +1,12 @@
 /* 场景组合：星空 / 光源 / glb 船体（剖面裁切 + 切口描边、尾焰、电火花、信标、航行灯、起落架）/ 程序化舱内（Interior）/ 船员 /
-   镜头 + 后期：单视图（横屏、竖屏外观）= CameraRig + Effects；竖屏剖面 = MonitorWall（3 路 FBO + 合成场景 + Effects） */
+   镜头 + 后期：单视图（横屏、竖屏外观）= CameraRig + Effects；竖屏剖面 = MonitorWall（3 路 FBO + 合成场景 + Effects）；
+   ?debug=1 另挂 RenderStats（draw call）与 Probe（window.__ship3dProbe 射线探针） */
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useRef } from 'react';
 import { PALETTE } from '../ship.config';
 import { CameraRig } from './CameraRig';
 import { Crew } from './crew/Crew';
+import { Probe } from './debug/Probe';
 import { SimDriver } from './crew/SimDriver';
 import { Effects } from './Effects';
 import { FxClock } from './fx/fxClock';
@@ -87,6 +89,7 @@ export function ShipScene({ debug, uiScale, onStats, onFeedStats }: ShipScenePro
       <Crew debug={debug} uiScale={uiScale} />
       <ViewRig onFeedStats={debug ? onFeedStats : undefined} />
       {debug && onStats && <RenderStats onStats={onStats} />}
+      {debug && <Probe />}
     </>
   );
 }

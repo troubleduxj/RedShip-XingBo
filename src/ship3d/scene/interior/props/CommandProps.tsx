@@ -10,7 +10,7 @@ import { B, Cy, Sp } from '../../decks/primitives';
 import { Screen } from '../../decks/Screen';
 import { backLocal, furnLocal, roomFrame } from '../layout';
 import { BRASS, DARK, Detail, STEEL, Struct } from './common';
-import { Crt, Toggles } from './parts';
+import { Crt, Stool, Toggles } from './parts';
 import { holoMaterials, xinMaterials } from './shaders';
 
 function HoloProjection({ p, R, RR, color }: { p: Vec3; R: number; RR: number; color?: string }) {
@@ -85,6 +85,7 @@ export function DomeProps() {
 export function NavProps() {
   const table = furnLocal('nav', 'holo_table');
   const xinCol = furnLocal('nav', 'xin_core');
+  const stool = furnLocal('nav', 'chart_stool');
   const xin = xinMaterials();
   const o = roomFrame('nav').o;
   const roots = [31.3 - o[0], 33.3 - o[0]];
@@ -113,6 +114,8 @@ export function NavProps() {
           <Cy key={x} p={[x, 1.6, backLocal('nav', [x, x], [0.2, 3.0]) + 0.2]} rad={0.16} h={3.2} c="#5a4a3a" metal={0.8} rough={0.35} />
         ))}
         <Crt p={[-1.8, 1.2, 1.4]} size={[0.6, 0.45]} rot={[0, Math.PI / 2, 0]} color={PALETTE.medCyan} />
+        {/* 星图台凳（P4：nav_chart 座位的座具，面向上面这台 CRT） */}
+        <Stool p={stool.pos} h={stool.seatH!} w={stool.size[0]} />
       </Struct>
       <Detail>
         <Toggles p={[table.pos[0], table.size[1] - 0.05, table.pos[2] + table.size[2] / 2 + 0.08]} n={8} step={0.18} lamp={PALETTE.amber} />
@@ -148,6 +151,7 @@ export function BridgeProps() {
   const altar = furnLocal('bridge', 'altar');
   const helm = furnLocal('bridge', 'helm_console');
   const navc = furnLocal('bridge', 'nav_console');
+  const seats = [furnLocal('bridge', 'helm_seat'), furnLocal('bridge', 'nav_seat')];
   const screenZ = (x: number) => backLocal('bridge', [x - 1.4, x + 1.4], [1.6, 3.2]) + 0.12;
   return (
     <group>
@@ -180,7 +184,7 @@ export function BridgeProps() {
               <B p={[0, c.size[1] / 2, 0]} s={c.size} c={STEEL} />
               <Crt p={[0.05, 1.2, 0]} size={[0.5, 0.36]} rot={[0, -Math.PI / 2, 0]} color={k ? PALETTE.crtGreen : PALETTE.amber} />
             </group>
-            <PilotSeat p={[c.pos[0] - 0.9, 0, c.pos[2]]} />
+            <PilotSeat p={seats[k].pos} />
           </group>
         ))}
       </Struct>

@@ -15,8 +15,8 @@ describe('shotLabel', () => {
 
   it('舱室机位：餐厅誓约墙', () => {
     const id = roomCamId('mess', 0);
-    expect(id).toBe('CAM-B-07');
-    expect(shotLabel({ id, kind: 'room', room: 'mess', camIndex: 0 })).toBe('[薪] CAM-B-07 · 餐厅 · 誓约墙');
+    expect(id).toBe('CAM-B-09');
+    expect(shotLabel({ id, kind: 'room', room: 'mess', camIndex: 0 })).toBe('[薪] CAM-B-09 · 餐厅 · 誓约墙');
   });
 
   it('楼层特写', () => {
@@ -37,7 +37,7 @@ describe('shotLabel', () => {
     ['vault', 0, 'CAM-V-01', '火种库 · 储存罐长廊'],
     ['core', 0, 'CAM-B-01', '聚变核心'],
     ['core', 1, 'CAM-B-02', '聚变核心 · 核心控制台'],
-    ['hydro', 0, 'CAM-A-03', '生态中庭 · 垂直农场'],
+    ['hydro', 0, 'CAM-A-04', '生态中庭 · 垂直农场'],
   ] as const)('%s #%i → %s', (room, i, id, text) => {
     expect(shotLabel({ id: roomCamId(room, i), kind: 'room', room, camIndex: i })).toBe(`[薪] ${id} · ${text}`);
   });
@@ -55,13 +55,13 @@ describe('监控角标 shotCaption / presentCrew', () => {
   };
 
   it('角标 = 播报条去掉「[薪] 」前缀', () => {
-    const shot = { id: 'CAM-B-07', kind: 'room' as const, room: 'mess' as const, camIndex: 0 };
-    expect(shotCaption(shot)).toBe('CAM-B-07 · 餐厅 · 誓约墙');
+    const shot = { id: 'CAM-B-09', kind: 'room' as const, room: 'mess' as const, camIndex: 0 };
+    expect(shotCaption(shot)).toBe('CAM-B-09 · 餐厅 · 誓约墙');
     expect(shotLabel(shot)).toBe(`[薪] ${shotCaption(shot)}`);
   });
 
   it('舱室 = 在该舱；楼层 = 在该层且不在电梯里；全景 = 全员；外观 = 无', () => {
-    expect(presentCrew({ id: 'CAM-B-07', kind: 'room', room: 'mess', camIndex: 0 }, crew)).toEqual(['zhou_shenxing', 'lin_zhiwan']);
+    expect(presentCrew({ id: 'CAM-B-09', kind: 'room', room: 'mess', camIndex: 0 }, crew)).toEqual(['zhou_shenxing', 'lin_zhiwan']);
     expect(presentCrew({ id: 'CAM-B-00', kind: 'deck', deck: 'B' }, crew)).toEqual(['zhou_shenxing', 'lin_zhiwan', 'a_li']);
     expect(presentCrew(CUTAWAY_SHOT, crew)).toHaveLength(6);
     expect(presentCrew(exteriorShotState('orbit'), crew)).toEqual([]);

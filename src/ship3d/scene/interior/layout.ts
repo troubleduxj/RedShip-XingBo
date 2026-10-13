@@ -433,7 +433,8 @@ export function corridorEndWalls(): FrontBox[] {
 
 /* ---------------- 标牌 ---------------- */
 
-export type SignKind = 'code' | 'doorNo' | 'threshold';
+/** code 舱名牌（LAYERS.NAME）· plate 舱号牌（贴横隔墙，detail 层）· doorNo 门号地贴 · threshold 门槛警示条 */
+export type SignKind = 'code' | 'plate' | 'doorNo' | 'threshold';
 
 export interface SignDef {
   id: string;
@@ -454,12 +455,26 @@ const FLOOR_ROT: Vec3 = [-Math.PI / 2, 0, 0];
 const FLOOR_ROT_X: Vec3 = [-Math.PI / 2, 0, Math.PI / 2];
 
 /**
- * 全部标牌：舱号挂在左舷后墙（内衬上，按倾角贴合）；门号做廊道地面贴片；警示条只铺门槛地面。
+ * 舱号牌所贴的横隔墙（P4 §2.4）：离 cams[0].pos.x 较远的那一端（相等取船尾端），
+ * face = 隔墙朝舱内的表面 x，dir = 朝舱内的方向。舰桥两端没有自己的隔墙：贴 x 35（导航室 / 餐厅隔墙的船首面）。
+ */
+export function plateWall(id: RoomId): { face: number; dir: 1 | -1 } {
+  const r = ROOMS[id];
+  if (id === 'bridge') return { face: r.x[0], dir: 1 };
+  const cx = r.cams[0].pos[0];
+  const t = INTERIOR.bulkheadHalf;
+  return Math.abs(r.x[0] - cx) >= Math.abs(r.x[1] - cx) ? { face: r.x[0] + t, dir: 1 } : { face: r.x[1] - t, dir: -1 };
+}
+
+/**
+ * 全部标牌：舱名牌挂在左舷后墙（内衬上，按倾角贴合，LAYERS.NAME 只在全景 / 楼层显示）；
+ * 舱号牌贴在横隔墙舱内侧面（舱室镜头里唯一的竖直标牌）；门号做廊道地面贴片；警示条只铺门槛地面。
  * 任何 z > signMaxZ 的竖直面上都不放标牌 / 警示条（cameraOcclusion.test 断言）。
  */
 export function signDefs(): SignDef[] {
   const out: SignDef[] = [];
   const C = INTERIOR.code;
+  const PL = INTERIOR.plate;
   for (const id of ROOM_IDS) {
     const r = ROOMS[id];
     const s = shellOfRoom(r);
@@ -469,10 +484,18 @@ export function signDefs(): SignDef[] {
     const y = Math.min(r.y[0] + C.lift, s.y[1] - C.h);
     const z = backWallZMax(s, [x - w / 2, x + w / 2], [y - C.h / 2, y + C.h / 2]) + 0.03;
     out.push({ id: `code:${id}`, room: id, kind: 'code', label, pos: [x, y, z], rot: [backWallTilt(s, x, y), 0, 0], w, h: C.h, vertical: true });
+    // 舱号牌：贴横隔墙（贴片宽 / 高含底板边框）；低矮舱（火种库）压到天花之下
+    const code = roomCode(id);
+    const wall = plateWall(id);
+    const py = Math.min(r.y[0] + PL.lift, s.y[1] - PL.h - 2 * PL.border);
+    out.push({
+      id: `plate:${id}`, room: id, kind: 'plate', label: code,
+      pos: [wall.face + wall.dir * PL.gap, py, roomFrontZ(r) - PL.fromFront], rot: [0, (wall.dir * Math.PI) / 2, 0],
+      w: estimateLabelWidth(code, PL.h) + 2 * PL.border, h: PL.h + 2 * PL.border, vertical: true,
+    });
     const d = r.door;
     if (!d) continue;
     const y0 = deckFloorY(r.deck);
-    const code = roomCode(id);
     const N = INTERIOR.doorNo;
     const T = INTERIOR.threshold;
     if (d.axis === 'z') {
@@ -486,8 +509,12 @@ export function signDefs(): SignDef[] {
   return out;
 }
 
-/** 标牌包围盒（竖直贴片厚 0.06；地面贴片厚 0.03） */
+/** 标牌包围盒（竖直贴片厚 0.06；地面贴片厚 0.03；贴横隔墙的舱号牌绕 y 转 ±90°，宽度沿 z） */
 export function signBox(s: SignDef): { min: Vec3; max: Vec3 } {
+  if (s.vertical && Math.abs(s.rot[1]) > 1e-6) {
+    const hy = s.h / 2 + 0.03;
+    return { min: [s.pos[0] - 0.03, s.pos[1] - hy, s.pos[2] - s.w / 2], max: [s.pos[0] + 0.03, s.pos[1] + hy, s.pos[2] + s.w / 2] };
+  }
   if (s.vertical) {
     const hy = (s.h / 2) * Math.cos(s.rot[0]) + 0.03;
     const hz = (s.h / 2) * Math.abs(Math.sin(s.rot[0])) + 0.03;
@@ -511,6 +538,8 @@ export interface Occluder {
   max: Vec3;
   /** 在 LAYERS.FRONT 上渲染（前脸门框 / 门扇 / 包边 / 武器库锁灯）：舱室镜头不画 */
   front?: boolean;
+  /** 在 LAYERS.NAME 上渲染（舱名牌）：只有全景 / 楼层镜头画 */
+  name?: boolean;
 }
 
 function fillerBoxes(f: FillerDef): { min: Vec3; max: Vec3 }[] {
@@ -558,7 +587,7 @@ export function occluders(): Occluder[] {
   const B = INTERIOR.balcony;
   const ya = deckFloorY('A');
   out.push({ id: 'balcony:slab', kind: 'solid', min: [B.x[0], ya - SLAB_T, B.z[0]], max: [B.x[1], ya, corridorOuterZ('A', B.x[1])] });
-  for (const s of signDefs()) out.push({ id: s.id, kind: 'sign', ...signBox(s) });
+  for (const s of signDefs()) out.push({ id: s.id, kind: 'sign', name: s.kind === 'code', ...signBox(s) });
   return out;
 }
 
@@ -624,20 +653,29 @@ export interface MaskEdges {
   /** 下沿折线：低于它的部分被盖住 */
   bottom: Vec2[];
   /**
-   * 船体纵向端面：NDC (x, y) 的视线 d = f + right·x + up·y 穿过本舱前脸平面 z = planeZ 处的世界 x
-   * 落在 [x0, x1]（HULL_PROFILE 首尾站位）之外 = 视线从船尾 / 船首端面外穿过，后面只有星空
-   * （横屏安全区取景放大视角后，聚变核心画面左缘会越过 x = 1 船尾端面），一并盖住；视线不朝 −z 也盖住。
+   * 只拍一间舱（P4 §2.5）：NDC (x, y) 的视线 d = f + right·x + up·y 穿过本舱前脸平面 z = planeZ（roomFrontZ，火种库 4）处的世界 x
+   * 落在 [x0, x1] = 本舱 x 内缩 sideInset（横隔墙厚）之外 = 视线从相邻舱敞开的前脸穿进去（P3 i3-room-cabin_zhou-0、
+   * 餐厅左侧亮白竖条 = 厨房冷藏柜），一并盖住；同时夹到船体纵向范围（HULL_PROFILE 首尾站位，船尾 / 船首端面外只有星空）。
+   * 视线不朝 −z 也盖住。
    */
-  side?: { eye: Vec3; f: Vec3; right: Vec3; up: Vec3; planeZ: number; x0: number; x1: number };
+  side?: { eye: Vec3; f: Vec3; right: Vec3; up: Vec3; planeZ: number; x0: number; x1: number; near: number };
 }
 
-/** side 判定：视线在前脸平面上的世界 x 是否越出船体纵向范围 */
+/**
+ * side 判定：视线在前脸平面上的世界 x，或在「第一个画得出来的点」（前脸交点与近裁面交点中较远者）上的世界 x，
+ * 任一越出本舱 x 范围（内缩 sideInset）即盖住。
+ * 第二项是 P4 新增：机位贴近前脸且斜拍时，画面侧缘的近裁面会切进舱内 ~0.5 m，把本舱横隔墙前端切掉，
+ * 视线在前脸以内、近裁面之前越过隔墙进入邻舱（运行期取证：餐厅 CAM-B-09 右缘露出舰桥红色船长席）。
+ * d = f + right·x + up·y 且 right / up ⟂ f，所以视线到近裁面的参数 t = near。
+ */
 export function sideMasked(s: NonNullable<MaskEdges['side']>, ndc: { x: number; y: number }): boolean {
   const dz = s.f[2] + s.right[2] * ndc.x + s.up[2] * ndc.y;
   if (dz >= -1e-6) return true;
   const dx = s.f[0] + s.right[0] * ndc.x + s.up[0] * ndc.y;
-  const x = s.eye[0] + ((s.planeZ - s.eye[2]) / dz) * dx;
-  return x < s.x0 || x > s.x1;
+  const tp = (s.planeZ - s.eye[2]) / dz;
+  const xp = s.eye[0] + tp * dx;
+  const xn = s.eye[0] + Math.max(tp, s.near) * dx;
+  return xp < s.x0 || xp > s.x1 || xn < s.x0 || xn > s.x1;
 }
 
 /**
@@ -647,11 +685,14 @@ export function sideMasked(s: NonNullable<MaskEdges['side']>, ndc: { x: number; 
  * 切线之外（上一层、下一层、船壳外）全部盖住。站位范围 eye.x ± span，深度 ≤ minDepth 的站位丢弃。
  */
 export function roomMaskEdges(id: RoomId, eye: Vec3, project: Project, n = 64, span = 12, minDepth = 0.2, clip?: NearClip): MaskEdges {
-  const s = shellOfRoom(ROOMS[id]);
+  const r0 = ROOMS[id];
+  const s = shellOfRoom(r0);
   const ys = sectionYs(s.y);
   const xs = HULL_PROFILE.x;
-  const lo = Math.max(xs[0], eye[0] - span);
-  const hi = Math.min(xs[xs.length - 1], eye[0] + span);
+  // 站位只取本舱 x 范围（P4：机位贴近前脸斜拍时，舱外站位——如导航室船首侧 x 35 → 42 船壳收窄处——的切线点
+  // 会在屏幕 x 上与本舱前沿角点交错，把下沿折线拉进舱内；舱外部分由 side 遮罩盖住）。舰桥按 shell x（截到 bridgeCanopyX，与 side 一致）
+  const lo = Math.max(xs[0], eye[0] - span, s.x[0]);
+  const hi = Math.min(xs[xs.length - 1], eye[0] + span, s.x[1]);
   const top: Vec2[] = [];
   const bottom: Vec2[] = [];
   for (let i = 0; i < n; i++) {
@@ -722,8 +763,12 @@ export function roomMaskEdges(id: RoomId, eye: Vec3, project: Project, n = 64, s
     bottom.push([cx + E, 10], [1e4, 10]);
   }
   const out: MaskEdges = { top, bottom };
-  if (clip?.right && clip.up)
-    out.side = { eye: [...eye], f: clip.f, right: clip.right, up: clip.up, planeZ: s.z[1], x0: xs[0], x1: xs[xs.length - 1] };
+  if (clip?.right && clip.up) {
+    const k = CAMERAS.room.sideInset;
+    const x0 = Math.max(s.x[0] + k, xs[0]);
+    const x1 = Math.min(s.x[1] - k, xs[xs.length - 1]);
+    out.side = { eye: [...eye], f: clip.f, right: clip.right, up: clip.up, planeZ: roomFrontZ(ROOMS[id]), x0, x1, near: clip.near };
+  }
   return out;
 }
 

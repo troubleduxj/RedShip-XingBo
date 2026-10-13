@@ -1,6 +1,7 @@
 /* ============================================================
-   居住舱（6 间共用 CabinBase，舱内局部坐标）：床（船员色毯子）、小桌 + 个人终端、储物柜、
-   后墙舷窗内侧框（星空屏）、床头钨丝灯、舱主铭牌；每人一份不同的个人信物：
+   居住舱（6 间共用 CabinBase，舱内局部坐标）：床（船员色毯子）、小桌 + 个人终端 + 书桌凳（P4）、储物柜、
+   后墙舷窗内侧框（星空屏）、床头钨丝灯、舱主小门牌（储物柜门上）；每人一份不同的个人信物
+   （世界坐标与 ship.config 的 cabinKeepsake 一致，居住舱 detail 机位看向它）：
    - 老周：床头挂一把磨穿纹路的合金扳手，其余极简
    - 陆野：墙钩上的封锁闸物理钥匙、军营式方块叠被
    - 林知晚：褪色听诊器、一摞书、一盆小盆栽
@@ -12,11 +13,12 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { CREW_BY_ID } from '../../../crew.config';
 import { CABINS, PALETTE, type CrewId, type RoomId, type Vec3 } from '../../../ship.config';
-import { CHEN_TAGS, Label, WallLamp } from '../../decks/decor';
+import { CHEN_TAGS, Label, WallLamp, labelWidth } from '../../decks/decor';
 import { B, Cy, Sp, mat } from '../../decks/primitives';
 import { Screen } from '../../decks/Screen';
 import { backLocal, furnLocal, roomFrame } from '../layout';
 import { CHROME, Detail, STEEL, Struct, WARM } from './common';
+import { Stool } from './parts';
 import { WRENCH_GEO } from './shaders';
 
 const STETHO_TUBE = (() => {
@@ -169,6 +171,7 @@ export function CabinProps({ id }: { id: RoomId }) {
   const bed = furnLocal(id, 'bed');
   const desk = furnLocal(id, 'desk');
   const locker = furnLocal(id, 'locker');
+  const stool = furnLocal(id, 'stool');
   const f = roomFrame(id);
   const wall = backLocal(id, [f.x[0] + 0.2, f.x[1] - 0.2], [0.2, 2.6]);
   const [bx, , bz] = bed.pos;
@@ -181,6 +184,8 @@ export function CabinProps({ id }: { id: RoomId }) {
         <B p={[bx, 0.47, bz]} s={[bed.size[0] - 0.06, 0.14, bed.size[2] - 0.06]} c="#d8d0c0" rough={0.9} metal={0} />
         <B p={[bx + (military ? -0.25 : 0.2), 0.555, bz]} s={[military ? 1.4 : 1.4, 0.04, bed.size[2] - 0.02]} c={crew.color} rough={0.9} metal={0} />
         <B p={[desk.pos[0], desk.size[1] / 2, desk.pos[2]]} s={desk.size} c="#4a4038" />
+        {/* 书桌凳（P4：seat 锚点的座具） */}
+        <Stool p={stool.pos} h={stool.seatH!} w={stool.size[0]} />
         <B p={[locker.pos[0], locker.size[1] / 2, locker.pos[2]]} s={locker.size} c="#4a5262" metal={0.5} rough={0.5} />
         {/* 后墙舷窗内侧框（星空屏） */}
         <group position={[bx + 0.9, 1.7, wall + 0.03]}>
@@ -196,9 +201,10 @@ export function CabinProps({ id }: { id: RoomId }) {
       <Detail>
         <B p={[bx - 0.75, 0.58, bz]} s={[0.36, 0.08, 0.55]} c="#efeae0" rough={0.9} metal={0} />
         <B p={[locker.pos[0], 1.55, locker.pos[2] + locker.size[2] / 2 + 0.005]} s={[0.04, 0.2, 0.02]} c={CHROME} metal={0.8} rough={0.3} />
-        <group position={[bx, 2.25, wall + 0.02]}>
-          <B p={[0, 0, 0]} s={[0.9, 0.22, 0.02]} c="#14171c" metal={0.8} rough={0.3} />
-          <Label label={crew.name} h={0.15} p={[0, 0, 0.012]} />
+        {/* 舱主小门牌：贴储物柜朝 +z 的门面（P4：不再悬在床头墙上） */}
+        <group position={[locker.pos[0], 1.8, locker.pos[2] + locker.size[2] / 2 + 0.008]}>
+          <B p={[0, 0, 0]} s={[labelWidth(crew.name, 0.09) + 0.06, 0.13, 0.016]} c="#14171c" metal={0.8} rough={0.3} />
+          <Label label={crew.name} h={0.09} p={[0, 0, 0.009]} />
         </group>
         <Keepsakes who={cab.who} bed={bed.pos} desk={desk.pos} locker={locker.pos} wall={wall} />
       </Detail>

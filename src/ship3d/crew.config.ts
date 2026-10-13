@@ -55,3 +55,40 @@ export const CREW_BODY = {
   /** 近层偏好：候选舱室权重 = 1 / (1 + nearBias · 相隔甲板数)，0 为均匀；减轻电梯负载 */
   nearBias: 0.6,
 };
+
+/** 名牌压力档位（与后端一致） */
+export type StressTier = 'calm' | 'elevated' | 'high' | 'critical';
+
+/**
+ * 角色动作 / 名牌压力环参数（P4 FEAT-003，p4-plan §4.2–4.3；状态机见 scene/crew/actionMachine.ts）
+ */
+export const CREW_ANIM = {
+  /** 交叉淡化时长 s：基础动作切换按「来源 / 目标」取（fromSleep > toSleep > toSit > toWalk > default）；token 淡入淡出；交谈叠加 */
+  fade: { default: 0.3, toWalk: 0.2, toSit: 0.5, toSleep: 0.8, fromSleep: 0.6, tokenIn: 0.25, tokenOut: 0.25, talk: 0.3 },
+  /** 行走中转身：指数趋近速率 1/s（按最短角差） */
+  turnRate: 8,
+  /** 到达 console / stand 锚点后转向 anchorPose.yaw 的时长 s（≈ 98% 收敛） */
+  faceAnchorTime: 0.5,
+  /** 离锚点 < anchorEps m 才算「在锚点上」 */
+  anchorEps: 0.05,
+  /** 信物请求在 walk / sit / sleep 时挂起的上限 s，超时丢弃 */
+  tokenMaxWait: 30,
+  /** 信物请求排队上限（连点按钮） */
+  tokenQueueMax: 3,
+  /** 蒙皮更新频率 Hz：本舱舱室镜头 / 跟随 = close，全景 / 本层楼层 = wide，其余 = far；外观模式 0 */
+  lod: { close: 60, wide: 20, far: 5 },
+  /** 实测移动速度的平滑速率 1/s（walk timeScale 用） */
+  speedSmooth: 12,
+  /** 居住舱床面高度（CabinProps：床垫顶 0.54、毯子顶 0.575）；与 crewRig.gen 的 bedH 对齐 */
+  bedSurfaceH: 0.56,
+  /** 名牌：挂在 head 骨之上 headGap m（随坐 / 卧自动下降）；压力环直径 / 线宽 px；DOM 刷新频率 Hz */
+  tag: { headGap: 0.5, ringPx: 18, ringStroke: 2.5, hz: 4 },
+  /** mock 压力基线（P5 接后端快照前的演示值） */
+  stressMock: { zhou_shenxing: 55, lin_zhiwan: 35, su_yan: 48, a_li: 30, chen_mo: 25, lu_ye: 62 } as Record<CrewId, number>,
+  /** mock 漂移：±amp 的慢正弦，周期在 period 区间内按船员序号错开 s */
+  stressDrift: { amp: 12, period: [40, 70] as [number, number] },
+  /** 档位下界（左闭右开），与 backend/redship_engine/data/params.yaml 的 stress.bands 一致 */
+  stressBands: { calm: 0, elevated: 30, high: 60, critical: 80 } as Record<StressTier, number>,
+  stressColors: { calm: '#4ADE80', elevated: '#FACC15', high: '#FB923C', critical: '#EF4444' } as Record<StressTier, string>,
+  stressZh: { calm: '平稳', elevated: '偏高', high: '高压', critical: '临界' } as Record<StressTier, string>,
+};

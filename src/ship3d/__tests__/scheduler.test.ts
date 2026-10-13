@@ -89,6 +89,29 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
     expect(maxWait).toBeLessThan(40);
   });
 
+  it('holdCrew 只在 idle 时生效：dwell = max(dwell, seconds)', () => {
+    const w = new ShipWorld(2);
+    const a = w.crew[0];
+    a.dwell = 10;
+    expect(w.holdCrew(a.id, 4)).toBe(true);
+    expect(a.dwell).toBe(10);
+    expect(w.holdCrew(a.id, 25)).toBe(true);
+    expect(a.dwell).toBe(25);
+    // 让它出发：驻留到期 → walking
+    a.dwell = 0;
+    w.update(DT);
+    expect(a.state).not.toBe('idle');
+    const d = a.dwell;
+    expect(w.holdCrew(a.id, 60)).toBe(false);
+    expect(a.dwell).toBe(d);
+    // 被 hold 的人到期前不会被派走
+    const b = w.crew[1];
+    b.dwell = 0.01;
+    w.holdCrew(b.id, 5);
+    for (let i = 0; i < 4 / DT; i++) w.update(DT);
+    expect(b.state).toBe('idle');
+  });
+
   it('快照带每人的脚底坐标', () => {
     const w = new ShipWorld(3);
     for (let i = 0; i < 300; i++) w.update(DT);

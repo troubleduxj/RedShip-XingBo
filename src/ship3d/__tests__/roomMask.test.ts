@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CAMERAS, DECKS, FEED_ASPECT, ROOMS, SLAB_T, ROOM_FRONT_Z, ROOM_IDS, deckFloorY, hullInner, roomShot, roomsOnDeck, shotNdc, type RoomId, type Shot, type Vec3,
+  CAMERAS, DECKS, FEED_ASPECT, NO_SAFE, ROOMS, SLAB_T, ROOM_FRONT_Z, ROOM_IDS, deckFloorY, fitSafeFrame, hullInner, roomShot, roomsOnDeck, shotNdc,
+  type RoomId, type SafeArea, type Shot, type Vec2, type Vec3,
 } from '../ship.config';
-import { camSamples, corridorOuterZ, crewDoorFade, crewTagVisibleInRoom, isMasked, roomMaskEdges, shellOfRoom, sideMasked, STERN_PLATE } from '../scene/interior/layout';
+import {
+  camSamples, corridorOuterZ, crewDoorFade, crewTagVisibleInRoom, isMasked, occluders, roomFrontZ, roomMaskEdges, segmentBox, shellOfRoom, sideMasked,
+  slabDefs, STERN_PLATE,
+} from '../scene/interior/layout';
 
 /**
  * 舱室镜头剖切面遮罩（用户选 2A）：边线按机位到本舱截面的上 / 下切线求出。
@@ -20,6 +24,14 @@ const CASES = ROOM_IDS.flatMap((id) =>
 
 function shotOf(id: RoomId, i: number, kind: 'feed' | 'landscape'): Shot {
   return kind === 'feed' ? roomShot(id, i, FEED_ASPECT) : roomShot(id, i, LANDSCAPE, CAMERAS.safe.landscape);
+}
+
+/** P3 旧机位（对照用例）：横屏安全区取景，near = 沿视线到 z 5.05 的距离 − 0.1 */
+function legacyShot(pos: Vec3, target: Vec3, fov: number): Shot {
+  const fit = fitSafeFrame(pos, target, fov, CAMERAS.safe.landscape);
+  const d: Vec3 = [fit.target[0] - pos[0], fit.target[1] - pos[1], fit.target[2] - pos[2]];
+  const fz = d[2] / Math.hypot(...d);
+  return { pos, target: fit.target, fov: fit.fov, near: (pos[2] - CAMERAS.room.nearZ) / -fz - CAMERAS.room.nearGap, layers: [] };
 }
 
 function dirOf(shot: Shot): Vec3 {
@@ -77,21 +89,27 @@ describe('RoomCutMask · 遮罩边线', () => {
   });
 
   it('不露缝：前脸天花 / 地板角（船壳没收进时就是切线点）在边线内侧，往外 1.5% 画高就进入遮罩', () => {
+    // P4 机位贴近前脸：机位正前方的前脸角在画外，沿前脸取若干站位，在画内（且不在 side 遮罩里）的才测
     let n = 0;
-    for (const id of ROOM_IDS) {
+    for (const [id, i, kind, aspect] of CASES) {
       if (ROOMS[id].deck === 'V' || id === 'escape_bay') continue;
-      const shot = roomShot(id, 0, FEED_ASPECT);
-      const e = edgesOf(id, shot, FEED_ASPECT);
-      const s = shellOfRoom(ROOMS[id]);
-      const x = shot.pos[0];
-      for (const [y, dir] of [[s.y[1], 1], [s.y[0], -1]] as const) {
-        // 船壳在这一高度收进前脸之内时，角点不是切线点（切线落在弧形内衬上），跳过
-        if (hullInner(x, y) < ROOM_FRONT_Z) continue;
-        const c = shotNdc(shot, FEED_ASPECT, [x, y - dir * 1e-3, ROOM_FRONT_Z - 1e-3]);
-        if (Math.abs(c.y) > 0.97 || Math.abs(c.x) > 1) continue;
-        n++;
-        expect(isMasked(e, c), `${id} ${dir}`).toBe(false);
-        expect(isMasked(e, { x: c.x, y: c.y + dir * 0.03 }), `${id} ${dir} 外侧`).toBe(true);
+      {
+        const shot = shotOf(id, i, kind);
+        const e = edgesOf(id, shot, aspect);
+        const s = shellOfRoom(ROOMS[id]);
+        for (let k = 1; k < 16; k++) {
+          const x = s.x[0] + ((s.x[1] - s.x[0]) * k) / 16;
+          for (const [y, dir] of [[s.y[1], 1], [s.y[0], -1]] as const) {
+            // 船壳在这一高度收进前脸之内时，角点不是切线点（切线落在弧形内衬上），跳过
+            if (hullInner(x, y) < ROOM_FRONT_Z) continue;
+            const c = shotNdc(shot, aspect, [x, y - dir * 1e-3, ROOM_FRONT_Z - 1e-3]);
+            if (c.depth <= shot.near! || Math.abs(c.y) > 0.97 || Math.abs(c.x) > 1 || sideMasked(e.side!, c)) continue;
+            // 只测切线点就是前脸角的站位：同一站位截面上其余点都在角点视线之内
+            n++;
+            expect(isMasked(e, c), `${id} ${i} x ${x} ${dir}`).toBe(false);
+            expect(isMasked(e, { x: c.x, y: c.y + dir * 0.03 }), `${id} ${i} x ${x} ${dir} 外侧`).toBe(true);
+          }
+        }
       }
     }
     expect(n).toBeGreaterThan(10);
@@ -116,8 +134,9 @@ describe('RoomCutMask · 遮罩边线', () => {
     }
   });
 
-  it('对照：聚变核心俯拍机位若不计近裁面，楼板夹层会从上沿露出来（i3 首轮截图里的那条缝）', () => {
-    const shot = shotOf('core', 0, 'landscape');
+  it('对照：聚变核心俯拍机位若不计近裁面，楼板夹层会从上沿露出来（i3 首轮截图里的那条缝；P3 机位）', () => {
+    // P4 机位贴近前脸、近裁面截不到天花楼板；用 P3 CAM-B-01（5.0, 0.8, 8.5）→（5.0, −1.7, −1.0）fov 54 复现
+    const shot = legacyShot([5.0, 0.8, 8.5], [5.0, -1.7, -1.0], 54);
     const f = dirOf(shot);
     const x = 5;
     // 楼板夹层内（天花 1.55 → 楼板顶 1.8）
@@ -151,6 +170,11 @@ describe('RoomCutMask · 遮罩边线', () => {
           const d: Vec3 = [0, 1, 2].map((j) => c.f[j] + c.right[j] * x + c.up[j] * y) as Vec3;
           if (d[0] >= 0) continue;
           const t = (P.x - shot.pos[0]) / d[0];
+          // 越过 x = 1 之前已打到本舱地板 / 天花（P4 机位俯拍时画面左下角先落到核心坑底）
+          const s = shellOfRoom(ROOMS[id]);
+          const tFloor = d[1] < 0 ? (s.y[0] - shot.pos[1]) / d[1] : Infinity;
+          const tCeil = d[1] > 0 ? (s.y[1] - shot.pos[1]) / d[1] : Infinity;
+          if (Math.min(tFloor, tCeil) < t) continue;
           const yy = shot.pos[1] + d[1] * t;
           const zz = shot.pos[2] + d[2] * t;
           // 越过 x = 1 之前已离开画面纵深；或几乎平行于挡板、早已打到地板 / 天花（> 25 m）
@@ -183,7 +207,8 @@ describe('RoomCutMask · 遮罩边线', () => {
         const p: Vec3 = [(r.x[0] + r.x[1]) / 2, deckFloorY('C') + 1.2, (r.z[0] + r.z[1]) / 2];
         const n = shotNdc(shot, FEED_ASPECT, p);
         if (n.depth <= 0 || Math.abs(n.x) > 1 || Math.abs(n.y) > 1) continue;
-        expect(visible('vault', shot, FEED_ASPECT, p), c).toBe(false);
+        // P4 机位 z 4.4 在火种库前沿之外、低于天花：仰视穿过前沿开口的视线会先打到 C 层楼板底面（被墙挡住也算不可见）
+        expect(!visible('vault', shot, FEED_ASPECT, p) || occludedBySolid(shot, p), c).toBe(true);
       }
       expect(visible('vault', shot, FEED_ASPECT, [19, -5.8, 0])).toBe(true);
     }
@@ -192,7 +217,9 @@ describe('RoomCutMask · 遮罩边线', () => {
   it('挑高舱不被切：舰桥 A 层高度（y 4.0）与聚变核心 C 层高度（y −3.8）露出', () => {
     for (let i = 0; i < ROOMS.bridge.cams.length; i++) {
       const shot = roomShot('bridge', i, FEED_ASPECT);
-      const p: Vec3 = [shot.target[0], 4.0, Math.min(0, hullInner(shot.target[0], 4.0) - 0.3)];
+      // 取舰桥内衬段（x ≤ bridgeCanopyX）内离看点最近的 x
+      const x = Math.min(shot.target[0], 40);
+      const p: Vec3 = [x, 4.0, Math.min(0, hullInner(x, 4.0) - 0.3)];
       const n = shotNdc(shot, FEED_ASPECT, p);
       if (Math.abs(n.y) <= 1 && Math.abs(n.x) <= 1) expect(visible('bridge', shot, FEED_ASPECT, p), `bridge ${i}`).toBe(true);
     }
@@ -205,6 +232,159 @@ describe('RoomCutMask · 遮罩边线', () => {
     // 挑高舱的天花 / 地板 = 实际挑高范围
     expect(shellOfRoom(ROOMS.bridge).y[1]).toBe(DECKS.A.y[1]);
     expect(shellOfRoom(ROOMS.core).y[0]).toBe(DECKS.C.y[0]);
+  });
+});
+
+/**
+ * P4 §2.2 规则 3–4：只拍一间舱 + 主体入画（两种 aspect：横屏安全区取景、监控画面）。
+ * 横屏的 NDC y 先换回「安全区内的原构图坐标」（顶 9% 播报条、底 19% ShipMap 之间映射到 [−1, 1]）再比较。
+ */
+const SOLID = occluders().filter((o) => o.kind === 'solid');
+const GX = 40;
+const GY = 24;
+
+function safeOf(kind: 'feed' | 'landscape'): SafeArea {
+  return kind === 'feed' ? NO_SAFE : CAMERAS.safe.landscape;
+}
+/** NDC → 安全区内原构图坐标 */
+function frameY(y: number, safe: SafeArea): number {
+  return (y - (safe.bottom - safe.top)) / (1 - safe.top - safe.bottom);
+}
+const SLABS = slabDefs();
+function inPoly(poly: Vec2[], x: number, z: number): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** 线段 a → b（参数 t0 → t1）穿过某层楼板（顶面 / 底面平面上的交点在楼板轮廓内、不在开洞内） */
+function crossesSlab(a: Vec3, b: Vec3, t0: number, t1: number): boolean {
+  for (const s of SLABS)
+    for (const y of [s.y, s.y - SLAB_T]) {
+      const dy = b[1] - a[1];
+      if (Math.abs(dy) < 1e-12) continue;
+      const t = (y - a[1]) / dy;
+      if (t < t0 || t > t1) continue;
+      const x = a[0] + (b[0] - a[0]) * t;
+      const z = a[2] + (b[2] - a[2]) * t;
+      if (inPoly(s.outline, x, z) && !s.holes.some((h) => inPoly(h, x, z))) return true;
+    }
+  return false;
+}
+/** 视线 cam → p 在近裁面之后被墙 / Filler / 横隔墙 / 楼板挡住（p 前 0.05 m 截止） */
+function occludedBySolid(shot: Shot, p: Vec3): boolean {
+  const d = Math.hypot(p[0] - shot.pos[0], p[1] - shot.pos[1], p[2] - shot.pos[2]);
+  const t0 = Math.min(1, shot.near! / d);
+  const t1 = 1 - 0.05 / d;
+  return SOLID.some((o) => segmentBox(shot.pos, p, o.min, o.max, t0, t1)) || crossesSlab(shot.pos, p, t0, t1);
+}
+/** 舱室的中心 + 后墙 3 × 3 采样点（与 camSamples 同法，不含锚点） */
+function roomPoints(id: RoomId): Vec3[] {
+  return camSamples(id).slice(ROOMS[id].anchors.length);
+}
+/** 与本舱竖向范围重叠、x 范围不重叠的舱（同层邻舱 + 挑高舱的上下邻舱） */
+function otherRooms(id: RoomId): RoomId[] {
+  const s = shellOfRoom(ROOMS[id]);
+  return ROOM_IDS.filter((o) => {
+    if (o === id) return false;
+    const t = shellOfRoom(ROOMS[o]);
+    return t.y[0] < s.y[1] - 1e-6 && t.y[1] > s.y[0] + 1e-6 && (t.x[1] <= s.x[0] + 1e-6 || t.x[0] >= s.x[1] - 1e-6);
+  });
+}
+const COVER_MAX = { wide: 0.3, detail: 0.4, vault: 0.25 };
+
+describe('RoomCutMask · P4 只拍一间舱 + 主体入画', () => {
+  it.each(CASES)('%s 机位 %i（%s）：side 范围 = 本舱 x 内缩 sideInset；前脸平面 = roomFrontZ', (id, i, kind, aspect) => {
+    const shot = shotOf(id, i, kind);
+    const e = edgesOf(id, shot, aspect);
+    const s = shellOfRoom(ROOMS[id]);
+    expect(e.side).toBeDefined();
+    expect(e.side!.x0).toBeCloseTo(Math.max(s.x[0] + CAMERAS.room.sideInset, 1), 9);
+    expect(e.side!.x1).toBeCloseTo(Math.min(s.x[1] - CAMERAS.room.sideInset, 44), 9);
+    expect(e.side!.planeZ).toBe(roomFrontZ(ROOMS[id]));
+    if (id === 'vault') expect(e.side!.planeZ).toBe(4);
+  });
+
+  it.each(CASES)('%s 机位 %i（%s）：40 × 24 网格——未遮罩视线的前脸交点在本舱 x 内；遮罩覆盖率达标', (id, i, kind, aspect) => {
+    const shot = shotOf(id, i, kind);
+    const e = edgesOf(id, shot, aspect);
+    const c = clipOf(shot, aspect);
+    const sd = e.side!;
+    let masked = 0;
+    for (let a = 0; a < GX; a++)
+      for (let b = 0; b < GY; b++) {
+        const n = { x: -1 + (2 * (a + 0.5)) / GX, y: -1 + (2 * (b + 0.5)) / GY };
+        if (isMasked(e, n)) {
+          masked++;
+          continue;
+        }
+        const d: Vec3 = [0, 1, 2].map((k) => c.f[k] + c.right[k] * n.x + c.up[k] * n.y) as Vec3;
+        expect(d[2]).toBeLessThan(0);
+        const tp = (sd.planeZ - shot.pos[2]) / d[2];
+        // 前脸交点与第一个画得出来的点（近裁面之后）都在本舱 x 内
+        for (const t of [tp, Math.max(tp, shot.near!)]) {
+          const x = shot.pos[0] + t * d[0];
+          expect(x).toBeGreaterThanOrEqual(sd.x0 - 1e-9);
+          expect(x).toBeLessThanOrEqual(sd.x1 + 1e-9);
+        }
+      }
+    const cover = masked / (GX * GY);
+    const max = id === 'vault' ? COVER_MAX.vault : COVER_MAX[ROOMS[id].cams[i].kind];
+    expect(cover, `覆盖率 ${cover.toFixed(3)}`).toBeLessThanOrEqual(max);
+  });
+
+  it.each(CASES)('%s 机位 %i（%s）：邻舱中心与后墙 3 × 3 采样点在画外、被遮罩或被墙挡住', (id, i, kind, aspect) => {
+    const shot = shotOf(id, i, kind);
+    const e = edgesOf(id, shot, aspect);
+    for (const o of otherRooms(id))
+      for (const p of roomPoints(o)) {
+        const n = shotNdc(shot, aspect, p);
+        if (n.depth <= shot.near! || Math.abs(n.x) > 1 || Math.abs(n.y) > 1) continue;
+        expect(isMasked(e, n) || occludedBySolid(shot, p), `${o} ${p.map((v) => v.toFixed(2))}`).toBe(true);
+      }
+  });
+
+  it.each(CASES)('%s 机位 %i（%s）：主体入画且未被遮罩（wide：subject 全部 + 锚点头部 ≥ 60% 在 |x| ≤ 0.9、|y| ≤ 0.85；detail：subject 在中心 60%）', (id, i, kind, aspect) => {
+    const shot = shotOf(id, i, kind);
+    const safe = safeOf(kind);
+    const e = edgesOf(id, shot, aspect);
+    const c = ROOMS[id].cams[i];
+    const inFrame = (p: Vec3, lx: number, ly: number) => {
+      const n = shotNdc(shot, aspect, p);
+      return n.depth > shot.near! && Math.abs(n.x) <= lx && Math.abs(frameY(n.y, safe)) <= ly && !isMasked(e, n);
+    };
+    if (c.kind === 'wide') {
+      for (const p of c.subject) expect(inFrame(p, 0.9, 0.85), `subject ${p}`).toBe(true);
+      const heads = ROOMS[id].anchors.map((a) => [a.pos[0], a.pos[1] + 1.5, a.pos[2]] as Vec3);
+      if (heads.length) expect(heads.filter((p) => inFrame(p, 0.9, 0.85)).length / heads.length).toBeGreaterThanOrEqual(0.6);
+    } else for (const p of c.subject) expect(inFrame(p, 0.6, 0.6), `subject ${p}`).toBe(true);
+  });
+
+  it('回归（运行期取证）：餐厅 CAM-B-09 横屏右缘——近裁面切掉 x 35 隔墙前端后，视线越过隔墙看到舰桥船长席；side 按近裁面交点也判定后被盖住', () => {
+    const shot = shotOf('mess', 0, 'landscape');
+    const e = edgesOf('mess', shot, LANDSCAPE);
+    // 探针命中点：舰桥船长席靠背 (37.16, 0.03, −0.31)，NDC ≈ (0.99, −0.05)
+    const seat: Vec3 = [37.16, 0.03, -0.31];
+    const n = shotNdc(shot, LANDSCAPE, seat);
+    expect(Math.abs(n.x)).toBeLessThanOrEqual(1);
+    expect(isMasked(e, n)).toBe(true);
+    // 只按前脸平面判定（P4 首版）时漏掉
+    expect(isMasked({ ...e, side: { ...e.side!, near: 0 } }, n)).toBe(false);
+  });
+
+  it('对照：P3 的 side 判定（船体纵向范围）下，旧餐厅机位 CAM-B-07 画面左侧的厨房冷藏柜（餐厅亮白竖条）不被遮罩；P4 本舱内缩后被盖住', () => {
+    // P3 CAM-B-07：(31.5, 0.6, 8) → (31.5, 0.4, −6.4)，fov 50，横屏安全区取景；
+    // 运行期探针在 NDC (−0.75, −0.3 … 0.1) 命中厨房冷藏柜 (26.0–26.8, −1.4–0.6, 1.2–2.0)
+    const shot = legacyShot([31.5, 0.6, 8], [31.5, 0.4, -6.4], 50);
+    const fridge: Vec3 = [26.4, -0.4, 2.0];
+    const e = edgesOf('mess', shot, LANDSCAPE);
+    const n = shotNdc(shot, LANDSCAPE, fridge);
+    expect(Math.abs(n.x)).toBeLessThan(1);
+    expect(isMasked(e, n)).toBe(true);
+    expect(isMasked({ ...e, side: { ...e.side!, x0: 1, x1: 44 } }, n)).toBe(false);
   });
 });
 

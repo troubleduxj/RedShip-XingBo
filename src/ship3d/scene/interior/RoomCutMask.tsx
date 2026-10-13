@@ -38,13 +38,25 @@ uniform float uLineGain, uBand, uLit, uShade, uGrain;
 uniform vec2 uLineAt;
 uniform vec3 uEye, uF, uR, uU;
 uniform vec2 uSideX;
-uniform float uPlaneZ, uSideOn;
+uniform float uPlaneZ, uSideOn, uNear;
 
-/** 视线在前脸平面 z = uPlaneZ 上的世界 x（视线不朝 −z 时返回 −1e4 = 船外） */
-float frontX(vec2 ndc) {
+/**
+ * 视线在前脸平面 z = uPlaneZ 上的世界 x（near = 0），或在前脸交点与近裁面交点中较远者上的 x（near = uNear）；
+ * 视线不朝 −z 时返回 −1e4 = 船外。与 layout.sideMasked 同一公式。
+ */
+float frontX(vec2 ndc, float near) {
   vec3 d = uF + uR * ndc.x + uU * ndc.y;
   if (d.z >= -1e-6) return -1e4;
-  return uEye.x + (uPlaneZ - uEye.z) / d.z * d.x;
+  return uEye.x + max((uPlaneZ - uEye.z) / d.z, near) * d.x;
+}
+
+/** 本舱 x 范围之外的像素距离（> 0 = 在外；按 x 的屏幕梯度换算） */
+float sideDist(vec2 ndc, float near) {
+  float wx = frontX(ndc, near);
+  if (wx < -1e3) return 1e4;
+  vec2 px = 2.0 / max(uRes, vec2(1.0));
+  float g = length(vec2(frontX(ndc + vec2(px.x, 0.0), near) - wx, frontX(ndc + vec2(0.0, px.y), near) - wx));
+  return max(uSideX.x - wx, wx - uSideX.y) / max(g, 1e-6);
 }
 
 float polyY(int which, float x, float fallback) {
@@ -67,12 +79,8 @@ void main() {
   float dB = (polyY(1, ndc.x, -1e4) - ndc.y) * 0.5 * uRes.y;
   float d = max(dT, dB);
   if (uSideOn > 0.5) {
-    // 船体纵向端面：视线在前脸平面上的世界 x 越出 [x0, x1] 即从船尾 / 船首外穿过（像素距离按 x 的屏幕梯度换算）
-    float wx = frontX(ndc);
-    vec2 px = 2.0 / max(uRes, vec2(1.0));
-    float g = length(vec2(frontX(ndc + vec2(px.x, 0.0)) - wx, frontX(ndc + vec2(0.0, px.y)) - wx));
-    float sd = max(uSideX.x - wx, wx - uSideX.y);
-    d = max(d, wx < -1e3 ? 1e4 : sd / max(g, 1e-6));
+    // 只拍一间舱：视线在前脸平面上 / 第一个画得出来的点上的世界 x 越出本舱 [x0, x1] 即看进邻舱或船外
+    d = max(d, max(sideDist(ndc, 0.0), sideDist(ndc, uNear)));
   }
   if (d < 0.0) discard;
   float band = max(uBand * uRes.y, 2.0);
@@ -126,6 +134,7 @@ export function RoomCutMask() {
         uSideX: { value: new THREE.Vector2(0, 1) },
         uPlaneZ: { value: 0 },
         uSideOn: { value: 0 },
+        uNear: { value: 0 },
       },
       transparent: true,
       depthWrite: false,
@@ -171,6 +180,7 @@ export function RoomCutMask() {
         u.uU.value.set(...e.side.up);
         u.uSideX.value.set(e.side.x0, e.side.x1);
         u.uPlaneZ.value = e.side.planeZ;
+        u.uNear.value = e.side.near;
       }
       u.uSideOn.value = e.side ? 1 : 0;
       e.top.forEach((p, i) => u.uTop.value[i].set(p[0], p[1]));

@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CREW } from '../crew.config';
-import { DECKS, FILLERS, INTERIOR, ROOMS, ROOM_FRONT_Z, ROOM_IDS, SEGMENTS, hullInner, type RoomId } from '../ship.config';
 import {
-  bulkheads, doorFrames, doorWantsOpen, frontCaps, gratingOutline, roomCeilY, sectionAt, sectionYs, shellOfRoom, shellStations, slabDefs,
+  CAMERAS, DECKS, FEED_ASPECT, FILLERS, INTERIOR, LAYERS, NO_SAFE, ROOMS, ROOM_FRONT_Z, ROOM_IDS, SEGMENTS, SHOT_LAYERS, hullInner, roomShot, shotNdc,
+  type RoomId,
+} from '../ship.config';
+import {
+  bulkheads, doorFrames, doorWantsOpen, frontCaps, gratingOutline, roomCeilY, roomCode, sectionAt, sectionYs, shellOfRoom, shellStations, signDefs,
+  slabDefs,
 } from '../scene/interior/layout';
 import { bulkheadGeometry, shellGeometry, slabGeometry } from '../scene/interior/geometry';
 
@@ -83,6 +87,49 @@ describe('舱内布局（FEAT-003）', () => {
         expect(Number.isFinite(l) && l > 0.5, `normal ${i} = ${l}`).toBe(true);
       }
     }
+  });
+
+  it('P4 舱号牌：每舱一块，贴横隔墙舱内侧面（距离 < 0.01）、朝舱内，在 cams[0] 画面内（舰桥 / 逃生舱坞例外）', () => {
+    const plates = signDefs().filter((s) => s.kind === 'plate');
+    expect(plates).toHaveLength(ROOM_IDS.length);
+    const walls = bulkheads();
+    const t = INTERIOR.bulkheadHalf;
+    for (const p of plates) {
+      const r = ROOMS[p.room];
+      expect(p.label).toBe(roomCode(p.room));
+      expect(p.h).toBeCloseTo(INTERIOR.plate.h + 2 * INTERIOR.plate.border, 9);
+      expect(p.vertical).toBe(true);
+      // 隔墙朝舱内的表面：本舱两端的隔墙；舰桥贴 x 35（导航室 / 餐厅隔墙的船首面）
+      const faces = p.room === 'bridge' ? [35] : walls.filter((b) => b.room === p.room).map((b) => b.x + b.dir * t);
+      const d = Math.min(...faces.map((x) => Math.abs(p.pos[0] - x)));
+      expect(d, p.id).toBeLessThan(0.01);
+      // 朝舱内：贴片法线（绕 y 转 rot[1] 后的 +z）指向舱中心
+      const nx = Math.sin(p.rot[1]);
+      expect(Math.sign(nx), p.id).toBe(Math.sign((r.x[0] + r.x[1]) / 2 - p.pos[0]));
+      // 在本舱竖向范围与截面内
+      const s = shellOfRoom(r);
+      expect(p.pos[1] + p.h / 2, p.id).toBeLessThan(s.y[1]);
+      const row = sectionAt(s, p.pos[0], [p.pos[1]])[0];
+      expect(p.pos[2] + p.w / 2, p.id).toBeLessThan(row.r);
+      expect(p.pos[2] - p.w / 2, p.id).toBeGreaterThan(row.l);
+      // 舰桥 cams[0] 在船尾端；逃生舱坞是 P3 远机位（窄视角）例外
+      if (p.room === 'bridge' || p.room === 'escape_bay') continue;
+      for (const [aspect, safe] of [[16 / 9, CAMERAS.safe.landscape], [FEED_ASPECT, NO_SAFE]] as const) {
+        const n = shotNdc(roomShot(p.room, 0, aspect, safe), aspect, p.pos);
+        expect(n.depth, p.id).toBeGreaterThan(0);
+        expect(Math.abs(n.x), `${p.id} x`).toBeLessThanOrEqual(0.97);
+        expect(Math.abs(n.y), `${p.id} y`).toBeLessThanOrEqual(0.97);
+      }
+    }
+  });
+
+  it('P4 舱名牌：字高 0.18，只在 LAYERS.NAME（SHOT_LAYERS.wide 有、room / close 没有）', () => {
+    expect(INTERIOR.code.h).toBe(0.18);
+    for (const s of signDefs().filter((x) => x.kind === 'code')) expect(s.h).toBe(0.18);
+    expect(SHOT_LAYERS.wide).toContain(LAYERS.NAME);
+    expect(SHOT_LAYERS.room).not.toContain(LAYERS.NAME);
+    expect(SHOT_LAYERS.close).not.toContain(LAYERS.NAME);
+    expect(new Set(Object.values(LAYERS)).size).toBe(Object.values(LAYERS).length);
   });
 
   it('门开合规则：武器库只对 lu_ye 开；别人的居住舱不开；乘梯 / 异层 / 远处不开', () => {

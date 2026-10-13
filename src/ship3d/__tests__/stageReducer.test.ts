@@ -10,6 +10,7 @@ describe('stageReducer', () => {
     expect(s).toMatchObject({ mode: 'cutaway', layout: 'landscape', shot: CUTAWAY_SHOT, gear: false });
     expect(s.feeds.map((f) => f.id)).toEqual(defaultFeeds().map((f) => f.id));
     expect(s.feeds.map((f) => f.room)).toEqual(['mess', 'bridge', 'hydro']);
+    expect(s.feeds.map((f) => f.id)).toEqual(['CAM-B-09', 'CAM-B-11', 'CAM-A-04']);
     expect(initialStageState('portrait', 'exterior').shot).toEqual(EXTERIOR_SHOT);
   });
 
@@ -57,7 +58,7 @@ describe('stageReducer', () => {
     s = stageReducer(s, { type: 'focus', shot: seq[2] });
     expect(s.feeds.map((f) => f.id)).toEqual(['CAM-TRK-su_yan', 'CAM-A-00', 'CAM-V-01']);
     s = stageReducer(s, { type: 'focus', shot: seq[3] });
-    expect(s.feeds.map((f) => f.id)).toEqual(['CAM-B-07', 'CAM-TRK-su_yan', 'CAM-A-00']);
+    expect(s.feeds.map((f) => f.id)).toEqual(['CAM-B-09', 'CAM-TRK-su_yan', 'CAM-A-00']);
     expect(new Set(s.feeds.map((f) => f.id)).size).toBe(3);
   });
 
@@ -68,7 +69,7 @@ describe('stageReducer', () => {
     expect(leadShot(s)).toBe(s.shot);
     s = stageReducer(s, { type: 'layout', layout: 'portrait' });
     expect(isMonitorWall(s)).toBe(true);
-    expect(leadShot(s).id).toBe('CAM-A-03');
+    expect(leadShot(s).id).toBe('CAM-A-04');
     s = stageReducer(s, { type: 'focus', shot: exteriorShotState('rear34') });
     expect(leadShot(s).id).toBe('CAM-EXT-02');
   });
@@ -78,7 +79,7 @@ describe('stageReducer', () => {
     expect(s.shot).toEqual(EXTERIOR_SHOT);
     s = stageReducer(s, { type: 'focus', shot: roomShotState('mess', 1) });
     expect(s.mode).toBe('cutaway');
-    expect(s.shot.id).toBe('CAM-B-08');
+    expect(s.shot.id).toBe('CAM-B-10');
     s = stageReducer(s, { type: 'mode', mode: 'exterior' });
     s = stageReducer(s, { type: 'mode', mode: 'cutaway' });
     expect(s.shot).toEqual(CUTAWAY_SHOT);
@@ -113,5 +114,6 @@ describe('stageReducer', () => {
     s = stageReducer(s, { type: 'reset' });
     expect(s).toMatchObject({ mode: 'cutaway', shot: CUTAWAY_SHOT });
     expect(s.feeds.map((f) => f.room)).toEqual(['mess', 'bridge', 'hydro']);
+    expect(s.feeds.map((f) => f.id)).toEqual(['CAM-B-09', 'CAM-B-11', 'CAM-A-04']);
   });
 });

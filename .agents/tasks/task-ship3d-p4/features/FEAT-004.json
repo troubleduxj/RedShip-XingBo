@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-004",
+  "type": "test",
+  "description": "运行期整体验证与证据汇总（p4-plan §6、§7）：在 FEAT-001–003 全部完成后的同一代码上，重跑构建与测试、全部机位截图、完整 DC 扫描、动作与 API 实拍、遗留问题复核，写 d:\\Projects\\redship\\.agents\\tasks\\verify-p4.md。只修验证中发现的接缝问题（每处写明原因与改动），不扩大范围。",
+  "status": "completed",
+  "steps": [
+    "读 FEAT-001/002/003 的 findings；npm test 与 npm run build 各跑一次，记录用例数与结果。",
+    "后台 `npm run dev -- --port 5180 --strictPort`，用 %TEMP%\\ship3d-p4-verify 的 Playwright（横屏视口 1280×720、竖屏 540×960、dpr 1，?page=ship&layout=…&debug=1）：截图（隐藏调试面板）横屏全景、3 个楼层、40 个舱室机位 f4-room-<id>-<i>.png、竖屏默认墙与 4 组组合、外观 4 机位与起落架展开中、跟随乘梯 3 帧。",
+    "DC 扫描（每次切换 ≥ 22 帧 + 0.7 s）：横屏全景、3 楼层、40 舱室机位；竖屏默认墙、feed0=全景最坏、全景 + A-00 + B-00、3 个楼层；外观 4 机位与起落架展开中；跟随乘梯。做成表，与 verify-p3.md 的 P3 数值对比列出变化；任一项超预算（全景 400 / 墙 600 / 外观 300）按 p4-plan §6 降级顺序处理并记录前后 DC。读 anim-updates：横屏全景、舱室、外观、竖屏墙各一次。",
+    "动作与 API：通过 window.__ship3d.playToken/setTalking/setStress 与 __ship3dWorld 快进，逐项拍 f4-anim-<clip>.png（walk、elevator_idle、sit_idle、console_operate、sleep、talk 叠加、6 个 token 中段）与 f4-stress-<tier>.png；记录 anim-<id> 读数序列证明 token 播完回到当前动作；脚步打滑数值（__ship3dProbe.crewBones 着地帧位移）。",
+    "遗留复核：餐厅亮白竖条像素检查（新 mess 两机位 + 竖屏默认墙第一路）、火种库两机位遮罩覆盖率实拍、舱室镜头无悬浮舱名牌、名牌在 detail 镜头隐藏 / wide 缩小；console error / pageerror = 0；?page=toString 与 ?page=__proto__ 回退 Live 页。",
+    "写 .agents/tasks/verify-p4.md：环境、构建测试、glb 来源（crew.source.json sha256 与 art 导出一致）、DC 表、anim-updates、截图清单、动作/API 证据、遗留问题结论、文件范围（git status --short 与 git diff 561d1b2 --stat；backend/、art/ship/、docs/、package.json 无改动）、已知限制。关闭自己起的进程，确认 5180 无监听（%TEMP%\\ship3d-p4-verify 留给修复循环，finalize 删除）。"
+  ],
+  "acceptance_criteria": [
+    "verify-p4.md 存在且包含 DC 全表、截图清单、动作/API 证据、遗留问题结论与文件范围核对",
+    "全部 DC 在预算内（或降级后在预算内并有记录）",
+    "npm test 全过，npm run build 0 错误，console error / pageerror = 0",
+    "backend/、art/ship/、docs/、package.json 无改动"
+  ],
+  "verification": [
+    "npm test",
+    "npm run build",
+    "Playwright 扫描脚本（5180）",
+    "git status --short；git diff 561d1b2 --stat"
+  ],
+  "blocked_reason": null,
+  "findings": "详见 .agents/tasks/verify-p4.md。【构建】npm test 23 个文件 923 例全过；npm run build 0 错误（只有既有的 chunk>500 kB 警告）。【glb】art 导出版、public/models/crew.glb、crew.source.json 三者 sha256 都是 6eb23725…7054b（1,608,488 B）；xingbo.glb 未动。【环境】5180 + Playwright 1.55.0，Chromium ANGLE D3D11（AMD 集显）；取证没改项目代码：用 three 自带的 __THREE_DEVTOOLS__ observe 钩子拿 Scene/Renderer，记录相机 layers/tagMode；遮罩覆盖率靠临时改遮罩 uniform。【DC】横屏全景 193（P3 195）；楼层 193/193/178；40 个舱室机位 52–192（B-09 最大）；外观 4 机位都是 65，起落架展开中 84 / 放下 84 / 收回 65；跟随乘梯 162/125/144。竖屏默认墙 352（默认 3 路换成新机位，P3 为 333）；feed0=全景 419；全景+A-00+B-00 546（最坏）；3 楼层 524；全景+B-09+A-09 515；竖屏外观 65。全部在预算内，没有用到降级。【anim-updates】横屏全景 83 /s，餐厅舱室 54–63，外观 0，竖屏墙 24，竖屏 feed0=全景 71，竖屏外观 0。【动作/API】walk、elevator_idle（riding/exiting）、sit_idle、console_operate、sleep 读数正确；6 个信物都是 idle→token→idle（4.4–5.6 s）；在 console 上放的信物回到 console_operate（f4tok 12 s 采样，5.7 s）；walk 打断信物、睡眠时交谈无效已在运行期复现；setTalking 显示 idle+talk、aria-pressed=true；压力 10/45/70/90 对应四档，色值正确，只有 critical 带脉冲。脚步打滑：两段着地帧最大 1.11 cm（<3 cm）。【遗留】亮白竖条：B-09/B-10/竖屏第一路的 maxRunFrac 都是 0；火种库遮罩实拍覆盖率 V-01 21.4%、V-02 17.1%（≤25%）；40 个舱室相机都不含 NAME 层，wide=small、detail=hide，餐厅 wide 名牌 scale(0.72)、detail 隐藏；console error / pageerror 都是 0；?page=toString/__proto__ 回退到 Live 页。【接缝修复】无，没改代码。说明两点：(1) headless 长帧 + dt 夹到 0.1 s，信物的墙钟时长偏长，首轮采样窗口太短，复测正常；(2) 淋浴间实际是 CAM-C-13（与 plan 一致），FEAT-001 findings 里写的 C-07 记录有误。【范围】git diff 561d1b2 -- backend art/ship docs package.json 为空；改动都在 src/**、.agents/**、art/characters/**、public/models/crew.*。5180 已关闭、无监听；%TEMP%\\ship3d-p4-verify 留给修复循环。"
+}

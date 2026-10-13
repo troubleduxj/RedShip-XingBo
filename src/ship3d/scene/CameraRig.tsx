@@ -1,6 +1,7 @@
 /* ============================================================
    镜头系统：useShotCamera(camera, shot, aspect, world) 根据机位状态计算目标机位，
    每帧指数阻尼平滑过渡 position / target / fov；near 与 layers 直接取 Shot。
+   相机 userData：roomCut（舱室镜头的舱 id，RoomCutMask / Crew 读）、tagMode（船员名牌 full / small / hide，P4）。
    主视图（CameraRig）与 FEAT-004 监控墙的每一路画面共用这个 hook。
    跟随模式每帧以角色实时位置更新目标；电梯流程中镜头随被跟随者纵向位移同步升降，
    只对相对偏移做阻尼（见 cameraStep.ts）。
@@ -8,7 +9,9 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
-import { CAMERAS, NO_SAFE, cutawayShot, deckShot, exteriorShot, followShot, roomShot, type CrewId, type Shot, type ViewDeck } from '../ship.config';
+import {
+  CAMERAS, NO_SAFE, cutawayShot, deckShot, exteriorShot, followShot, roomShot, roomTagMode, type CrewId, type Shot, type TagMode, type ViewDeck,
+} from '../ship.config';
 import type { AgentState } from '../sim/crewAgent';
 import type { ShipWorld } from '../sim/scheduler';
 import { useShipStage } from '../stage/ShipStageContext';
@@ -81,6 +84,8 @@ export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, 
 
     // 舱室镜头：RoomCutMask（剖切面遮罩）与 Crew（跨门淡出）按渲染时的相机读这个字段
     camera.userData.roomCut = shot.kind === 'room' ? shot.room : null;
+    // 船员名牌模式（P4）：舱室镜头 = CamDef.tag ?? (wide → small / detail → hide)，其余镜头 full
+    camera.userData.tagMode = shot.kind === 'room' ? roomTagMode(shot.room!, shot.camIndex ?? 0) : ('full' satisfies TagMode);
 
     const key = s.layers.join(',');
     if (key !== layersKey.current) {

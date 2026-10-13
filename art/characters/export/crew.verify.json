@@ -1,0 +1,434 @@
+{
+ "file": "art/characters/export/crew.glb",
+ "bytes": 1608488,
+ "draco": false,
+ "extensionsUsed": [],
+ "meshes": 6,
+ "materials": 1,
+ "materialNames": [
+  "M_crew"
+ ],
+ "skins": 1,
+ "joints": 25,
+ "jointNames": [
+  "root",
+  "hips",
+  "holster",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "shoulder.L",
+  "upper_arm.L",
+  "forearm.L",
+  "hand.L",
+  "prop.L",
+  "shoulder.R",
+  "upper_arm.R",
+  "forearm.R",
+  "hand.R",
+  "prop.R",
+  "thigh.L",
+  "shin.L",
+  "foot.L",
+  "toe.L",
+  "thigh.R",
+  "shin.R",
+  "foot.R",
+  "toe.R"
+ ],
+ "triangles": {
+  "crew_a_li": 3288,
+  "crew_chen_mo": 3438,
+  "crew_lin_zhiwan": 3596,
+  "crew_lu_ye": 3116,
+  "crew_su_yan": 3590,
+  "crew_zhou_shenxing": 3084
+ },
+ "trianglesBlender": {
+  "crew_zhou_shenxing": 3084,
+  "crew_lin_zhiwan": 3596,
+  "crew_su_yan": 3590,
+  "crew_a_li": 3288,
+  "crew_chen_mo": 3438,
+  "crew_lu_ye": 3116
+ },
+ "attributes": {
+  "crew_a_li": [
+   "COLOR_0",
+   "JOINTS_0",
+   "NORMAL",
+   "POSITION",
+   "WEIGHTS_0"
+  ],
+  "crew_chen_mo": [
+   "COLOR_0",
+   "JOINTS_0",
+   "NORMAL",
+   "POSITION",
+   "WEIGHTS_0"
+  ],
+  "crew_lin_zhiwan": [
+   "COLOR_0",
+   "JOINTS_0",
+   "NORMAL",
+   "POSITION",
+   "WEIGHTS_0"
+  ],
+  "crew_lu_ye": [
+   "COLOR_0",
+   "JOINTS_0",
+   "NORMAL",
+   "POSITION",
+   "WEIGHTS_0"
+  ],
+  "crew_su_yan": [
+   "COLOR_0",
+   "JOINTS_0",
+   "NORMAL",
+   "POSITION",
+   "WEIGHTS_0"
+  ],
+  "crew_zhou_shenxing": [
+   "COLOR_0",
+   "JOINTS_0",
+   "NORMAL",
+   "POSITION",
+   "WEIGHTS_0"
+  ]
+ },
+ "animations": [
+  {
+   "name": "console_operate",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 3,
+   "propScale": true
+  },
+  {
+   "name": "elevator_idle",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4,
+   "propScale": true
+  },
+  {
+   "name": "idle",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4,
+   "propScale": true
+  },
+  {
+   "name": "sit_idle",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4,
+   "propScale": true
+  },
+  {
+   "name": "sleep",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 6,
+   "propScale": true
+  },
+  {
+   "name": "talk_gesture",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 3,
+   "propScale": true
+  },
+  {
+   "name": "token_a_li",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4.5,
+   "propScale": true
+  },
+  {
+   "name": "token_chen_mo",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 5,
+   "propScale": true
+  },
+  {
+   "name": "token_lin_zhiwan",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4,
+   "propScale": true
+  },
+  {
+   "name": "token_lu_ye",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4,
+   "propScale": true
+  },
+  {
+   "name": "token_su_yan",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4,
+   "propScale": true
+  },
+  {
+   "name": "token_zhou_shenxing",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 4.5,
+   "propScale": true
+  },
+  {
+   "name": "walk",
+   "channels": 75,
+   "nodes": 25,
+   "duration": 1,
+   "propScale": true
+  }
+ ],
+ "animationCount": 13,
+ "errors": [],
+ "ok": true,
+ "measure": {
+  "walk": {
+   "speed": 1.4000001297061941,
+   "cycleDist": 1.4000001297061941,
+   "contactSamples": 30,
+   "speedMin": 1.3999978047246198,
+   "speedMax": 1.4000022201914297,
+   "maxLift": 0.09967097640037537
+  },
+  "sleepHeadZ": 0.925,
+  "sleepFootZ": -0.908,
+  "sleepHeadTop": [
+   0.0,
+   0.7267,
+   0.9021
+  ],
+  "sitHips": [
+   0.0,
+   0.5734,
+   -0.06
+  ],
+  "consolePalmL": [
+   0.16,
+   0.972,
+   0.42
+  ],
+  "consolePalmR": [
+   -0.16,
+   0.972,
+   0.42
+  ]
+ },
+ "calibration": {
+  "iterations": [
+   {
+    "sit_median": 0.4318,
+    "sleep_median": 0.573
+   },
+   {
+    "sit_median": 0.4497,
+    "sleep_median": 0.56
+   },
+   {
+    "sit_median": 0.45,
+    "sleep_median": 0.56
+   }
+  ],
+  "sit": {
+   "zhou_shenxing": 0.4372,
+   "lin_zhiwan": 0.4606,
+   "su_yan": 0.4631,
+   "a_li": 0.4407,
+   "chen_mo": 0.4593,
+   "lu_ye": 0.4374
+  },
+  "sleep": {
+   "zhou_shenxing": 0.5415,
+   "lin_zhiwan": 0.5698,
+   "su_yan": 0.5729,
+   "a_li": 0.5532,
+   "chen_mo": 0.5668,
+   "lu_ye": 0.5444
+  },
+  "sit_hz": -0.3566,
+  "sleep_z": 0.657
+ },
+ "meshDigest": {
+  "crew_zhou_shenxing": "faffc03e56bb1036",
+  "crew_lin_zhiwan": "b9d7eb2b662c914b",
+  "crew_su_yan": "6fb81d974d8521de",
+  "crew_a_li": "a629e3c743c65ba2",
+  "crew_chen_mo": "fef6af17b7798874",
+  "crew_lu_ye": "4a685a8442120f9e"
+ },
+ "anchors": {
+  "zhou_shenxing": {
+   "stow": [
+    "R",
+    [
+     -0.1651,
+     -0.0413,
+     0.875
+    ]
+   ]
+  },
+  "lin_zhiwan": {
+   "chest": [
+    "R",
+    [
+     -0.0445,
+     -0.0915,
+     1.19
+    ]
+   ]
+  },
+  "su_yan": {
+   "stow": [
+    "R",
+    [
+     -0.0946,
+     -0.0797,
+     1.36
+    ]
+   ]
+  },
+  "a_li": {
+   "stow": [
+    "R",
+    [
+     -0.0598,
+     -0.1087,
+     1.005
+    ]
+   ]
+  },
+  "chen_mo": {
+   "stow": [
+    "L",
+    [
+     0.168,
+     -0.011,
+     1.05
+    ]
+   ]
+  },
+  "lu_ye": {
+   "chest": [
+    "R",
+    [
+     0.0,
+     -0.1255,
+     1.225
+    ]
+   ]
+  }
+ },
+ "installed": {
+  "sha256": "6eb2372518a6abc505c4868674183eb3bdc822849bed75286090a90405c7054b"
+ },
+ "render": {
+  "engine": "BLENDER_EEVEE",
+  "fallback": null,
+  "count": 49,
+  "seconds": 46.8,
+  "lineup": {
+   "png": "renders/crew_lineup.png",
+   "png_bytes": 1804590,
+   "preview": "renders/crew_lineup_preview.jpg",
+   "preview_bytes": 107527,
+   "preview_quality": 85
+  },
+  "sheets": {
+   "zhou_shenxing": {
+    "file": "renders/sheet_zhou_shenxing.jpg",
+    "bytes": 39377,
+    "order": [
+     "idle",
+     "walk",
+     "sit_idle",
+     "console_operate",
+     "sleep",
+     "talk_gesture",
+     "elevator_idle",
+     "token_zhou_shenxing"
+    ]
+   },
+   "lin_zhiwan": {
+    "file": "renders/sheet_lin_zhiwan.jpg",
+    "bytes": 40365,
+    "order": [
+     "idle",
+     "walk",
+     "sit_idle",
+     "console_operate",
+     "sleep",
+     "talk_gesture",
+     "elevator_idle",
+     "token_lin_zhiwan"
+    ]
+   },
+   "su_yan": {
+    "file": "renders/sheet_su_yan.jpg",
+    "bytes": 39596,
+    "order": [
+     "idle",
+     "walk",
+     "sit_idle",
+     "console_operate",
+     "sleep",
+     "talk_gesture",
+     "elevator_idle",
+     "token_su_yan"
+    ]
+   },
+   "a_li": {
+    "file": "renders/sheet_a_li.jpg",
+    "bytes": 40867,
+    "order": [
+     "idle",
+     "walk",
+     "sit_idle",
+     "console_operate",
+     "sleep",
+     "talk_gesture",
+     "elevator_idle",
+     "token_a_li"
+    ]
+   },
+   "chen_mo": {
+    "file": "renders/sheet_chen_mo.jpg",
+    "bytes": 42563,
+    "order": [
+     "idle",
+     "walk",
+     "sit_idle",
+     "console_operate",
+     "sleep",
+     "talk_gesture",
+     "elevator_idle",
+     "token_chen_mo"
+    ]
+   },
+   "lu_ye": {
+    "file": "renders/sheet_lu_ye.jpg",
+    "bytes": 43004,
+    "order": [
+     "idle",
+     "walk",
+     "sit_idle",
+     "console_operate",
+     "sleep",
+     "talk_gesture",
+     "elevator_idle",
+     "token_lu_ye"
+    ]
+   }
+  }
+ }
+}

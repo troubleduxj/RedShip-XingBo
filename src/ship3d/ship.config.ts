@@ -38,13 +38,24 @@ export interface AnchorDef {
   pos: Vec3;
 }
 
+/** 舱室机位类型（P4）：wide 全景（每舱 cams[0]）/ detail 特写（道具、角色专属物） */
+export type CamKind = 'wide' | 'detail';
+/** 船员名牌显示方式：full 1× / small 缩小（CAMERAS.room.tagScale.small）/ hide 不显示 */
+export type TagMode = 'full' | 'small' | 'hide';
+
 export interface CamDef {
   label: string;
   pos: Vec3;
   target: Vec3;
   fov: number;
+  /** 每舱 cams[0] 必须是 wide */
+  kind: CamKind;
+  /** 本机位主体（辨识道具 / 人物活动区中心，世界坐标）：测试按它检查构图（p4-plan §2.2 规则 4） */
+  subject: Vec3[];
+  /** 名牌：缺省 wide → 'small'，detail → 'hide' */
+  tag?: TagMode;
   /**
-   * 近裁面截到的 z 平面（缺省 CAMERAS.room.nearZ = 5.05，§6 规则 2）。
+   * 近裁面截到的 z 平面（缺省 CAMERAS.room.nearZ = 5.05）。
    * 只有被前排舱室挡住的内侧舱（逃生舱坞在居住舱与左舷通道之后）才覆写，截到本舱前沿之内。
    */
   nearZ?: number;
@@ -301,9 +312,9 @@ function frontDoor(deck: ViewDeck, x: number): DoorDef {
 
 type AnchorSpec = [id: string, kind: AnchorKind, x: number, z: number];
 
-/** 机位：z 默认 8.5（切面外侧，§6 规则 1） */
-function cam(label: string, x: number, y: number, tx: number, ty: number, tz: number, fov = 52, z = 8.5): CamDef {
-  return { label, pos: [x, y, z], target: [tx, ty, tz], fov };
+/** 舱室机位（P4 §2.2）：机位在右舷廊道里贴近本舱前脸，从舱室一端斜对角看向另一端的后墙角 */
+function cam(label: string, kind: CamKind, pos: Vec3, target: Vec3, fov: number, subject: Vec3[], opts: { tag?: TagMode; nearZ?: number } = {}): CamDef {
+  return { label, kind, pos, target, fov, subject, ...opts };
 }
 
 interface RoomSpec {
@@ -333,62 +344,91 @@ function room(s: RoomSpec): RoomDef {
   };
 }
 
-/* A 指挥层：地板 1.8；机位 y 3.7、看点 y ≈ 2.9 */
+/* A 指挥层：地板 1.8；机位 z 5.45、眼高 3.7–3.9 */
 const A_ROOMS: RoomDef[] = [
   room({ id: 'engine_control', zh: '轮机控制室', deck: 'A', x: [1, 5], door: 3.0, access: 'open', owner: 'zhou_shenxing', zone: 'power',
     anchors: [['engine_desk', 'console', 3.0, -2.0], ['engine_valve', 'stand', 4.2, 1.5]],
-    cams: [cam('轮机仪表台', 3.1, 3.6, 3.0, 2.85, -3.5)] }),
+    cams: [cam('轮机仪表台', 'wide', [4.6, 3.7, 5.45], [1.6, 2.7, -1.5], 58, [[3.0, 2.3, -3.2]])] }),
   room({ id: 'workshop', zh: '维修工坊', deck: 'A', x: [5, 9], door: 7.6, access: 'open', owner: 'zhou_shenxing', zone: 'power',
     anchors: [['workshop_bench', 'console', 6.5, -2.2], ['workshop_rack', 'stand', 8.0, 1.0]],
-    cams: [cam('工具墙', 6.95, 3.6, 7.0, 2.85, -3.5)] }),
+    cams: [
+      cam('维修工坊', 'wide', [8.6, 3.7, 5.45], [5.4, 2.6, -2.0], 58, [[6.5, 2.75, -3.3], [8.2, 2.9, -1.2]]),
+      cam('老周的扳手墙', 'detail', [8.4, 3.3, 5.45], [6.3, 2.9, -3.6], 34, [[7.0, 3.7, -6.2]]),
+    ] }),
   room({ id: 'hydro', zh: '生态中庭', deck: 'A', x: [11, 17.5], door: 14.2, access: 'public', owner: 'a_li', zone: 'living',
     anchors: [['hydro_tend', 'stand', 13.0, -2.0], ['hydro_bench', 'seat', 15.5, 1.5], ['hydro_walk', 'stand', 16.6, 2.6]],
-    cams: [cam('垂直农场', 14.4, 3.8, 14.25, 3.0, -3.5, 50, 9.0)] }),
+    cams: [
+      cam('垂直农场', 'wide', [16.9, 3.9, 5.45], [12.8, 2.8, -1.8], 60, [[14.25, 3.1, -3.6], [15.5, 2.05, 1.0], [12.0, 2.8, 1.5]]),
+      cam('阿荔的苗床', 'detail', [15.8, 3.4, 5.45], [13.0, 2.9, -2.6], 36, [[13.0, 3.0, -3.2]]),
+    ] }),
   room({ id: 'security', zh: '安保室', deck: 'A', x: [17.5, 21], door: 19.6, access: 'open', owner: 'lu_ye', zone: 'guard',
     anchors: [['security_console', 'console', 19.0, -2.2], ['security_hatch', 'stand', 20.2, 1.2]],
-    cams: [cam('监控墙', 19.25, 3.7, 19.2, 2.9, -3.8, 52, 8.0), cam('对接口 · 脱离闸', 20.25, 4.0, 19.3, 4.3, -1.0, 54)] }),
+    cams: [
+      cam('监控墙', 'wide', [20.6, 3.7, 5.45], [17.8, 2.8, -2.0], 56, [[19.0, 2.25, -3.3], [19.0, 3.4, -3.9]]),
+      cam('对接口 · 脱离闸', 'detail', [18.0, 3.5, 5.45], [19.3, 4.4, -0.5], 44, [[19.3, 4.9, 0.0], [20.88, 3.1, 0.2]]),
+    ] }),
   room({ id: 'armory', zh: '武器库', deck: 'A', x: [21, 23.5], door: 21.9, access: 'restricted', owner: 'lu_ye', allow: ['lu_ye'], zone: 'guard',
     anchors: [['armory_rack', 'stand', 22.0, -2.0], ['armory_ammo', 'stand', 22.4, 1.2]],
-    cams: [cam('武器架', 21.95, 3.6, 22.25, 2.85, -3.6, 54)] }),
+    cams: [cam('武器架', 'wide', [23.1, 3.7, 5.45], [21.5, 2.8, -2.4], 56, [[22.25, 2.8, -3.4], [23.05, 2.4, 2.2]])] }),
   room({ id: 'dome', zh: '观星舱', deck: 'A', x: [26, 29.5], door: 28.4, access: 'public', owner: 'su_yan', zone: 'command',
     anchors: [['dome_star', 'stand', 27.2, -1.5], ['dome_scope', 'console', 28.6, 1.6]],
-    cams: [cam('全息星图', 27.75, 3.7, 27.5, 2.9, -2.8)] }),
+    cams: [cam('全息星图', 'wide', [29.1, 3.8, 5.45], [26.4, 2.8, -2.0], 58, [[27.2, 2.5, -2.7], [28.9, 2.6, 0.7]])] }),
   room({ id: 'nav', zh: '导航室', deck: 'A', x: [29.5, 35], door: 31.0, access: 'open', owner: 'su_yan', zone: 'command',
     anchors: [['nav_holo', 'console', 31.5, -1.8], ['nav_xin', 'stand', 33.6, 1.0], ['nav_chart', 'seat', 30.6, 0.8]],
-    cams: [cam('「薪」核心', 32.25, 3.8, 32.6, 3.0, -2.8)] }),
+    cams: [
+      cam('「薪」核心', 'wide', [30.0, 3.9, 5.45], [34.2, 2.9, -2.2], 58, [[34.2, 3.0, -2.6], [31.5, 2.5, -3.0]]),
+      cam('苏砚的星图台', 'detail', [33.6, 3.5, 5.45], [31.5, 2.9, -2.9], 36, [[31.5, 2.8, -3.0]]),
+    ] }),
 ];
 
 /** 舰桥门：x = 35 横隔壁上、B 层门线处，开向 +x */
 const BRIDGE_DOOR: DoorDef = { x: 35, z: DOOR_LINE_Z.B, axis: 'x', inside: [35 + DOOR_INSET, DOOR_LINE_Z.B], outside: [35 - DOOR_INSET, DOOR_LINE_Z.B] };
 
-/* B 生活层：地板 −1.4；机位 y 0.5、看点 y ≈ −0.3 */
+/* B 生活层：地板 −1.4；机位 z 5.8（门线 6.05 之内）、眼高 0.4–0.9 */
 const B_ROOMS: RoomDef[] = [
   room({ id: 'core', zh: '聚变核心', deck: 'B', x: [1, 9], y: [-4.6, 1.8], door: 6.8, access: 'open', owner: 'zhou_shenxing', zone: 'power',
     // 锚点在右舷侧 B 层高度的检修走道上（反应堆在 B+C 挑高坑里）
     anchors: [['core_panel', 'console', 2.6, 3.6], ['core_monitor', 'console', 7.8, 3.6]],
-    cams: [cam('聚变核心', 5.0, 0.8, 5.0, -1.7, -1.0, 54, 8.5), cam('核心控制台', 3.4, 0.3, 2.6, -0.55, 2.8, 50, 7.0)] }),
+    cams: [
+      cam('聚变核心', 'wide', [8.4, 0.9, 5.8], [3.2, -1.6, -1.0], 60, [[5.5, -1.7, -1.0], [2.6, -0.9, 2.8]]),
+      cam('核心控制台', 'detail', [4.6, 0.4, 5.8], [2.6, -0.5, 2.6], 42, [[2.6, -0.5, 2.8]]),
+    ] }),
   room({ id: 'logistics', zh: '后勤库 · 气闸', deck: 'B', x: [11, 17.5], door: 15.8, access: 'open', owner: 'chen_mo', zone: 'guard',
     anchors: [['logistics_airlock', 'stand', 14.25, -4.6], ['logistics_shelf', 'stand', 16.4, -2.6], ['logistics_terminal', 'console', 12.5, 1.6]],
-    cams: [cam('气闸门', 14.25, 0.5, 14.25, -0.3, -5.0)] }),
+    cams: [
+      cam('气闸门', 'wide', [16.9, 0.5, 5.8], [12.4, -0.4, -3.4], 58, [[14.25, -0.2, -5.6], [16.4, -0.3, -3.6]]),
+      cam('陈默的货签架', 'detail', [12.2, 0.3, 5.8], [16.2, -0.3, -3.2], 34, [[16.4, -0.3, -3.2]]),
+    ] }),
   room({ id: 'medbay', zh: '医疗舱', deck: 'B', x: [17.5, 21], door: 19.4, access: 'open', owner: 'lin_zhiwan', zone: 'living',
     anchors: [['medbay_bedside', 'stand', 18.6, -2.0], ['medbay_desk', 'console', 19.9, 1.0]],
-    cams: [cam('诊疗床', 19.25, 0.5, 19.0, -0.4, -3.2)] }),
+    cams: [
+      cam('诊疗床', 'wide', [20.6, 0.5, 5.8], [18.2, -0.5, -2.6], 56, [[18.6, -1.0, -3.2], [20.7, -0.3, -3.0], [20.55, -1.0, 1.0]]),
+      cam('林知晚的诊台', 'detail', [18.0, 0.2, 5.8], [20.2, -0.3, 0.8], 38, [[20.4, -0.5, 1.0]]),
+    ] }),
   room({ id: 'counsel', zh: '心理疏导室', deck: 'B', x: [21, 23.5], door: 21.9, access: 'open', owner: 'lin_zhiwan', zone: 'living',
     anchors: [['counsel_chair_1', 'seat', 21.7, -0.6], ['counsel_chair_2', 'seat', 22.9, -0.6]],
-    cams: [cam('对谈扶手椅', 22.35, 0.5, 22.3, -0.5, -0.8, 54)] }),
+    cams: [cam('对谈扶手椅', 'wide', [23.1, 0.4, 5.8], [21.7, -0.6, -1.4], 52, [[21.55, -0.85, -0.6], [23.05, -0.85, -0.6], [22.25, -0.3, -3.6]])] }),
   room({ id: 'galley', zh: '厨房', deck: 'B', x: [26, 29], door: 28.2, access: 'public', zone: 'living',
     anchors: [['galley_stove', 'console', 27.2, -2.4], ['galley_prep', 'stand', 28.0, 1.4]],
-    cams: [cam('灶台', 27.55, 0.5, 27.5, -0.3, -3.4, 54)] }),
+    cams: [cam('灶台', 'wide', [28.6, 0.5, 5.8], [26.8, -0.5, -2.6], 56, [[27.5, -0.95, -3.4], [26.4, -0.4, 1.6]])] }),
   room({ id: 'mess', zh: '餐厅', deck: 'B', x: [29, 35], door: 30.4, access: 'public', zone: 'living',
     anchors: [
       ['mess_seat_1', 'seat', 31.6, -1.1], ['mess_seat_2', 'seat', 32.7, -1.1], ['mess_seat_3', 'seat', 33.8, -1.1],
       ['mess_oath', 'stand', 30.0, -4.2], ['mess_window', 'stand', 34.0, 2.6],
     ],
-    cams: [cam('誓约墙', 31.5, 0.6, 31.5, 0.4, -6.4, 50, 8.0), cam('长桌', 33.4, 1.5, 32.6, -0.8, -2.0, 46, 7.5)] }),
+    cams: [
+      cam('誓约墙', 'wide', [34.4, 0.7, 5.8], [29.6, 0.0, -3.0], 56, [[31.5, 0.1, -6.3], [32.7, -0.6, -2.2]]),
+      cam('长桌', 'detail', [30.0, 1.2, 5.8], [32.9, -0.7, -1.8], 44, [[32.7, -0.6, -2.2]]),
+    ] }),
   room({ id: 'bridge', zh: '舰桥', deck: 'B', x: [35, 45], z: [-6.5, 6.5], y: [-1.4, 5.0], door: BRIDGE_DOOR, access: 'open', owner: 'su_yan', zone: 'command',
     anchors: [['bridge_obs', 'stand', 37.5, 1.6], ['bridge_altar', 'stand', 40.0, 0.2], ['bridge_helm', 'seat', 42.2, -1.1], ['bridge_nav', 'seat', 42.2, 1.1]],
-    // 投票祭台 / 驾驶席机位压低（FEAT-003 cameraOcclusion）：船首段右舷天花随座舱收窄，原机位的视线穿出内衬
-    cams: [cam('空船长席', 37.5, 1.2, 37.5, 0.0, 0.0, 48, 8.0), cam('投票祭台', 39.15, 0.4, 40.0, -0.7, -1.4, 48, 7.0), cam('驾驶席', 40.15, -0.2, 43.4, -0.3, -0.2, 50, 7.0)] }),
+    // 空船长席：p4-plan 初值 (43, 1.4, 5.8) 在船首收窄处的船壳之外（规则 1 要求 z ≤ 廊道外沿 + 0.6），
+    // 且 x > bridgeCanopyX 时视线落在 side 遮罩外 → 改为船尾端斜看船首（船长席、祭台、驾驶席依次入画）
+    cams: [
+      cam('空船长席', 'wide', [36.0, 1.2, 5.8], [41.5, -0.3, -1.5], 54, [[37.5, -0.6, 0.0], [40.0, -0.7, -1.4]]),
+      cam('投票祭台', 'detail', [38.0, 0.6, 5.8], [40.0, -0.6, -1.4], 40, [[40.0, -0.7, -1.4]]),
+      cam('驾驶席', 'detail', [39.0, 0.2, 5.6], [43.2, -0.4, 0.0], 46, [[43.1, -0.6, -1.1], [43.1, -0.6, 1.1]]),
+    ] }),
 ];
 
 /** 6 间居住舱（v4.3：船尾 3 间 3.5 m，船首 3 间 3.1 m，深 4 m） */
@@ -411,33 +451,80 @@ function cabinLayout(c: (typeof CABINS)[number]) {
     bedAnchor: { x: cx, z: 2.35 },
     desk: { x: doorNearX0 ? x1 - 0.35 : x0 + 0.35, z: 2.9 },
     deskAnchor: { x: doorNearX0 ? x1 - 1.0 : x0 + 1.0, z: 2.9 },
+    stool: { x: doorNearX0 ? x1 - 1.1 : x0 + 1.1, z: 2.9 },
     locker: { x: doorNearX0 ? x0 + 0.3 : x1 - 0.3, z: 2.4 },
   };
 }
 
-/* C 居住层：地板 −4.6；机位 y −2.7、看点 y ≈ −3.5 */
+/** 居住舱机位名：detail 机位 = 「<人名>的信物」 */
+const CABIN_KEEPSAKE_ZH: Record<CrewId, string> = {
+  zhou_shenxing: '老周的扳手',
+  lu_ye: '陆野的钥匙挂钩',
+  lin_zhiwan: '林知晚的听诊器',
+  a_li: '阿荔的花架',
+  su_yan: '苏砚的星图墙',
+  chen_mo: '陈默的收纳箱',
+};
+
+/**
+ * 居住舱信物的世界坐标（与 scene/interior/props/CabinProps.tsx 的 Keepsakes 同一摆法：
+ * 后墙 = 舱后沿 + 0.05（居住舱后墙离船壳远，内衬就是平面 z 0.9）；床 / 书桌 / 储物柜见 cabinLayout）
+ */
+function cabinKeepsake(c: (typeof CABINS)[number]): Vec3 {
+  const l = cabinLayout(c);
+  const cx = (c.x[0] + c.x[1]) / 2;
+  const y0 = deckFloorY('C');
+  const wall = CABIN_Z[0] + 0.05;
+  switch (c.who) {
+    case 'zhou_shenxing':
+      return [cx - 0.75, y0 + 1.3, wall];
+    case 'lu_ye':
+      return [l.locker.x + 0.55 * Math.sign(cx - l.locker.x), y0 + 1.45, wall];
+    case 'lin_zhiwan':
+      return [l.desk.x, y0 + 0.85, l.desk.z];
+    case 'a_li':
+      return [cx, y0 + 1.25, wall + 0.1];
+    case 'su_yan':
+      return [cx, y0 + 1.75, wall];
+    case 'chen_mo':
+      return [cx - 0.25, y0 + 1.2, wall + 0.17];
+  }
+}
+
+/* C 居住层：地板 −4.6；机位 z 5.45、眼高 −2.6 到 −3.0 */
 const C_ROOMS: RoomDef[] = [
   ...CABINS.map((c) => {
     const l = cabinLayout(c);
     const cx = (c.x[0] + c.x[1]) / 2;
+    const near0 = c.door - c.x[0] < (c.x[1] - c.x[0]) / 2;
+    const y0 = deckFloorY('C');
+    const k = cabinKeepsake(c);
+    // wide：门侧一端斜看另一侧（床、书桌 / 储物柜、后墙舷窗）；detail：另一端看信物
+    const wide = cam('床与信物', 'wide', [near0 ? c.x[0] + 0.5 : c.x[1] - 0.5, -2.6, 5.45], [cx + (near0 ? 0.9 : -0.9), -3.75, 1.5], 60, [
+      [l.bed.x, y0 + 0.5, l.bed.z], [cx + 0.9, y0 + 1.7, CABIN_Z[0] + 0.05],
+    ]);
+    const detail = cam(CABIN_KEEPSAKE_ZH[c.who], 'detail', [near0 ? c.x[1] - 0.6 : c.x[0] + 0.6, -3.0, 5.45], k, 34, [k]);
     return room({ id: c.id, zh: c.zh, deck: 'C', x: c.x, z: CABIN_Z, door: c.door, access: 'private', owner: c.who, zone: 'living',
       anchors: [[`cabin_${c.short}_bed`, 'bed', l.bedAnchor.x, l.bedAnchor.z], [`cabin_${c.short}_desk`, 'seat', l.deskAnchor.x, l.deskAnchor.z]],
-      cams: [cam('床与信物', cx, -2.7, cx, -3.5, 1.6, 54, 8.0)] });
+      cams: [wide, detail] });
   }),
   room({ id: 'washroom', zh: '公共卫浴', deck: 'C', x: [21.5, 23.5], z: CABIN_Z, door: 22.2, access: 'public', zone: 'living',
     anchors: [['washroom_shower', 'stand', 22.0, 2.3], ['washroom_sink', 'stand', 22.7, 3.4]],
-    cams: [cam('淋浴间', 22.25, -2.8, 22.5, -3.55, 1.6, 56, 8.0)] }),
+    cams: [cam('淋浴间', 'wide', [23.1, -2.7, 5.45], [22.0, -3.6, 1.6], 60, [[22.0, -3.6, 1.4], [23.0, -3.6, 1.4], [23.25, -3.9, 3.4]])] }),
   // 2 个逃生舱（各 3 座，01 完好、02 受损，弹射口在左舷）；从左舷应急通道进，不做寻路
-  // 机位被居住舱与左舷通道挡住：近裁面截到 z −2.45（本舱前沿 −2.1 之内），见 FEAT-003 cameraOcclusion
+  // 例外（p4-plan §2.2 规则 1）：在居住舱后面、看不到前脸，保留 P3 机位 z 8.5，近裁面截到 z −2.45（本舱前沿 −2.1 之内）
   room({ id: 'escape_bay', zh: '逃生舱坞', deck: 'C', x: [13, 18.5], z: [-6.5, -2.1], door: null, access: 'sealed', zone: 'guard',
-    anchors: [], cams: [{ ...cam('逃生舱坞', 15.75, -2.6, 15.75, -3.4, -4.3), nearZ: -2.45 }] }),
+    anchors: [], cams: [cam('逃生舱坞', 'wide', [15.75, -2.6, 8.5], [15.75, -3.4, -4.3], 12, [[15.75, -3.6, -4.3]], { nearZ: -2.45 })] }),
 ];
 
+/* 火种库：地板 −6.8；机位 z 4.55（离火种库前沿 z 4 只有 0.55 m，p3-review 第 2 条）、眼高 −5.3 到 −5.5 */
 const V_ROOMS: RoomDef[] = [
   room({ id: 'vault', zh: '火种库', deck: 'V', x: [12, 26], z: [-4, 4], door: null, access: 'sealed', zone: 'dead',
     anchors: [],
-    // 机位 2 从 x 24.8 移到 21.5（FEAT-003）：同一画面里同时框进 x ≈ 18.2 右舷下角破口与右端纪念墙（x ≈ 25）
-    cams: [cam('储存罐长廊', 19.0, -5.4, 19.0, -5.9, 0, 54, 9.0), cam('破口与纪念墙', 21.5, -5.4, 23.0, -6.0, -1.0, 50, 8.0)] }),
+    cams: [
+      cam('储存罐长廊', 'wide', [13.0, -5.5, 4.4], [21.8, -6.1, -3.0], 52, [[16.0, -6.0, -2.5], [20.0, -6.0, -2.5]]),
+      cam('破口与纪念墙', 'wide', [16.0, -5.5, 4.4], [23.0, -6.0, -2.0], 50, [[18.2, -6.3, 3.6], [25.0, -5.85, -3.9]]),
+    ] }),
 ];
 
 /** 声明顺序 = 同层机位编号顺序 */
@@ -566,8 +653,13 @@ export const INTERIOR = {
   armoryLock: { lamp: [0.07, 0.07, 0.03] as Vec3, y: [1.25, 1.55], reader: [0.07, 0.12, 0.03] as Vec3, readerY: 1.0 },
   /** 竖直面上的标牌 / 警示条只允许 z ≤ signMaxZ（P2 餐厅遮挡修法 §8） */
   signMaxZ: 4.6,
-  /** 舱号：左舷后墙上，字高 / 离地高度 / 离舱室船尾端的距离 */
-  code: { h: 0.24, lift: 2.6, fromAft: 0.55 },
+  /** 舱名牌（「B·餐厅」，LAYERS.NAME，只在全景 / 楼层显示）：左舷后墙上，字高 / 离地高度 / 离舱室船尾端的距离 */
+  code: { h: 0.18, lift: 2.6, fromAft: 0.55 },
+  /**
+   * 舱号牌（「B-06」，detail 层，舱室 / 跟随镜头）：贴在离 cams[0] 较远那片横隔墙的舱内侧面；
+   * 字高 / 底板边框 / 离前脸 / 离地板 / 离隔墙面
+   */
+  plate: { h: 0.12, border: 0.04, fromFront: 0.7, lift: 1.9, gap: 0.005 },
   /** 门号：廊道地面贴片（门外 offset m）；门槛警示条：只铺地面 */
   doorNo: { h: 0.3, offset: 0.62 },
   threshold: { w: DOORWAY.width + 0.2, d: 0.34 },
@@ -745,16 +837,16 @@ export const THRUSTERS: ThrusterDef[] = [
 /**
  * 渲染层：0 = 舱内结构 / 船员；1 = glb 船体；2 = 小道具；
  * 3 = 前脸（z = 4.9，朝剖面镜头一侧）的门框 / 门扇 / 横隔墙端头包边 / 武器库双锁灯；
- * 4 = 舱室镜头的剖切面遮罩（RoomCutMask）
+ * 4 = 舱室镜头的剖切面遮罩（RoomCutMask）；5 = 舱名牌（「B·餐厅」，只在全景 / 楼层显示，P4 §2.4）
  */
-export const LAYERS = { BASE: 0, GLB: 1, DETAIL: 2, FRONT: 3, MASK: 4 } as const;
+export const LAYERS = { BASE: 0, GLB: 1, DETAIL: 2, FRONT: 3, MASK: 4, NAME: 5 } as const;
 /**
- * 全景 / 外观 / 楼层：0 + 1 + 前脸；跟随：0 + 2 + 前脸；
+ * 全景 / 外观 / 楼层：0 + 1 + 前脸 + 舱名牌；跟随：0 + 2 + 前脸；
  * 舱室：0 + 2 + 遮罩——不画前脸门框门扇（机位离前脸只有 3–4 m，门扇会横在画面中央，p3-review 第 1–3 条，用户选 1A），
  * 只画剖切面遮罩把本舱天花以上 / 地板以下盖住（用户选 2A）。
  */
 export const SHOT_LAYERS = {
-  wide: [LAYERS.BASE, LAYERS.GLB, LAYERS.FRONT],
+  wide: [LAYERS.BASE, LAYERS.GLB, LAYERS.FRONT, LAYERS.NAME],
   close: [LAYERS.BASE, LAYERS.DETAIL, LAYERS.FRONT],
   room: [LAYERS.BASE, LAYERS.DETAIL, LAYERS.MASK],
 };
@@ -892,7 +984,23 @@ export const CAMERAS = {
    * 进出门的人会被近裁面（z ≈ 5.05，画面上沿可低到 4.77）切开；离前脸 ≥ full m 完全可见，≤ gone m 完全隐藏
    * （隐藏时胶囊前沿 4.65 + 0.35 = 5.0 仍在近裁面之前）。锚点都在 full 之内（config.test）。
    */
-  room: { nearZ: 5.05, nearGap: 0.1, minZ: 7, maxYaw: 25, crewFade: { full: 0.75, gone: 0.25 } },
+  room: {
+    /** 近裁面截到廊道之前：沿视线到 z = nearZ 的距离 − nearGap */
+    nearZ: 5.05,
+    nearGap: 0.1,
+    /** P4 §2.2 规则 1：机位 z − 本舱前脸 z 的范围（右舷廊道里贴近前脸） */
+    gap: [0.35, 1.1] as Range,
+    /** 规则 2：视线水平投影与 −z 的夹角（度） */
+    yaw: { wide: [8, 60] as Range, detail: [0, 65] as Range },
+    pitch: [-32, 12] as Range,
+    /** wide：机位 x、看点 x 分处舱室中线两侧，各离中线 ≥ offCenter·宽（对角构图） */
+    offCenter: 0.2,
+    /** 规则 3：side 遮罩的 x 范围 = 本舱 x 内缩 sideInset（横隔墙厚） */
+    sideInset: INTERIOR.bulkheadHalf,
+    /** 船员名牌缩放：full / small（camera.userData.tagMode） */
+    tagScale: { full: 1, small: 0.72 },
+    crewFade: { full: 0.75, gone: 0.25 },
+  },
   follow: {
     fov: { wide: 46, tall: 60 },
     walk: { up: 1.8, back: 6.5, look: 1.0, lookIn: 0.5, nearGap: 0.8, nearMinZ: 5.05 },
@@ -932,11 +1040,14 @@ export function shotNdc(shot: Shot, aspect: number, p: Vec3): { x: number; y: nu
   return { x: dot(v, r) / (depth * t * aspect), y: dot(v, u) / (depth * t), depth };
 }
 
-/** 沿视线到平面 z = planeZ 的距离 − gap（机位在平面 +z 一侧） */
+/** 近裁面下限（P4：舱室机位贴近前脸，沿视线到 z 5.05 只剩几十厘米） */
+export const NEAR_MIN = 0.05;
+
+/** 沿视线到平面 z = planeZ 的距离 − gap（机位在平面 +z 一侧），不小于 NEAR_MIN */
 function nearTo(pos: Vec3, target: Vec3, planeZ: number, gap = 0): number {
   const f = norm(sub(target, pos));
   if (f[2] >= -1e-6) return CAMERAS.near;
-  return Math.max(CAMERAS.near, (pos[2] - planeZ) / -f[2] - gap);
+  return Math.max(NEAR_MIN, (pos[2] - planeZ) / -f[2] - gap);
 }
 
 /** 包围球半径 R 整体入画所需距离（取竖直 / 水平半视角中较小者） */
@@ -1098,6 +1209,13 @@ export function followShot(p: { x: number; y: number; z: number }, inElevator: b
   return { pos, target, fov: aspect < 1 ? e.fov.tall : e.fov.wide, near: nearTo(pos, target, Math.max(p.z + e.nearGap, e.nearMinZ)), layers: SHOT_LAYERS.close };
 }
 
+/** 舱室镜头的名牌模式：CamDef.tag，缺省 wide → small、detail → hide（其余镜头一律 full，见 CameraRig） */
+export function roomTagMode(roomId: RoomId, camIndex: number): TagMode {
+  const r = ROOMS[roomId];
+  const c = r.cams[camIndex] ?? r.cams[0];
+  return c.tag ?? (c.kind === 'wide' ? 'small' : 'hide');
+}
+
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
@@ -1154,27 +1272,39 @@ export interface FurnDef {
   size: Vec3;
   /** 是否阻挡行走（默认 true；可坐入的长凳 / 扶手椅为 false） */
   solid?: boolean;
+  /** 座具：座面离地高度（P4 角色坐姿贴合，scene/crew/anchorPoses 与道具几何共用） */
+  seatH?: number;
 }
 
-function fA(id: string, x: number, z: number, size: Vec3, solid?: boolean): FurnDef {
-  return { id, pos: [x, deckFloorY('A'), z], size, solid };
+function fA(id: string, x: number, z: number, size: Vec3, solid?: boolean, seatH?: number): FurnDef {
+  return { id, pos: [x, deckFloorY('A'), z], size, solid, seatH };
 }
-function fB(id: string, x: number, z: number, size: Vec3, solid?: boolean): FurnDef {
-  return { id, pos: [x, deckFloorY('B'), z], size, solid };
+function fB(id: string, x: number, z: number, size: Vec3, solid?: boolean, seatH?: number): FurnDef {
+  return { id, pos: [x, deckFloorY('B'), z], size, solid, seatH };
 }
-function fC(id: string, x: number, z: number, size: Vec3, solid?: boolean): FurnDef {
-  return { id, pos: [x, deckFloorY('C'), z], size, solid };
+function fC(id: string, x: number, z: number, size: Vec3, solid?: boolean, seatH?: number): FurnDef {
+  return { id, pos: [x, deckFloorY('C'), z], size, solid, seatH };
 }
+
+/** 座具座面高度（P4）：长凳 / 凳子 0.45、生态中庭长凳 0.5、扶手椅坐垫 0.525、驾驶席 0.51 */
+export const SEAT_H = { stool: 0.45, bench: 0.45, hydroBench: 0.5, armchair: 0.525, pilot: 0.51 };
+/** 补的凳子（居住舱书桌凳、导航室星图台凳）：座面边长 */
+export const STOOL_W = 0.4;
 
 /** sealed 舱（escape_bay / vault）不登记 */
 export const FURNITURE: Partial<Record<RoomId, FurnDef[]>> = {
   engine_control: [fA('gauge_desk', 3.0, -3.2, [2.8, 1.0, 1.0]), fA('readout', 1.5, 0.5, [0.5, 2.0, 0.6])],
   workshop: [fA('workbench', 6.5, -3.3, [2.4, 0.9, 1.0]), fA('lathe', 8.2, -1.2, [1.0, 1.1, 0.8]), fA('parts_rack', 5.4, 1.6, [0.6, 2.2, 1.0])],
-  hydro: [fA('rack_back', 14.25, -3.6, [5.5, 2.6, 0.8]), fA('bench', 15.5, 1.0, [1.4, 0.5, 0.5]), fA('tank', 12.0, 1.5, [1.0, 2.0, 1.0])],
+  hydro: [fA('rack_back', 14.25, -3.6, [5.5, 2.6, 0.8]), fA('bench', 15.5, 1.0, [1.4, SEAT_H.hydroBench, 0.5], undefined, SEAT_H.hydroBench), fA('tank', 12.0, 1.5, [1.0, 2.0, 1.0])],
   security: [fA('console', 19.0, -3.3, [2.0, 0.9, 0.8]), fA('gate_post', 18.2, 1.6, [0.5, 1.2, 0.5])],
   armory: [fA('rack_a', 22.25, -3.4, [2.0, 2.0, 0.6]), fA('ammo_locker', 23.05, 2.2, [0.6, 1.2, 0.9])],
   dome: [fA('star_map', 27.2, -2.7, [1.4, 0.9, 1.4]), fA('telescope', 28.9, 0.7, [0.8, 1.0, 0.8])],
-  nav: [fA('holo_table', 31.5, -3.0, [1.6, 1.0, 1.6]), fA('xin_core', 34.2, -2.6, [1.0, 2.4, 1.0])],
+  // chart_stool：P4 给 nav_chart 座位补的凳子（面向左舷墙上的 CRT）
+  nav: [
+    fA('holo_table', 31.5, -3.0, [1.6, 1.0, 1.6]),
+    fA('xin_core', 34.2, -2.6, [1.0, 2.4, 1.0]),
+    fA('chart_stool', 30.9, 0.8, [STOOL_W, SEAT_H.stool, STOOL_W], false, SEAT_H.stool),
+  ],
   core: [
     // 环形反应堆坐在 B+C 挑高坑里（底面在 C 层高度之上 0.4）
     { id: 'reactor', pos: [5.5, -4.2, -1.0], size: [4.0, 5.0, 4.0] },
@@ -1185,23 +1315,36 @@ export const FURNITURE: Partial<Record<RoomId, FurnDef[]>> = {
   medbay: [fB('bed', 18.6, -3.2, [2.0, 0.7, 1.0]), fB('cabinet', 20.7, -3.0, [0.5, 2.2, 1.4]), fB('desk', 20.55, 1.0, [0.7, 0.8, 0.8])],
   counsel: [
     fB('tea_table', 22.3, -0.6, [0.5, 0.5, 0.5]),
-    fB('armchair_1', 21.55, -0.6, [0.8, 1.1, 0.8], false),
-    fB('armchair_2', 23.05, -0.6, [0.8, 1.1, 0.8], false),
+    fB('armchair_1', 21.55, -0.6, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
+    fB('armchair_2', 23.05, -0.6, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
     fB('bookshelf', 22.25, -3.6, [2.0, 2.2, 0.4]),
   ],
   galley: [fB('stove', 27.5, -3.4, [2.6, 0.9, 0.8]), fB('fridge', 26.4, 1.6, [0.8, 2.0, 0.8]), fB('prep_counter', 28.6, 0.4, [0.7, 0.9, 1.0])],
-  mess: [fB('table', 32.7, -2.2, [3.4, 0.79, 1.0]), fB('bench', 32.7, -1.1, [3.2, 0.45, 0.4], false), fB('bench_back', 32.7, -3.2, [3.2, 0.45, 0.4], false)],
+  mess: [
+    fB('table', 32.7, -2.2, [3.4, 0.79, 1.0]),
+    fB('bench', 32.7, -1.1, [3.2, SEAT_H.bench, 0.4], false, SEAT_H.bench),
+    fB('bench_back', 32.7, -3.2, [3.2, SEAT_H.bench, 0.4], false, SEAT_H.bench),
+  ],
   bridge: [
     fB('captain_seat', 37.5, 0, [1.2, 1.6, 1.2]),
     fB('altar', 40.0, -1.4, [1.4, 1.35, 1.4]),
     fB('helm_console', 43.1, -1.1, [0.5, 1.0, 0.8]),
     fB('nav_console', 43.1, 1.1, [0.5, 1.0, 0.8]),
+    // 两个驾驶席（P4 登记：坐姿贴合用；可坐入，不挡行走），在控制台船尾侧 0.9 m，面向 +x 座舱
+    fB('helm_seat', 42.2, -1.1, [0.6, 1.33, 0.6], false, SEAT_H.pilot),
+    fB('nav_seat', 42.2, 1.1, [0.6, 1.33, 0.6], false, SEAT_H.pilot),
   ],
   washroom: [fC('stall_1', 22.0, 1.4, [0.9, 2.1, 0.9]), fC('stall_2', 23.0, 1.4, [0.9, 2.1, 0.9]), fC('sink', 23.25, 3.4, [0.4, 0.9, 0.6])],
   ...Object.fromEntries(
     CABINS.map((c) => {
       const l = cabinLayout(c);
-      return [c.id, [fC('bed', l.bed.x, l.bed.z, [2.0, 0.55, 0.9]), fC('desk', l.desk.x, l.desk.z, [0.5, 0.75, 1.0]), fC('locker', l.locker.x, l.locker.z, [0.5, 2.0, 0.6])]];
+      return [c.id, [
+        fC('bed', l.bed.x, l.bed.z, [2.0, 0.55, 0.9]),
+        fC('desk', l.desk.x, l.desk.z, [0.5, 0.75, 1.0]),
+        fC('locker', l.locker.x, l.locker.z, [0.5, 2.0, 0.6]),
+        // P4：书桌凳（离书桌前沿 0.5 m，坐下时膝盖不穿桌）
+        fC('stool', l.stool.x, l.stool.z, [STOOL_W, SEAT_H.stool, STOOL_W], false, SEAT_H.stool),
+      ]];
     }),
   ),
 };
@@ -1328,17 +1471,61 @@ export function doorLineClearance(deck: ViewDeck): { ok: boolean; worst: { x: nu
   return { ok: worst.margin >= -EPS, worst };
 }
 
-/** 机位规则 1：z ≥ 7、y 在舱内、x 在舱段 ±1 m 内、偏航 ≤ 25° */
+/** 舱室机位的偏航（视线水平投影与 −z 的夹角）/ 俯仰（度） */
+export function camAngles(k: CamDef): { yaw: number; pitch: number } {
+  const dx = k.target[0] - k.pos[0];
+  const dy = k.target[1] - k.pos[1];
+  const dz = k.target[2] - k.pos[2];
+  return { yaw: Math.atan2(Math.abs(dx), -dz) / RAD, pitch: Math.atan2(dy, Math.hypot(dx, dz)) / RAD };
+}
+
+/** 机位规则的 x 范围（舰桥截到 bridgeCanopyX，与 layout.shellOfRoom 一致） */
+export function camRoomX(r: RoomDef): Range {
+  return r.id === 'bridge' ? [r.x[0], INTERIOR.bridgeCanopyX] : r.x;
+}
+
+/** 逃生舱坞例外（p4-plan §2.2 规则 1）：在居住舱后面看不到前脸，保留 P3 机位 */
+export const ESCAPE_CAM = { minZ: 8, maxYaw: 10 };
+
+/**
+ * P4 机位规则 1–2（p4-plan §2.2）：
+ * 1. z − 本舱前脸 ∈ gap，且 ≤ 廊道外沿 + 0.6（火种库没有廊道，不查）；x 离本舱两端 ≥ 0.3；y 在本舱竖向范围内；
+ * 2. 偏航 ∈ yaw[kind]、俯仰 ∈ pitch；wide 机位与看点分处舱室中线两侧、各离中线 ≥ offCenter·宽；cams[0] 是 wide。
+ * 逃生舱坞例外：z ≥ 8、偏航 ≤ 10°、必须带 nearZ。
+ */
 export function camRuleErrors(r: RoomDef): string[] {
   const c = CAMERAS.room;
   const errs: string[] = [];
+  if (r.cams[0] && r.cams[0].kind !== 'wide') errs.push(`${r.id}: cams[0] 不是 wide`);
+  const front = Math.min(r.z[1], ROOM_FRONT_Z);
+  const [x0, x1] = camRoomX(r);
+  const mid = (x0 + x1) / 2;
+  const w = x1 - x0;
   r.cams.forEach((k, i) => {
+    const tag = `${r.id} 机位 ${i}`;
     const [x, y, z] = k.pos;
-    const yaw = Math.atan2(Math.abs(k.target[0] - x), Math.abs(k.target[2] - z)) / RAD;
-    if (z < c.minZ - EPS) errs.push(`${r.id} 机位 ${i}: z < ${c.minZ}`);
-    if (y < r.y[0] || y > r.y[1]) errs.push(`${r.id} 机位 ${i}: y 不在舱内`);
-    if (x < r.x[0] - 1 || x > r.x[1] + 1) errs.push(`${r.id} 机位 ${i}: x 超出舱段 ±1 m`);
-    if (yaw > c.maxYaw + EPS || k.target[2] >= z) errs.push(`${r.id} 机位 ${i}: 偏航 ${yaw.toFixed(1)}° > ${c.maxYaw}°`);
+    const { yaw, pitch } = camAngles(k);
+    if (k.target[2] >= z) errs.push(`${tag}: 视线不朝 −z`);
+    if (y < r.y[0] || y > r.y[1]) errs.push(`${tag}: y 不在舱内`);
+    if (r.id === 'escape_bay') {
+      if (z < ESCAPE_CAM.minZ - EPS || yaw > ESCAPE_CAM.maxYaw + EPS || k.nearZ === undefined) errs.push(`${tag}: 逃生舱坞例外机位不合规`);
+      return;
+    }
+    const gap = z - front;
+    if (gap < c.gap[0] - EPS || gap > c.gap[1] + EPS) errs.push(`${tag}: 离前脸 ${gap.toFixed(2)} 不在 ${c.gap.join('–')}`);
+    if (r.deck !== 'V') {
+      const outer = Math.min(INTERIOR.corridor.maxZ, hullInner(x, deckFloorY(r.deck) + INTERIOR.corridor.footY));
+      if (z > outer + 0.6 + EPS) errs.push(`${tag}: z ${z} 超出廊道外沿 ${outer.toFixed(2)} + 0.6`);
+    }
+    if (x < x0 + 0.3 - EPS || x > x1 - 0.3 + EPS) errs.push(`${tag}: x 离舱室端 < 0.3`);
+    const yr = c.yaw[k.kind];
+    if (yaw < yr[0] - EPS || yaw > yr[1] + EPS) errs.push(`${tag}: 偏航 ${yaw.toFixed(1)}° 不在 ${yr.join('–')}`);
+    if (pitch < c.pitch[0] - EPS || pitch > c.pitch[1] + EPS) errs.push(`${tag}: 俯仰 ${pitch.toFixed(1)}° 不在 ${c.pitch.join('–')}`);
+    if (k.kind === 'wide') {
+      const a = x - mid;
+      const b = k.target[0] - mid;
+      if (a * b >= 0 || Math.abs(a) < c.offCenter * w - EPS || Math.abs(b) < c.offCenter * w - EPS) errs.push(`${tag}: wide 不是对角构图（offCenter）`);
+    }
   });
   return errs;
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { feedLayout } from '../scene/monitor/feedLayout';
 import {
-  CAMERAS, EXTERIOR_IDS, FEED_ASPECT, LAYERS, NO_SAFE, ROOMS, ROOM_IDS, SHIP_BOUNDS, VIEW_DECKS, cutawayShot, deckShot, exteriorShot,
+  CAMERAS, EXTERIOR_IDS, FEED_ASPECT, LAYERS, NEAR_MIN, NO_SAFE, ROOMS, ROOM_IDS, SHIP_BOUNDS, VIEW_DECKS, cutawayShot, deckShot, exteriorShot,
   roomCenter, roomShot, roomsOnDeck, shotNdc, type SafeArea, type Shot, type Vec3,
 } from '../ship.config';
 
@@ -52,7 +52,7 @@ describe('CAM-SEC-01 全舰剖面', () => {
     // 机位略高于看点，从 +z 正面看
     expect(s.pos[1]).toBeGreaterThan(s.target[1]);
     expect(s.pos[2]).toBeGreaterThan(9);
-    expect(s.layers).toEqual([LAYERS.BASE, LAYERS.GLB, LAYERS.FRONT]);
+    expect(s.layers).toEqual([LAYERS.BASE, LAYERS.GLB, LAYERS.FRONT, LAYERS.NAME]);
     // 近裁面：z = 9 平面上视轴处的点恰在近裁面上，船中线 z = 0 在近裁面之后
     const f = new THREE.Vector3(...s.target).sub(new THREE.Vector3(...s.pos)).normalize();
     const t = (9 - s.pos[2]) / f.z;
@@ -68,7 +68,7 @@ describe('外观 4 机位：包住船体包围盒（x −11 → 45、y −7 → 
       it(`${id} aspect ${aspect.toFixed(2)}`, () => {
         for (const t of [0, 3, 6, 9, 12, 18, 23.5, 31]) {
           const s = exteriorShot(id, aspect, t);
-          expect(s.layers).toEqual([LAYERS.BASE, LAYERS.GLB, LAYERS.FRONT]);
+          expect(s.layers).toEqual([LAYERS.BASE, LAYERS.GLB, LAYERS.FRONT, LAYERS.NAME]);
           const cam = cameraFor(s, aspect);
           for (const p of corners([min[0], max[0]], [min[1], max[1]], [min[2], max[2]])) {
             const n = ndc(cam, p);
@@ -108,17 +108,24 @@ describe('楼层特写 CAM-A/B/C-00', () => {
         expect(s.pos[2]).toBeGreaterThan(7);
         expect(s.fov).toBe(aspect < 1 ? CAMERAS.deck.fovTall : CAMERAS.deck.fovWide);
         expect(s.layers).toContain(LAYERS.FRONT);
+        expect(s.layers).toContain(LAYERS.NAME);
         expect(s.layers).not.toContain(LAYERS.MASK);
       });
 });
 
+/** 舱室机位 near 的期望值：沿视线到 z = nearZ 的距离 − 0.1，下限 NEAR_MIN（火种库机位 z 4.55 在 5.05 之后） */
+function expectedNear(pos: Vec3, f: THREE.Vector3, nearZ: number): number {
+  return Math.max(NEAR_MIN, (pos[2] - nearZ) / -f.z - 0.1);
+}
+
 describe('舱室机位', () => {
-  it('near = 沿视线到 z = 5.05（逃生舱坞覆写 nearZ）的距离 − 0.1；layers 0 + 2 + 遮罩（不画前脸 / glb）；舱室中心在画内', () => {
+  it('near = 沿视线到 z = 5.05（逃生舱坞覆写 nearZ）的距离 − 0.1（下限 0.05）；layers 0 + 2 + 遮罩（不画前脸 / glb / 舱名牌）；舱室中心在画内', () => {
+    expect(NEAR_MIN).toBe(0.05);
     for (const id of ROOM_IDS)
       ROOMS[id].cams.forEach((c, i) => {
         const s = roomShot(id, i, FEED_ASPECT);
         const f = new THREE.Vector3(...s.target).sub(new THREE.Vector3(...s.pos)).normalize();
-        expect(s.near!).toBeCloseTo((s.pos[2] - (c.nearZ ?? 5.05)) / -f.z - 0.1, 9);
+        expect(s.near!).toBeCloseTo(expectedNear(s.pos, f, c.nearZ ?? 5.05), 9);
         if (c.nearZ !== undefined) expect(id).toBe('escape_bay');
         expect(s.layers).toEqual([LAYERS.BASE, LAYERS.DETAIL, LAYERS.MASK]);
         const n = shotNdc(s, FEED_ASPECT, s.target);
@@ -165,7 +172,7 @@ describe('横屏安全区取景：楼层 / 舱室镜头整幅让出播报条（�
         const fit = roomShot(id, i, LANDSCAPE, safe);
         check(raw, fit);
         const f = new THREE.Vector3(...fit.target).sub(new THREE.Vector3(...fit.pos)).normalize();
-        expect(fit.near!).toBeCloseTo((fit.pos[2] - (c.nearZ ?? 5.05)) / -f.z - 0.1, 9);
+        expect(fit.near!).toBeCloseTo(expectedNear(fit.pos, f, c.nearZ ?? 5.05), 9);
       });
   });
 

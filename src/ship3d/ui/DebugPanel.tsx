@@ -1,8 +1,10 @@
 /* 调试面板（?debug=1）：切换模式 / 布局、外观机位 / 起落架、进气环 / 自发光滑条与 glb 来源、监控墙 3 路分配、
-   楼层 A/B/C / 舱室机位 / 角色跟随、重置；显示 draw call（总计 + 监控墙各路）与最近事件。
+   楼层 A/B/C / 舱室机位 / 角色跟随、船员表演（信物 / 交谈 / 压力，P4）、重置；
+   显示 draw call（总计 + 监控墙各路）、每秒蒙皮更新次数（anim-updates）与最近事件。
    右下角，可折叠；键盘 H 切换隐藏。 */
-import { useEffect, useState } from 'react';
-import { CREW, CREW_BY_ID } from '../crew.config';
+import { useEffect, useReducer, useState } from 'react';
+import { CREW, CREW_ANIM, CREW_BY_ID } from '../crew.config';
+import { stressTier } from '../stage/crewPerf';
 import { fxOverrides, setFxOverride } from '../scene/hull/fxOverrides';
 import { DECKS, ELEVATOR, EXTERIOR_CAMS, EXTERIOR_IDS, GLB, ROOMS, ROOM_IDS, VIEW_DECKS, deckCamId, roomCamId } from '../ship.config';
 import { CUTAWAY_SHOT, deckShotState, exteriorShotState, followShotState, roomShotState, useShipStage } from '../stage/ShipStageContext';
@@ -24,7 +26,7 @@ const FEED_BY_ID = new Map(FEED_OPTIONS.map((o) => [o.shot.id, o.shot]));
 const FEED_SLOTS: FeedSlot[] = [0, 1, 2];
 
 export function DebugPanel({ stats, feedStats }: { stats: { calls: number; tris: number }; feedStats?: number[] | null }) {
-  const { state, api } = useShipStage();
+  const { state, api, perf } = useShipStage();
   const snapshot = useWorldSnapshot();
   const [hidden, setHidden] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -55,7 +57,8 @@ export function DebugPanel({ stats, feedStats }: { stats: { calls: number; tris:
       <div className="mb-1.5 text-ash-400">
         机位 <span className="text-caution">{shot.id}</span> · DC <span data-testid="draw-calls">{stats.calls}</span> · △ {(stats.tris / 1000).toFixed(0)}k
         <br />
-        各路 DC <span data-testid="draw-calls-feeds">{feedStats ? feedStats.join(' / ') : '—'}</span>
+        各路 DC <span data-testid="draw-calls-feeds">{feedStats ? feedStats.join(' / ') : '—'}</span> · 蒙皮{' '}
+        <span data-testid="anim-updates">{perf.animRate}</span>/s
       </div>
       {!collapsed && (
         <div className="space-y-2">
@@ -152,6 +155,7 @@ export function DebugPanel({ stats, feedStats }: { stats: { calls: number; tris:
               </button>
             ))}
           </Row>
+          <CrewPerfControls />
           <div>
             <div className="micro-label mb-1">船员状态</div>
             <ul className="space-y-0.5">
@@ -264,6 +268,84 @@ function GlbControls() {
           '…'
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * 船员表演（P4）：每人一行 信物按钮 / 交谈开关 / 压力滑条 / 当前动作名；全局「压力 mock 自动」。
+ * 读数来自 perf（不触发渲染的可变对象），面板随 4 Hz 快照重渲染刷新；操作后立即强制刷新一次。
+ */
+function CrewPerfControls() {
+  const { api, perf } = useShipStage();
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between">
+        <span className="micro-label">船员</span>
+        <button
+          type="button"
+          className={`${btn} ${perf.mock ? on : ''}`}
+          aria-pressed={perf.mock}
+          data-testid="stress-mock"
+          onClick={() => {
+            perf.setMock(!perf.mock);
+            bump();
+          }}
+        >
+          压力 mock 自动
+        </button>
+      </div>
+      <ul className="space-y-1">
+        {CREW.map((c) => {
+          const talking = perf.isTalking(c.id);
+          const v = Math.round(perf.stressOf(c.id));
+          const sid = `stress-${c.id}`;
+          return (
+            <li key={c.id} className="flex items-center gap-1">
+              <label htmlFor={sid} className="w-12 shrink-0 truncate" style={{ color: c.color }}>
+                {c.name}
+              </label>
+              <button type="button" className={btn} data-testid={`token-${c.id}`} onClick={() => api.playToken(c.id)}>
+                信物
+              </button>
+              <button
+                type="button"
+                className={`${btn} ${talking ? on : ''}`}
+                aria-pressed={talking}
+                data-testid={`talk-${c.id}`}
+                onClick={() => {
+                  api.setTalking(c.id, !talking);
+                  bump();
+                }}
+              >
+                交谈
+              </button>
+              <input
+                id={sid}
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={v}
+                onChange={(e) => {
+                  api.setStress(c.id, Number(e.target.value));
+                  bump();
+                }}
+                className="w-16 min-w-0 accent-caution"
+                data-testid={sid}
+                aria-valuetext={`压力 ${v} · ${CREW_ANIM.stressZh[stressTier(v)]}`}
+              />
+              <span className="w-6 text-right" style={{ color: CREW_ANIM.stressColors[stressTier(v)] }}>
+                {v}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-ash-400" data-testid={`anim-${c.id}`} title={perf.debugClip[c.id]}>
+                {perf.debugClip[c.id]}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

@@ -14,6 +14,12 @@ import { buildBatches } from './buildBatches';
 
 const ROOT_DATA = { staticBatchRoot: true };
 
+/**
+ * 调试探针（scene/debug/Probe）用：被合批隐藏的原 mesh → 画出它的合并 mesh 所在层。
+ * 隐藏的原 mesh 留在 layer 0，探针据此判断它在当前镜头里是否真的被画出来。
+ */
+export const BATCH_HIDDEN_LAYER = new WeakMap<THREE.Object3D, number>();
+
 /** 子树里会被渲染的对象（Mesh / Points / Line / Sprite） */
 function isRenderable(o: THREE.Object3D): boolean {
   const r = o as THREE.Object3D & { isMesh?: boolean; isPoints?: boolean; isLine?: boolean; isSprite?: boolean };
@@ -26,7 +32,10 @@ export function StaticBatch({ children, deps = [], layer = 0 }: { children?: Rea
     const root = ref.current;
     if (!root) return;
     const { meshes, hidden } = buildBatches(root, { layer });
-    for (const m of hidden) m.visible = false;
+    for (const m of hidden) {
+      m.visible = false;
+      BATCH_HIDDEN_LAYER.set(m, layer);
+    }
     const moved: [THREE.Object3D, number][] = [];
     if (layer !== 0) {
       const skip = new Set<THREE.Object3D>(hidden);
@@ -42,7 +51,10 @@ export function StaticBatch({ children, deps = [], layer = 0 }: { children?: Rea
         root.remove(m);
         m.geometry.dispose();
       }
-      for (const m of hidden) m.visible = true;
+      for (const m of hidden) {
+        m.visible = true;
+        BATCH_HIDDEN_LAYER.delete(m);
+      }
       for (const [o, mask] of moved) o.layers.mask = mask;
     };
     // deps 由调用方提供，用于重建

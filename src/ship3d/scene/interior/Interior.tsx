@@ -1,7 +1,8 @@
 /* ============================================================
    舱内（FEAT-003，取代 FEAT-001 灰盒）：按 ship.config SEGMENTS 分组合批（FEAT-004 起整船一段，见 SEGMENTS 注释），
-   每段两个 StaticBatch 根：structure（layer 0：墙、楼板、大家具、屏幕、灯）与 detail（layer 2：小件 / 铭牌）。
-   全景 / 楼层镜头（layers 0 + 1）不画 detail，舱室 / 跟随镜头（0 + 2）不画 glb 船壳。
+   每段三个 StaticBatch 根：structure（layer 0：墙、楼板、大家具、屏幕、灯）、detail（layer 2：小件 / 铭牌 / 贴隔墙的舱号牌）
+   与 name（LAYERS.NAME：后墙舱名牌「B·餐厅」，P4 §2.4）。
+   全景 / 楼层镜头（layers 0 + 1 + NAME）不画 detail，舱室 / 跟随镜头（0 + 2）不画 glb 船壳与舱名牌。
    动态件（门扇、楼层灯、轿厢）不进合批。外观模式隐藏整个 Interior。
    前脸门框 / 包边（FrontFace）与前脸门扇（Doors）在 LAYERS.FRONT，舱室镜头不画；舱室镜头另画剖切面遮罩（RoomCutMask，LAYERS.MASK）。
    调试模式点击舱室内衬 → focusRoom（原 mesh 合批后隐藏，但仍在 layer 0 可被射线命中）。
@@ -87,11 +88,22 @@ function SegmentContent({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
   );
 }
 
+/** name 根只有舱名牌（RoomShell 里的 <NamePart>），不必遍历道具 / 廊道 */
+function NameContent({ seg }: { seg: SegmentDef }) {
+  return (
+    <>
+      {seg.rooms.map((id) => (
+        <RoomShell key={id} id={id} />
+      ))}
+    </>
+  );
+}
+
 function Segment({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
   const part = (p: Part, layer: number) => (
     <StaticBatch layer={layer}>
       <PartCtx.Provider value={p}>
-        <SegmentContent seg={seg} pick={p === 'structure' ? pick : () => undefined} />
+        {p === 'name' ? <NameContent seg={seg} /> : <SegmentContent seg={seg} pick={p === 'structure' ? pick : () => undefined} />}
       </PartCtx.Provider>
     </StaticBatch>
   );
@@ -99,6 +111,7 @@ function Segment({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
     <group name={`seg:${seg.id}`}>
       {part('structure', LAYERS.BASE)}
       {part('detail', LAYERS.DETAIL)}
+      {part('name', LAYERS.NAME)}
     </group>
   );
 }
