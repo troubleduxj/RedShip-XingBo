@@ -26,7 +26,7 @@ import type {
   Emotion,
   QueuedEvent,
   Relation,
-  RoomId,
+  LegacyRoomId,
   SimEvent,
   TranscriptEntry,
   WorldState,
@@ -99,12 +99,12 @@ function isNight(state: WorldState): boolean {
 
 function updateCharacters(state: WorldState): void {
   const night = isNight(state);
-  const nightRooms: RoomId[] = ['habitat', 'habitat', 'mess', 'reactor'];
+  const nightRooms: LegacyRoomId[] = ['habitat', 'habitat', 'mess', 'reactor'];
 
   for (const c of state.characters) {
     let moving = false;
     if (chance(night ? 0.12 : 0.18)) {
-      const target: RoomId = night
+      const target: LegacyRoomId = night
         ? (chance(0.7) ? pick(nightRooms) : WORK_ROOM[c.id])
         : chance(0.75) ? WORK_ROOM[c.id] : pick(ROOMS.map((r) => r.id));
       if (target !== c.room) {
@@ -338,7 +338,7 @@ function autoDirector(state: WorldState): void {
   const target = inFrame ?? state.characters.find((c) => c.id === shot.targets[0]);
   if (!target) return;
   // 目标不在推荐机位房间时，镜头跟随目标实际位置
-  const finalRoom: RoomId = inFrame ? shot.room : target.room;
+  const finalRoom: LegacyRoomId = inFrame ? shot.room : target.room;
   state.activeCam = inFrame ? shot.camId : ROOM_MAP[finalRoom].camId;
   state.activeRoom = finalRoom;
   state.focusCharacterId = target.id;

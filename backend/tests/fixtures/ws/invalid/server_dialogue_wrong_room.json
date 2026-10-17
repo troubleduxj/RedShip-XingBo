@@ -1,0 +1,1 @@
+{"type": "dialogue", "v": 1, "seq": 5, "ts": 1000, "line_id": "r1-1", "speaker": "zhou_shenxing", "line": "读数在涨。", "room": "captain_quarters", "stress_tier": "high", "token_edge": false, "event_id": null, "intent": "work", "source": "template", "duration_ms": 2500}

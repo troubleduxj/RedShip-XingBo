@@ -10,7 +10,7 @@ import type {
   Relation,
   Resource,
   Room,
-  RoomId,
+  LegacyRoomId,
   Severity,
   ShipMeta,
   SimEvent,
@@ -43,9 +43,9 @@ export const ROOMS: Room[] = [
   { id: 'medbay',  zh: '医疗舱', en: 'MEDICAL BAY', camId: 'CAM05' },
 ];
 
-export const ROOM_MAP: Record<RoomId, Room> = Object.fromEntries(ROOMS.map((r) => [r.id, r])) as Record<RoomId, Room>;
+export const ROOM_MAP: Record<LegacyRoomId, Room> = Object.fromEntries(ROOMS.map((r) => [r.id, r])) as Record<LegacyRoomId, Room>;
 
-export const ACTIVITIES: Record<RoomId, string[]> = {
+export const ACTIVITIES: Record<LegacyRoomId, string[]> = {
   bridge:  ['Running diagnostics', 'Reviewing course logs', 'Commanding the watch', 'Staring at the starfield'],
   habitat: ['Tending the crops', 'Adjusting grow-lights', 'Loging plant growth', 'Watering the tomato vines'],
   mess:    ['Preparing meals', 'Racking ration crates', 'Wiping the long table', 'Brewing synthetic coffee'],
@@ -53,7 +53,7 @@ export const ACTIVITIES: Record<RoomId, string[]> = {
   medbay:  ['Updating crew charts', 'Sorting med supplies', 'Studying old scans', 'On quiet watch'],
 };
 
-export const WORK_ROOM: Record<string, RoomId> = {
+export const WORK_ROOM: Record<string, LegacyRoomId> = {
   kai: 'reactor',
   zhao: 'bridge',
   mira: 'medbay',
@@ -322,11 +322,11 @@ export const STORYLINES: Storyline[] = [
 ];
 
 export const SHOTS = [
-  { id: 'shot-1', camId: 'CAM04', room: 'reactor' as RoomId, targets: ['kai'], reason: 'High tension between Kai and Commander Zhao — authority challenge likely', score: 92 },
-  { id: 'shot-2', camId: 'CAM01', room: 'bridge' as RoomId, targets: ['zhao', 'juna'], reason: 'Commander under pressure; Juna hiding the echo chart', score: 84 },
-  { id: 'shot-3', camId: 'CAM05', room: 'medbay' as RoomId, targets: ['mira'], reason: 'Solitary integrity — the off-record drawer', score: 71 },
-  { id: 'shot-4', camId: 'CAM02', room: 'habitat' as RoomId, targets: ['sora'], reason: 'Warmth counterpoint — hope line before the storm', score: 62 },
-  { id: 'shot-5', camId: 'CAM03', room: 'mess' as RoomId, targets: ['elias'], reason: 'Crew barometer — where conflicts surface', score: 55 },
+  { id: 'shot-1', camId: 'CAM04', room: 'reactor' as LegacyRoomId, targets: ['kai'], reason: 'High tension between Kai and Commander Zhao — authority challenge likely', score: 92 },
+  { id: 'shot-2', camId: 'CAM01', room: 'bridge' as LegacyRoomId, targets: ['zhao', 'juna'], reason: 'Commander under pressure; Juna hiding the echo chart', score: 84 },
+  { id: 'shot-3', camId: 'CAM05', room: 'medbay' as LegacyRoomId, targets: ['mira'], reason: 'Solitary integrity — the off-record drawer', score: 71 },
+  { id: 'shot-4', camId: 'CAM02', room: 'habitat' as LegacyRoomId, targets: ['sora'], reason: 'Warmth counterpoint — hope line before the storm', score: 62 },
+  { id: 'shot-5', camId: 'CAM03', room: 'mess' as LegacyRoomId, targets: ['elias'], reason: 'Crew barometer — where conflicts surface', score: 55 },
 ];
 
 export const NARRATIVES = [

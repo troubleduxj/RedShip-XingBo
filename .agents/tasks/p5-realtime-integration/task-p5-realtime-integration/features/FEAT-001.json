@@ -1,0 +1,33 @@
+{
+  "id": "FEAT-001",
+  "type": "fix",
+  "description": "P4 遗留（p4-review.md 6 条 + 跟随镜头遮罩），全部在 src/ship3d 与一份 P4 FEAT 记录里，和后端、src/live 无依赖（独立 FEAT，先做以免与 FEAT-004/005 改同文件冲突）。施工依据 plan.md §2 D14、§7。",
+  "status": "completed",
+  "steps": [
+    "跟随镜头遮罩（D14）：在 src/ship3d/scene/CameraRig.tsx 的 computeShot follow 分支，被跟随者 a.state === 'idle' 且 findRoomAt(a.deck, a.pos.x, a.pos.z)（src/ship3d/sim/navigation.ts，ShipWorld.roomOf 用的同一函数）返回 RoomId 时，返回 roomShot(room, 0, aspect, 横屏 safe / NO_SAFE)；useShotCamera 里 camera.userData.roomCut / tagMode 对这种情况取该舱的值（roomTagMode(room, 0)）。走廊 / 电梯段保持 followShot，tagMode 用新值 'self'：在 ship.config.ts 的 TagMode 加 'self'，src/ship3d/scene/crew/CrewTag.tsx（以及 Crew.tsx 里读 tagMode 的地方）在 'self' 时只显示被跟随者（camera.userData.followCrew = shot.crew）的名牌。ShotState.id 仍为 CAM-TRK-<crew>。",
+    "在 src/ship3d/__tests__/followShot.test.ts 追加：idle 在舱内 → computeShot 的 layers = SHOT_LAYERS.room 且 pos/target 等于 roomShot(room,0)；走廊 walking → layers = SHOT_LAYERS.close；电梯中仍是井道机位。",
+    "火种库天花（R1）：ship.config.ts V_ROOMS 两个机位眼高下调约 0.25 m（pos.y −5.5 → −5.75），target.y 上抬 0.1–0.2 m；跑 roomMask.test / cameraOcclusion.test，不过就在规则允许内微调；若截图顶部仍大块黑，在 src/ship3d/scene/interior/props/SealedProps.tsx 火种库天花加一条暗冷色自发光灯带（只用 emissive，不加动态光，config.test 仍断言 8 盏）。最终数值写 findings。",
+    "舱号牌格式（R2）：在 src/ship3d/scene/interior/layout.ts 新增 roomPlateText(id) 返回 `${deck}·${nn}`（U+00B7 中点，如 B·06）；signDefs() 的 plate 标牌与居住舱门牌（props/CabinProps.tsx 里用 roomCode 的地方）改用它；roomCode 保持 B-06 不变（ShipMap、测试仍用）。interiorLayout.test.ts 追加 plate 文本匹配 /^[ABCV]·\\d{2}$/。",
+    "A-03 前景（R3）：ship.config.ts workshop 的 detail 机位（'老周的扳手墙'）pos.x 8.4 → 7.8（向船尾），fov 不变；cameraOcclusion.test / roomMask.test 不过时只在 0.4–0.8 m 内调整；最终值写 findings。",
+    "信物墙钟（R4）：src/ship3d/scene/crew/actionMachine.ts 的 stepAnim 增加参数 wallDt（默认 = dt，保持旧调用兼容），信物进度 token.t 用 wallDt 累加；淡化、talkW、rootBlend 仍用 dt。Crew.tsx useFrame 里 wallDt = Math.min(rawDt, 1.0)、dt = Math.min(rawDt, 0.1)，两者都传入。actionMachine.test.ts 追加：dt = wallDt = 0.125（8 fps）连续步进，4.5 s 信物在 ≤ 4.5 + 0.125 s 内发 tokenEnd；dt 夹 0.1 但 wallDt 0.25 时同样按墙钟结束。",
+    "信物 30 s 超时读数（R5，代码只加读数）：CrewPerfStore 加 tokenCount(id)（返回排队数），src/ship3d/ui/DebugPanel.tsx 船员区每人显示 <span data-testid=\"token-queue-<id>\">。运行期实拍放到 FEAT-006。",
+    "FEAT-001 findings 笔误（R6）：先在 vitest 里或 node 临时脚本中确认 roomCamId('washroom',0) = 'CAM-C-13'、阿荔 C-07/08、苏砚 C-09/10、陈默 C-11/12（shotLabel.test 已有类似断言可参考）；然后只编辑 d:\\Projects\\redship\\.agents\\tasks\\task-ship3d-p4\\features\\FEAT-001.json 的 findings 字符串：把编号句改为「编号：C-01/02 老周、C-03/04 陆野、C-05/06 林知晚、C-07/08 阿荔、C-09/10 苏砚、C-11/12 陈默、C-13 卫浴、C-14 逃生舱坞（与 plan 表一致，roomCamId 按声明顺序编号，6 间居住舱在前、卫浴在后）」，并把「C-07 淋浴间 wide」改为「C-13 淋浴间 wide」。用 node -e \"JSON.parse(require('fs').readFileSync(p,'utf8'))\" 确认 JSON 仍合法。不改该文件的其他字段。",
+    "跑 npm test、npm run build。"
+  ],
+  "acceptance_criteria": [
+    "npm test 全部通过（≥ 923 例 + 本 FEAT 新增用例），npm run build 0 错误",
+    "followShot.test 断言：跟随对象在舱内 idle 时使用该舱 cams[0] 的 roomShot（SHOT_LAYERS.room、roomCut = 该舱），走廊时为 close 层且 tagMode = 'self'",
+    "interiorLayout.test 断言舱号牌文本为 X·NN 格式，roomCode 仍为 X-NN",
+    "actionMachine.test 断言 8 fps 下 4.5 s 信物按墙钟在一帧误差内结束",
+    "火种库与 A-03 机位改动后 roomMask.test / cameraOcclusion.test 全过，最终数值写进 findings",
+    "DebugPanel 有 token-queue-<id> 读数",
+    "task-ship3d-p4/features/FEAT-001.json 仍是合法 JSON，findings 的卫浴编号为 C-13，其他字段未改"
+  ],
+  "verification": [
+    "cd d:\\Projects\\redship; npm test",
+    "cd d:\\Projects\\redship; npm run build",
+    "git -C d:\\Projects\\redship status --short（只出现 src/ship3d/** 与 .agents/tasks/task-ship3d-p4/features/FEAT-001.json 的改动）"
+  ],
+  "blocked_reason": null,
+  "findings": "完成。npm test 23 文件 928 例全过（基线 923 + 新增 5：followShot 3、actionMachine 2；interiorLayout 在原 plate 用例里加断言）；npm run build 0 错误（只有既有 chunk > 500 kB 警告）。\n最终机位：火种库 V-01 储存罐长廊 pos (13.0, −5.75, 4.4) → target (21.8, −5.95, −3.0) fov 52；V-02 破口与纪念墙 pos (16.0, −5.75, 4.4) → target (23.0, −5.85, −2.0) fov 50（眼高 −5.5 → −5.75，target.y 各抬 0.15）。A-03 老周的扳手墙 pos (7.8, 3.3, 5.45) → (6.3, 2.9, −3.6) fov 34（x 8.4 → 7.8）。roomMask.test / cameraOcclusion.test 一次通过，没有再微调。火种库天花自发光灯带未加：要看 FEAT-006 截图顶部 40% 行暗像素占比，> 50% 时再在 SealedProps.tsx 加（只用 emissive，动态光仍 8 盏）。\nD14：CameraRig.tsx 新增导出 followRoom(agent)（idle 且 findRoomAt 非空 → RoomId）与 shotCutAndTag(shot, world)（{ roomCut, tagMode }，useShotCamera 用它写 userData）；computeShot follow 分支舱内 idle 返回 roomShot(room, 0, aspect, 横屏 CAMERAS.safe.landscape / NO_SAFE)。走廊 / 电梯 tagMode = 'self'，camera.userData.followCrew = 被跟随者（非跟随镜头为 null），CrewTag 在 self 时只显示 followCrew 的名牌。Crew.tsx 只读 roomCut（跨门淡出），不读 tagMode，无需改；舱内 idle 跟随时 roomCut = 该舱，所以跨门淡出与 RoomCutMask 都按舱室镜头走。ShotState.id 仍为 CAM-TRK-<crew>。注意：跟随者从 idle 变 walking 时镜头会从舱室机位阻尼过渡到跟随机位（不是硬切），走出门时机位会飞一段，FEAT-006 截图时留意。\nR2：layout.ts 新增 roomPlateText(id)（roomCode 的 '-' 换成 U+00B7）；signDefs 的 plate 标牌用它；decor.tsx 的文字图集 LABELS 加入 roomPlateText（图集按整串 label 生成，不加会缺贴图）。CabinProps.tsx 里没有用 roomCode 的地方（储物柜门牌写的是船员名），未改；廊道地面门号贴片 doorNo 仍用 roomCode（B-06），FEAT 未要求改，后续如要统一再议。\nR4：stepAnim(s, i, dt, crewId, wallDt = dt)，只有 token.t 用 wallDt；tokenWait（30 s 超时）、淡化、talkW、rootBlend 仍用 dt。Crew.tsx：wallDt = min(rawDt, 1.0)。\nR5：CrewPerfStore.tokenCount(id)；DebugPanel 船员行在「信物」按钮后加 <span data-testid=\"token-queue-<id>\">（随面板 4 Hz 刷新）。\nR6：已用 vite-node 跑 roomCamId 核对：washroom 0 = CAM-C-13、阿荔 C-07/08、苏砚 C-09/10、陈默 C-11/12、逃生舱坞 C-14；task-ship3d-p4/features/FEAT-001.json 只改了 findings 里那一句编号和「C-13 淋浴间」，JSON 解析通过。\n额外改动（范围内）：RoomShell.tsx 一处注释「B-06」→「B·06」。"
+}

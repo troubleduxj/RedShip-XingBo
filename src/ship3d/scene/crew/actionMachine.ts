@@ -131,7 +131,11 @@ export function tokenClip(crewId: CrewId): ClipName {
   return `token_${crewId}`;
 }
 
-export function stepAnim(s: ActorAnim, i: ActorInput, dt: number, crewId: CrewId): { s: ActorAnim; events: AnimEvent[] } {
+/**
+ * dt：夹过的帧间隔（淡化、交谈、锚点贴合用）；wallDt：墙钟帧间隔（缺省 = dt），信物进度按它累加——
+ * 低帧率时 dt 被夹到 0.1，信物不能因此被拉长（P5 R4）。
+ */
+export function stepAnim(s: ActorAnim, i: ActorInput, dt: number, crewId: CrewId, wallDt: number = dt): { s: ActorAnim; events: AnimEvent[] } {
   const events: AnimEvent[] = [];
   const f = CREW_ANIM.fade;
   const n: ActorAnim = { ...s, fade: Math.min(s.fade + dt, s.fadeDur) };
@@ -153,7 +157,7 @@ export function stepAnim(s: ActorAnim, i: ActorInput, dt: number, crewId: CrewId
       n.tokenFadeDur = f.toWalk;
       events.push('tokenEnd');
     } else {
-      const t = n.token.t + dt;
+      const t = n.token.t + wallDt;
       if (t >= n.token.dur) {
         n.token = null;
         n.tokenFadeDur = f.tokenOut;

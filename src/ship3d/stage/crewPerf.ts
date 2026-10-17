@@ -45,6 +45,10 @@ export class CrewPerfStore {
   hasToken(id: CrewId): boolean {
     return this.tokens[id] > 0;
   }
+  /** 排队中的信物请求数（调试面板读数 token-queue-<id>） */
+  tokenCount(id: CrewId): number {
+    return this.tokens[id];
+  }
   /** 取出一个请求（开始播放或超时丢弃时调用）；队列为空返回 false */
   takeToken(id: CrewId): boolean {
     if (this.tokens[id] <= 0) return false;

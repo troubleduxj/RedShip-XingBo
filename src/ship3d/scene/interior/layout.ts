@@ -25,6 +25,11 @@ export function roomCode(id: RoomId): string {
   return `${r.deck}-${n < 10 ? `0${n}` : n}`;
 }
 
+/** 舱号牌文字：'B·06'（中点 U+00B7，和角标机位号 CAM-B-06 区分开；P5 R2） */
+export function roomPlateText(id: RoomId): string {
+  return roomCode(id).replace('-', '\u00B7');
+}
+
 /** 舱名牌：'B·餐厅' */
 export function roomSign(id: RoomId): string {
   return `${ROOMS[id].deck}·${ROOMS[id].zh}`;
@@ -486,12 +491,13 @@ export function signDefs(): SignDef[] {
     out.push({ id: `code:${id}`, room: id, kind: 'code', label, pos: [x, y, z], rot: [backWallTilt(s, x, y), 0, 0], w, h: C.h, vertical: true });
     // 舱号牌：贴横隔墙（贴片宽 / 高含底板边框）；低矮舱（火种库）压到天花之下
     const code = roomCode(id);
+    const plateText = roomPlateText(id);
     const wall = plateWall(id);
     const py = Math.min(r.y[0] + PL.lift, s.y[1] - PL.h - 2 * PL.border);
     out.push({
-      id: `plate:${id}`, room: id, kind: 'plate', label: code,
+      id: `plate:${id}`, room: id, kind: 'plate', label: plateText,
       pos: [wall.face + wall.dir * PL.gap, py, roomFrontZ(r) - PL.fromFront], rot: [0, (wall.dir * Math.PI) / 2, 0],
-      w: estimateLabelWidth(code, PL.h) + 2 * PL.border, h: PL.h + 2 * PL.border, vertical: true,
+      w: estimateLabelWidth(plateText, PL.h) + 2 * PL.border, h: PL.h + 2 * PL.border, vertical: true,
     });
     const d = r.door;
     if (!d) continue;

@@ -25,7 +25,16 @@ const FEED_OPTIONS: { shot: ShotState; label: string }[] = [
 const FEED_BY_ID = new Map(FEED_OPTIONS.map((o) => [o.shot.id, o.shot]));
 const FEED_SLOTS: FeedSlot[] = [0, 1, 2];
 
-export function DebugPanel({ stats, feedStats }: { stats: { calls: number; tris: number }; feedStats?: number[] | null }) {
+export function DebugPanel({
+  stats,
+  feedStats,
+  extra,
+}: {
+  stats: { calls: number; tris: number };
+  feedStats?: number[] | null;
+  /** 状态行下方的附加区（P5：联调区 LiveDebugSection，由 ShipStage 传入，ship3d 不 import live） */
+  extra?: React.ReactNode;
+}) {
   const { state, api, perf } = useShipStage();
   const snapshot = useWorldSnapshot();
   const [hidden, setHidden] = useState(false);
@@ -60,6 +69,7 @@ export function DebugPanel({ stats, feedStats }: { stats: { calls: number; tris:
         各路 DC <span data-testid="draw-calls-feeds">{feedStats ? feedStats.join(' / ') : '—'}</span> · 蒙皮{' '}
         <span data-testid="anim-updates">{perf.animRate}</span>/s
       </div>
+      {extra}
       {!collapsed && (
         <div className="space-y-2">
           <Row label="模式">
@@ -273,7 +283,7 @@ function GlbControls() {
 }
 
 /**
- * 船员表演（P4）：每人一行 信物按钮 / 交谈开关 / 压力滑条 / 当前动作名；全局「压力 mock 自动」。
+ * 船员表演（P4）：每人一行 信物按钮 / 信物排队数（P5）/ 交谈开关 / 压力滑条 / 当前动作名；全局「压力 mock 自动」。
  * 读数来自 perf（不触发渲染的可变对象），面板随 4 Hz 快照重渲染刷新；操作后立即强制刷新一次。
  */
 function CrewPerfControls() {
@@ -309,6 +319,9 @@ function CrewPerfControls() {
               <button type="button" className={btn} data-testid={`token-${c.id}`} onClick={() => api.playToken(c.id)}>
                 信物
               </button>
+              <span className="w-4 text-center text-ash-400" title="信物排队数" aria-label={`${c.name} 信物排队 ${perf.tokenCount(c.id)}`} data-testid={`token-queue-${c.id}`}>
+                {perf.tokenCount(c.id)}
+              </span>
               <button
                 type="button"
                 className={`${btn} ${talking ? on : ''}`}

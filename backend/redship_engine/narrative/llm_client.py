@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import math
 import time
 from dataclasses import dataclass, replace
 from typing import Any, AsyncIterator, Awaitable, Callable, Mapping
@@ -25,7 +26,7 @@ from ..config import Config, freeze, thaw
 from ..tags import TagValidator
 from .llm_config import PROVIDER_MOCK, LlmConfig
 from .prompt_builder import PromptBuilder
-from .providers import STAGE1, STAGE2, ChatRequest, ProviderError, RateLimiter
+from .providers import FINISH_LENGTH, STAGE1, STAGE2, ChatRequest, ProviderError, RateLimiter
 from .secrets import RedactingFilter, redact
 from .snapshot_builder import SnapshotInvalid, validate_snapshot
 from .validation import (
@@ -34,6 +35,7 @@ from .validation import (
 
 REASON_BUDGET = "budget_exceeded"
 REASON_SNAPSHOT = "snapshot_invalid"
+REASON_TRUNCATED = "truncated"
 KIND_DELTA = "delta"
 KIND_FINAL = "final"
 PARAM_RESPONSE_FORMAT = "response_format"
@@ -98,12 +100,14 @@ def _get(obj: Any, *keys: str, default: Any = "") -> Any:
 class _Run:
     """Bookkeeping of one stage call (kept outside wait_for so a budget timeout keeps it)."""
 
-    def __init__(self, json_mode: bool) -> None:
+    def __init__(self, json_mode: bool, max_tokens: int) -> None:
         self.attempts = 0
         self.reason: str | None = None
         self.json_mode = json_mode
         self.usage: dict[str, Any] | None = None
         self.warnings: list[str] = []
+        self.max_tokens = max_tokens            # grows after finish_reason "length" (P5 §3.7 #3)
+        self.finish_reason: str | None = None   # of the last attempt
 
     def add_usage(self, usage: Any) -> None:
         """Sum numeric usage fields over attempts; other fields keep their first value."""
@@ -207,7 +211,7 @@ class NarrativeClient:
                          on_delta: Callable[[int, str], None] | None = None):
         start = self._clock()
         snap = thaw(snapshot)
-        run = _Run(self._json_mode)
+        run = _Run(self._json_mode, self._llm["max_tokens"][stage])
         try:
             validate_snapshot(snap, self._cfg)
         except SnapshotInvalid as exc:
@@ -235,8 +239,15 @@ class NarrativeClient:
         while True:
             run.attempts += 1
             retry_after = None
+            immediate = False
             try:
-                text = await self._call(self._request(stage, snap, on_delta is not None), run, on_delta)
+                text = await self._call(self._request(stage, snap, on_delta is not None, run.max_tokens),
+                                        run, on_delta)
+                if run.finish_reason == FINISH_LENGTH:
+                    # Cut off by max_tokens: retry at once with a larger limit; at the cap, give up.
+                    sent = run.max_tokens
+                    immediate = self._grow_max_tokens(stage, run)
+                    raise OutputInvalid(REASON_TRUNCATED, f"finish_reason length at max_tokens {sent}")
                 obj, extracted = parse_json_text(text)
                 result = self._validate(stage, _redact_strings(obj), snap)
                 if extracted:
@@ -250,18 +261,30 @@ class NarrativeClient:
                 retry_after = exc.retry_after
                 retryable = exc.retryable
             except OutputInvalid as exc:
-                reason, detail, retryable = exc.reason, exc.detail, True
+                reason, detail = exc.reason, exc.detail
+                retryable = immediate if exc.reason == REASON_TRUNCATED else True
             run.reason = reason
             run.warnings.append(f"attempt {run.attempts}: {reason}")
             logger.debug("attempt failed stage=%s round=%s attempt=%s reason=%s detail=%s",
                          stage, snap.get("round"), run.attempts, reason, detail)
             if not retryable or run.attempts >= max_attempts:
                 return None
+            if immediate:
+                continue
             delay = self._backoff(run.attempts, retry_after)
             if self._clock() + delay >= deadline:
                 run.warnings.append(WARN_BACKOFF_BUDGET)
                 return None
             await self._sleep(delay)
+
+    def _grow_max_tokens(self, stage: str, run: _Run) -> bool:
+        """max_tokens × length_retry_factor, capped at max_tokens_cap[stage]. False when the
+        limit already was at the cap (nothing left to try)."""
+        cap = self._llm["max_tokens_cap"][stage]
+        if run.max_tokens >= cap:
+            return False
+        run.max_tokens = min(cap, math.ceil(run.max_tokens * self._llm["length_retry_factor"]))
+        return True
 
     def _backoff(self, attempt: int, retry_after: float | None) -> float:
         backoff = self._llm["backoff"]
@@ -297,10 +320,11 @@ class NarrativeClient:
         if self._loop is not loop:
             self._loop = loop
             self._semaphore = asyncio.Semaphore(self._llm["max_concurrency"])
-            self._limiter = RateLimiter(self._llm["rate_limit"]["requests_per_minute"])
+            rate = self._llm["rate_limit"]
+            self._limiter = RateLimiter(rate["requests_per_minute"], rate["burst"])
         return self._semaphore, self._limiter
 
-    def _request(self, stage: str, snap: dict, stream: bool) -> ChatRequest:
+    def _request(self, stage: str, snap: dict, stream: bool, max_tokens: int) -> ChatRequest:
         if stage == STAGE1:
             messages = self._prompts.stage1_messages(snap)
         else:
@@ -308,7 +332,7 @@ class NarrativeClient:
         return ChatRequest(
             stage=stage,
             messages=freeze(messages),
-            max_tokens=self._llm["max_tokens"][stage],
+            max_tokens=max_tokens,
             temperature=self._llm["temperature"] if self._send_temperature else None,
             json_mode=self._json_mode,
             stream=stream,
@@ -316,29 +340,53 @@ class NarrativeClient:
         )
 
     async def _call(self, req: ChatRequest, run: _Run, on_delta) -> str:
+        """One provider request. Non-streamed requests get timeout_seconds as a whole; a stream
+        only gets stream_idle_timeout_seconds per chunk (first chunk included, P5 §3.7 #1):
+        its total length is bounded by the stage budget alone."""
         semaphore, limiter = self._primitives()
         timeout = self._llm["timeout_seconds"]
+        run.finish_reason = None
         async with semaphore:
             if self._rate_limited:
                 await limiter.acquire()
+            if req.stream:
+                return await self._send_stream(req, run, on_delta)
             try:
-                return await asyncio.wait_for(self._send(req, run, on_delta), timeout)
+                return await asyncio.wait_for(self._send(req, run), timeout)
             except asyncio.TimeoutError:
                 raise ProviderError("timeout", retryable=True,
                                     detail=f"no complete response within {timeout} s") from None
 
-    async def _send(self, req: ChatRequest, run: _Run, on_delta) -> str:
-        if req.stream:
-            parts = []
-            async for chunk in self.provider.stream(req):
+    async def _send_stream(self, req: ChatRequest, run: _Run, on_delta) -> str:
+        idle = self._llm["stream_idle_timeout_seconds"]
+        parts = []
+        chunks = self.provider.stream(req).__aiter__()
+        try:
+            while True:
+                try:
+                    chunk = await asyncio.wait_for(chunks.__anext__(), idle)
+                except StopAsyncIteration:
+                    break
+                except asyncio.TimeoutError:
+                    raise ProviderError("timeout", retryable=True,
+                                        detail=f"no stream chunk within {idle} s") from None
                 parts.append(chunk)
                 on_delta(run.attempts, redact(chunk))
-            run.json_mode = req.json_mode and getattr(self.provider, "json_mode_supported", True)
-            run.add_usage(getattr(self.provider, "last_usage", None))
-            return "".join(parts)
+        finally:
+            aclose = getattr(chunks, "aclose", None)
+            if aclose is not None:
+                with contextlib.suppress(Exception):
+                    await aclose()
+        run.json_mode = req.json_mode and getattr(self.provider, "json_mode_supported", True)
+        run.add_usage(getattr(self.provider, "last_usage", None))
+        run.finish_reason = getattr(self.provider, "last_finish_reason", None)
+        return "".join(parts)
+
+    async def _send(self, req: ChatRequest, run: _Run) -> str:
         response = await self.provider.complete(req)
         run.json_mode = response.json_mode_used
         run.add_usage(response.usage)
+        run.finish_reason = response.finish_reason
         return response.text
 
     def _validate(self, stage: str, obj: Any, snap: dict):

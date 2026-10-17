@@ -79,6 +79,23 @@ def test_bad_load_state_exit_1(tmp_path):
     assert proc.returncode == 1
 
 
+def test_serve_help_exit_0():
+    proc = _run("serve", "--help")
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
+    assert "--allow-remote" in proc.stdout.decode("utf-8")
+
+
+def test_serve_non_loopback_host_exit_1(capsys):
+    assert cli.main(["serve", "--host", "0.0.0.0", "--port", "0"]) == 1
+    assert "--allow-remote" in capsys.readouterr().err
+
+
+def test_serve_require_token_without_variable_exit_1(monkeypatch, capsys):
+    monkeypatch.delenv("REDSHIP_WS_TOKEN", raising=False)
+    assert cli.main(["serve", "--require-token", "--port", "0"]) == 1
+    assert "REDSHIP_WS_TOKEN" in capsys.readouterr().err
+
+
 def test_injected_failure_exit_2(tmp_path, monkeypatch, capsys):
     real = stress_model.natural_stress
     calls = {"n": 0}

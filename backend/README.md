@@ -1,6 +1,6 @@
 # 《红船·星泊》规则引擎（backend）
 
-Python 规则引擎，里程碑 1（纯数值循环）+ 里程碑 2（记忆、事件、自动决策）+ 里程碑 3（LLM 叙事层）。所有状态变更由规则引擎 + tag 表完成；LLM 只把引擎已经定下的现状和选项写成文字，不改任何状态。设计文档：`.agents/tasks/be-m12-design.md`、`.agents/tasks/be-m3-plan.md`；调参报告：[docs/tuning-report.md](docs/tuning-report.md)。
+Python 规则引擎，里程碑 1（纯数值循环）+ 里程碑 2（记忆、事件、自动决策）+ 里程碑 3（LLM 叙事层）+ P5 实时服务（WebSocket 推送、观众投票、与 3D 舞台联调）。所有状态变更由规则引擎 + tag 表完成；LLM 只把引擎已经定下的现状和选项写成文字，不改任何状态；观众投票只能变成一个选项 id。设计文档：`.agents/tasks/be-m12-design.md`、`.agents/tasks/be-m3-plan.md`、`.agents/tasks/p5-realtime-integration/plan.md`；调参报告：[docs/tuning-report.md](docs/tuning-report.md)；WS 协议：[docs/ws-protocol.md](docs/ws-protocol.md)。
 
 ## 安装
 
@@ -13,6 +13,7 @@ Python 规则引擎，里程碑 1（纯数值循环）+ 里程碑 2（记忆、�
 | pytest | 9.1.1 | 测试 |
 | httpx | 0.28.1 | M3 调用 OpenAI 兼容接口 |
 | httpcore / h11 / anyio / certifi / idna / typing_extensions | 1.0.9 / 0.16.0 / 4.15.1 / 2026.7.22 / 3.20 / 4.16.0 | httpx 的传递依赖 |
+| websockets | 17.2 | P5 `serve` 的 WebSocket 服务。纯 asyncio、无传递依赖，自带握手钩子（路径检查）、Origin 白名单、消息大小上限（1009）和 ping 心跳；只有一个 WS 端点，不需要 HTTP 框架（starlette + uvicorn 要多 5–8 个包） |
 
 不使用 openai SDK、python-dotenv、jinja2（理由见 be-m3-plan D4）。
 
@@ -81,6 +82,16 @@ py -3.12 -m venv .venv
 | `narrative/validation.py` | LLM 输出解析与校验（schema、长度、选项集合、称呼、tag 注释、forbidden_voice） |
 | `narrative/llm_client.py` | 两阶段并发、重试 / 退避 / 参数降级 / 时延预算 / 兜底 / 流式 |
 | `narrative/narrative_export.py` | 叙事 JSONL 与 Markdown 剧本 |
+| `live/protocol.py` | redship.stage v1：服务端消息构造（构造后校验 schema）、客户端消息解析（字节上限 → JSON → 版本 → schema） |
+| `live/serve_config.py` | 加载校验 `serve.yaml` 与 `room_access.json`，合并 CLI 覆盖，从环境变量读 WS token（repr 脱敏） |
+| `live/schedule.py` | 舰时换算、每回合位置意图（作息 / 值班 / 压力 / 事件 / 禁入），只读投影 |
+| `live/votes.py` | 投票箱（去重、窗口）与融合（weighted / majority），只产出 option_id |
+| `live/lines.py` | crew_state、亲和摘要、台词与「薪」播报组装（截断 + 脱敏） |
+| `live/danmaku.py` | 弹幕适配器接口、投票文本解析、确定性 mock 弹幕 |
+| `live/clock.py` / `live/partial_json.py` | 真 / 假时钟；从不完整 JSON 里取已到达的字符串（流式推送） |
+| `live/session.py` | `LiveSession` 回合时序状态机；唯一同时持有引擎与 `NarrativeClient` 的 live 模块，只调用 `preview()` / `tick(chosen_option_id=…)` / `view()` |
+| `live/server.py` | websockets 服务：握手、hello / token、速率限制、快照 + 增量、有界发送队列 |
+| `live/cli_serve.py` | `serve` 子命令 |
 | `tools/tune_stats.py` | 多种子统计与调参目标判定（不属于引擎包） |
 
 ## 数据文件（`redship_engine/data/`）
@@ -92,6 +103,8 @@ py -3.12 -m venv .venv
 | `tag_catalog.yaml` | 29 个行为 tag + 2 个兜底 tag；唯一描述“行为 → 状态修改”的地方。stress 只写 cause 名，数值查 params |
 | `events.yaml` | 10 个 major + 4 个 micro；条件只写阈值名（danger / high / calm…），不写数字 |
 | `llm.yaml` | M3 叙事层配置（见“里程碑 3”）；`--fast-forward` / `--rounds` 不读取 |
+| `serve.yaml` | 实时服务配置（见“实时服务”）；只有 `serve` 读取 |
+| `room_access.json` | 禁入表：sealed（vault、escape_bay）、private（6 间居住舱 → 主人）、restricted（armory → 陆野）；与前端 `ship.config.ts canEnter` 逐格一致 |
 
 提示词模板在 `redship_engine/prompts/`（`system.md`、`character.md`、`stage1.md`、`stage2.md`，mock 句库 `mock_lines.yaml`），代码里只有组装逻辑。
 
@@ -175,24 +188,27 @@ py -3.12 -m venv .venv
 | `json_mode` | true | 发 `response_format: {type: json_object}`；服务商 400 拒绝时自动关闭，改用文本解析 |
 | `temperature` | 0.8 | `send_temperature: false` 的服务商不发送 |
 | `max_tokens` | stage1 800 / stage2 300 | 按服务商的 `token_param` 发送（`max_tokens` 或 `max_completion_tokens`） |
-| `timeout_seconds` | 6.0 | 单次 HTTP 请求 |
+| `max_tokens_cap` | stage1 1600 / stage2 600 | `finish_reason = length` 时放大 max_tokens 的上限；不得小于 `max_tokens` |
+| `length_retry_factor` | 1.5 | 被截断后下一次尝试的 max_tokens 倍数（向上取整，立即重试不退避）；已到上限仍截断 → 兜底，reason `truncated` |
+| `timeout_seconds` | 6.0 | 单次非流式 HTTP 请求 |
+| `stream_idle_timeout_seconds` | 6.0 | 流式请求相邻两块（含首块）的最长间隔；超时按 `timeout` 重试。流式总时长只受 `budget` 限制 |
 | `retries` | 2 | 每阶段重试次数（0–5）；401/403、其他 4xx 不重试 |
 | `backoff` | base 0.5 / max 2.0 | 退避 `min(max, base × 2^(n−1))`，429 用 Retry-After（同样封顶） |
-| `max_concurrency` / `rate_limit` | 2 / 60 rpm | 并发信号量与最小请求间隔（mock 不限速） |
+| `max_concurrency` / `rate_limit` | 2 / 60 rpm、burst 2 | 并发信号量；令牌桶限速：最多连发 `burst` 次，之后按 rpm 补充（mock 不限速） |
 | `budget` | 8.0 / 8.0 s | 每阶段含重试的总时长，超出即兜底；加载时校验 ≤ `params.vote.preview_seconds`（10） |
 | `dotenv` | enabled, `.env` | 见上 |
 | `providers.*` | 见下表 | `model`、`base_url`、`api_key_env`（变量名）、`api_key_required`、`token_param`、`send_temperature`、`extra_body`（浅合并进请求体）；mock 另有 `behavior`（normal / malicious / invalid_json / timeout / error）、`chunk_chars`、`chunk_delay_ms` |
 | `limits` | 60 / 400 / 4 行 / 60 / 80 / 30 | 播报、叙事、台词行数、每行、信物动作、选项文本的字符上限 |
 | `snapshot` | | 是否带上一回合叙事摘录及其长度上限（120）、记忆强度下限 0.3、每人最多 3 条、叙事锚点模板 |
-| `narrative` | | 23 个房间中文名（键集合 = `world.room_ids`）、信物关键词、每人 forbidden_phrases、阶段1 禁用词、信物指令模板 |
+| `narrative` | | 23 个房间中文名（键集合 = `world.room_ids`）、信物关键词、每人 forbidden_phrases（每条至少 2 个字）、`name_aliases`（键集合 = crew_order，如老周、林医生；称呼检查把别名也认作该船员）、阶段1 禁用词、信物指令模板 |
 | `fallback` | | 兜底播报 / 叙事 / 信物动作模板 |
 | `output` | `narrative_log.jsonl` / `narrative_script.md` | 叙事输出文件名 |
 
-服务商默认值（2026-10-09 联网核实，来源与价格见 `.agents/tasks/be-m3-plan.md` §5.1）：
+服务商默认值（2026-10-09 联网核实，来源与价格见 `.agents/tasks/be-m3-plan.md` §5.1；OpenAI 模型 id 于 2026-10-14 复核）：
 
 | provider | base_url | 默认模型 | 其他 |
 |---|---|---|---|
-| openai | `https://api.openai.com/v1` | `gpt-6-luna` | `max_completion_tokens`，不发 temperature，`reasoning_effort: none`。**需用户确认**：base_url 未单独复核，模型参数部分来自非官方来源；400 参数降级兜底 |
+| openai | `https://api.openai.com/v1` | `gpt-6-luna` | `max_completion_tokens`，不发 temperature，`reasoning_effort: none`。模型 id 来源：[OpenAI 模型详情页 GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)（2026-10-14 查阅：API 请求用 `gpt-6-luna`，支持 `v1/chat/completions`，reasoning effort 支持 none）；400 参数降级兜底仍保留 |
 | deepseek | `https://api.deepseek.com` | `deepseek-flash` | `max_tokens`，`thinking: {type: disabled}` 关闭思考模式；来源 [DeepSeek API Docs](https://api-docs.deepseek.com/) |
 | custom | 必填（yaml 或 `--base-url`） | 必填（yaml 或 `--model`） | `CUSTOM_LLM_API_KEY`；本地无鉴权服务可设 `api_key_required: false`；非 https 且非回环地址会告警 |
 
@@ -224,19 +240,134 @@ py -3.12 -m venv .venv
 - 信物 edge 口径（plan D2）：快照基于 preview 视图，`edge = triggered(preview) and not triggered(上一提交态)`；JSONL 记录里的 `token_trigger.edge` 是决策后口径。决策本身把某人推过阈值时，记录有 edge 而快照没有，下一回合快照也不会补发。快照只在 edge 回合给信物指令，避免陆野连续几十回合“握钥匙”。M1 记录没有 `edge` 字段，M1 基线逐字节不变。
 - 文档冲突调和 D8（causal_tag）：文档 B 的 snapshot_schema 选项带 causal_tag，文档 A 说 LLM 不能读写 tag。后端保留快照中的 causal_tag（B 为准）；阶段1 提示词完全不含选项；阶段2 把 causal_tag 当作必须原样回传的不透明编号，只用来核对 option_id ↔ causal_tag；tag 的效果（tag_catalog）永不进提示词。
 - forbidden_voice 与含义检查只做字面级：台词命中 `narrative.forbidden_phrases` 或 forbidden_voice 原文才判违规；“多话”“情绪化倾诉”这类语气描述无法字面检测。选项“含义不变”只检查船员称呼不增不减。更细的风格检查需要人工抽检或二次模型评审。
-- 投票未接入：preview / tick 分离为它预留了位置，tick 仍由 auto_agent 决策。
+- `--run` 不接投票，仍由 auto_agent 决策；投票只在 `serve` 里（见下）。
+
+### P5 修复的 M3 遗留（六条 minor）
+
+| # | 问题 | 修法 | 新键 |
+|---|---|---|---|
+| 1 | 流式阶段1 被 6 s 总超时截断 | 流式请求改为按块空闲超时（含首块），总时长只受 budget 限制 | `stream_idle_timeout_seconds: 6.0` |
+| 2 | 60 rpm 最小间隔吃掉阶段2 预算 | `RateLimiter` 改令牌桶，阶段1 / 2 同时发出都不等待 | `rate_limit.burst: 2` |
+| 3 | `finish_reason = length` 原样重试 | 放大 max_tokens 立即重试，到上限仍截断就兜底（reason `truncated`） | `length_retry_factor: 1.5`、`max_tokens_cap` |
+| 4 | 「滚」误伤「滚动」 | 林知晚 forbidden_phrases 改为多字短语；schema 要求每条至少 2 个字 | — |
+| 5 | 「林医生」不被认作林知晚 | 称呼检查按出现的船员集合比对，认别名 | `narrative.name_aliases` |
+| 6 | OpenAI 默认模型未核实 | 2026-10-14 查官方模型详情页，确认 API id `gpt-6-luna`（见上方服务商表） | — |
+
+## 实时服务（serve）
+
+`serve` 子命令按真实时间推进回合，把每回合结果、事件预告、投票、台词和「薪」播报通过 WebSocket 推给前端 3D 舞台，同时接收观众投票。协议见 [docs/ws-protocol.md](docs/ws-protocol.md)。
+
+```powershell
+cd backend
+# 默认：mock 叙事、60 s 一回合、ws://127.0.0.1:8765/ws/stage
+.\.venv\Scripts\python.exe -m redship_engine serve --llm mock
+# 调试：5 s 一回合、时间加速 2 倍、开 mock 弹幕
+.\.venv\Scripts\python.exe -m redship_engine serve --llm mock --tick-seconds 5 --time-scale 2 --danmaku mock
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--host HOST` | 绑定地址，默认 `127.0.0.1`；非回环地址必须同时给 `--allow-remote` |
+| `--port PORT` | 端口，默认 8765 |
+| `--allow-remote` | 允许非回环地址，并在 stderr 打警告 |
+| `--allow-origin URL` | 追加 Origin 白名单（可重复），如 `http://localhost:5180` |
+| `--require-token` | `REDSHIP_WS_TOKEN` 为空时直接退出码 1 |
+| `--tick-seconds S` | 每回合秒数（≥ 1），默认 `params.engine.tick_interval_seconds`（60） |
+| `--time-scale X` | 所有时长 ÷ X，范围 0.1–20 |
+| `--start-paused` | 启动后暂停，等 debug 客户端继续 |
+| `--max-rounds N` | 跑满 N 回合后停止推进，服务继续（测试用） |
+| `--danmaku {off,mock}` | 弹幕投票来源；mock 按 `serve.yaml danmaku.mock` 的速率和分布发确定性弹幕 |
+| `--serve-config PATH` | 换用其他 serve.yaml |
+| `--out-dir DIR` | 输出目录，默认 `serve.yaml output.dir`（`out/serve`） |
+| `--seed` / `--params` / `--init-state` / `--tag-catalog` / `--events` | 同仿真模式；serve 固定 milestone 2 |
+| `--llm` / `--model` / `--base-url` / `--llm-config` / `--env-file` | 同 `--run` |
+
+退出码：0 正常（Ctrl+C）；1 配置错误（含非回环地址没给 `--allow-remote`、`--require-token` 但变量为空、缺 API key、端口被占用）；2 某回合回滚。
+
+### `data/serve.yaml`
+
+| 键 | 默认 | 说明 |
+|---|---|---|
+| `server.host` / `port` / `path` | `127.0.0.1` / 8765 / `/ws/stage` | |
+| `server.allowed_origins` | localhost 与 127.0.0.1 的 5173 / 5180 / 4173 | Origin 白名单；缺 Origin 的非浏览器客户端放行 |
+| `server.max_message_bytes` | 4096 | 客户端单帧上限，超出关闭 1009 |
+| `server.max_clients` | 16 | 超出关闭 1013 |
+| `server.hello_timeout_seconds` | 5 | 握手后多久内必须收到 hello，否则 4408 |
+| `server.send_queue_max` | 256 | 每连接发送队列，溢出关闭 1013 |
+| `server.ping_interval_seconds` | 20 | WebSocket 协议层心跳 |
+| `server.rate_limit` | 50 条/s、burst 100、max_invalid 20 | 令牌桶；持续 3 s 超限关闭 4429；非法消息累计 20 次关闭 4400 |
+| `auth.token_env` | `REDSHIP_WS_TOKEN` | token 环境变量名；变量有值即启用 |
+| `auth.controls_require_debug_role` | true | control / director 只接受 `hello.role = debug` |
+| `clock.tick_seconds` / `time_scale` / `result_hold_seconds` | null（= 60）/ 1.0 / 4 | |
+| `ship_time` | 第 1 天 06:00，每回合 15 舰分钟 | |
+| `vote.events` / `fusion` / `tally_hz` | `all` / `weighted` / 4 | 哪些事件走投票；融合规则；计票推送频率。预告 / 投票 / 缓冲时长与最少票数沿用 `params.vote` |
+| `schedule` | | 作息表、每人工作 / 值班 / 休息舱与居住舱、值班轮值、压力修正、事件后备舱（船员 id 只出现在这里） |
+| `lines` | | 平静回合台词频率、台词时长、台词模板、「薪」播报模板 |
+| `danmaku.mock` | 2 条/s，A 0.4 / B 0.3 / C 0.2 / D 0.1 | |
+| `output` | `out/serve`、`vote_log.jsonl` | |
+
+加载期校验：schema（未知键报错）、作息覆盖 24 h 无重叠、房间 ∈ `world.room_ids`、船员键集合 = `crew_order`、意图 ⊆ `world.activity_intents`、引用的房间对相应船员满足 `room_access.json`、不得出现明文密钥。
+
+### 输出
+
+`--out-dir` 下写 4 个文件：`simulation_out.csv`、`simulation_log.jsonl`（与 fast-forward 同格式；投票回合的 `event` 多 `decision_source` / `auto_choice` 两个键）、`narrative_log.jsonl`（同 `--run`）、`vote_log.jsonl`（每个投票事件一行：round、event_id、counts、valid、outcome、chosen_option、auto_choice、breakdown；不记用户 id）。不投票时 serve N 回合的状态与 `--fast-forward N` 相同。
+
+### 权限隔离
+
+- WS 消息只能变成投票；投票箱只收 `(event_id, option_id, user_id)`，融合只产出一个 option_id；`RuleEngine.tick(chosen_option_id=…)` 自己再核对（必须是本回合 enabled 选项，否则回退 auto_agent 并记 warning `vote_option_rejected`）。LLM 输出只进推送和日志，永不传给 tick。
+- control 只暂停 / 继续 / 单步时序，director 只广播镜头指令，都不碰引擎。
+- `tests/test_live_isolation.py`：AST 检查 `live/` 不引用 StateStore、StateWriter、issue_writer、TagResolver、EffectBundle、transaction、from_json、RuleEngine、build_engine、`_state` / `_store` / `_writer`；只有 `session.py` 调用引擎，tick 只带 `chosen_option_id=outcome.option_id`。运行期注入恶意消息（伪造 vote_result、选项 E、多余字段、超长、非 JSON、重复票…）后每回合状态哈希与无消息基准相同。
+
+### 安全
+
+> **这个服务没有完整鉴权，也不加密（ws:// 明文）。只能在本机或可信局域网使用，不能暴露到公网。**
+
+- 默认只绑 `127.0.0.1`。`--host` 给非回环地址时必须加 `--allow-remote`，否则退出码 1；加了也会在 stderr 打警告。`--allow-remote` 意味着同一网络里的任何人都能连上来看推送、投票；没有 token 时还能以 debug 角色暂停 / 单步和切镜头。这种情况下 stderr 会多打一条警告点名这件事。局域网使用时请设 `REDSHIP_WS_TOKEN` 并加 `--require-token`。
+- token 可选，只从环境变量 `REDSHIP_WS_TOKEN` 读取（变量名在 `serve.yaml auth.token_env`），不写进代码、配置、日志、推送。客户端在 hello 里带 token，服务端常量时间比较。token 在网络上是明文，只防误连，不防窃听。
+- Origin 白名单防跨站 WebSocket 劫持；客户端消息先查 4096 字节上限，再 JSON 解析，再 schema 校验；每连接限速。
+
+```powershell
+# 启用 token（只在当前 PowerShell 会话里）
+$env:REDSHIP_WS_TOKEN = "<自己生成的随机串>"
+.\.venv\Scripts\python.exe -m redship_engine serve --llm mock --require-token
+```
+
+### 联调与 OBS
+
+一键启动（仓库根目录，PowerShell 5.1 可用）：
+
+```powershell
+.\scripts\dev.ps1                       # 后端 8765 + 前端 5173，mock 叙事，60 s 一回合
+.\scripts\dev.ps1 -TickSeconds 8 -Port 8775 -FrontPort 5180 -Danmaku mock
+.\scripts\dev.ps1 -Stop                 # 结束上一次启动的两个进程树
+```
+
+脚本先检查 `backend\.venv` 与 `node_modules` 和两个端口，端口被占用就报错退出（不杀别人的进程）；然后起后端 serve（自动 `--allow-origin http://localhost:<FrontPort>`）和前端 vite，打印舞台 URL，Ctrl+C 时 `taskkill /T /F` 两个进程树。
+
+手动分别启动：
+
+```powershell
+# 终端 1（backend\）
+.\.venv\Scripts\python.exe -m redship_engine serve --llm mock --tick-seconds 60
+# 终端 2（仓库根目录）
+npm run dev -- --port 5173 --strictPort
+```
+
+前端不是默认端口时在 URL 上加 `&ws=ws://127.0.0.1:<端口>/ws/stage`；`?live=0` 强制本地模式。
+
+OBS 浏览器源推荐：
+
+| 版式 | 分辨率 | URL |
+|---|---|---|
+| 竖屏 | 1080 × 1920 | `http://localhost:5173/?page=ship&layout=portrait` |
+| 横屏 | 1920 × 1080 | `http://localhost:5173/?page=ship&layout=landscape` |
+
+- FPS 设 60。不要带 `debug=1`（调试面板会出现在画面里）。
+- 启用了 token 时在 URL 后追加 `&token=<token>`。注意 token 会明文保存在 OBS 的场景配置里。
+- 调试控制（暂停 / 单步 / 模拟观众）另开一个浏览器窗口，带 `&debug=1`。
 
 ## 尚未实现
 
-- 预留字段：`crew.room_id`（23 个 RoomId，与前端 `ship.config.ts` 一致）、`crew.activity_intent`（M1/M2/M3 恒为 null）、`params.vote`（投票）。
-
-### 与前端 `src/api/ws.ts` 的对接（只写约定）
-
-前端连接 `WS /ws/live`（可用 `VITE_WS_URL` 覆盖），接收 `src/types.ts` 中的 `LiveMessage`，连不上会回退到本地 Mock。后端 M3 计划：
-
-- 新增一个 WS 服务进程，正常模式每个 tick 结束后推送：
-  - `{type: "tick", payload: WorldState}`：由本回合 `StateView` 映射。stress 0~100 直接对应；OCEAN × 100 对应前端展示制；`room_id` → `Character.room`；`activity_intent` → activityState（映射在 M3 设计里定）。
-  - 回合有事件时推 `{type: "event", ...}`（来自 JSONL 的 `event` 段：title、location、actors、options）；决策推 `{type: "decision", ...}`（chosen_option、causal_tag、得分拆解）。
-  - 连接建立时先推一次 `{type: "snapshot", payload: WorldState}`。
-- 前置条件：`src/types.ts` 的 RoomId 仍是旧的 5 个房间，需要先换成 `ship.config.ts` 的 23 个（文档问题 P20）。
-- WS 端点需要加访问控制（至少只监听本机或校验 token），本轮没有实现任何网络服务。
+- 真实弹幕平台适配器：只有 `DanmakuSource` 接口和 mock。
+- `crew.room_id` / `crew.activity_intent` 仍是引擎状态里的预留字段（恒为初值 / null）；位置意图由 `live/schedule.py` 每回合派生，只进推送。
+- 前端对接见 [docs/ws-protocol.md](docs/ws-protocol.md)；旧的 `/ws/live` + `src/types.ts LiveMessage` 约定作废，2.0 原型页继续回退本地 Mock。

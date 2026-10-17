@@ -1,0 +1,21 @@
+{
+  "type": "vote_open",
+  "v": 1,
+  "seq": 17,
+  "ts": 190000,
+  "event_id": "MICRO_MEDBAY_ROUND",
+  "options": [
+    {
+      "option_id": "A",
+      "text": "——阿荔，替林医生值半班",
+      "enabled": true
+    },
+    {
+      "option_id": "B",
+      "text": "——林医生，继续独自疏导",
+      "enabled": true
+    }
+  ],
+  "window_ms": 25000,
+  "buffer_ms": 2000
+}

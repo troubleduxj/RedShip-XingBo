@@ -40,8 +40,8 @@ export interface AnchorDef {
 
 /** 舱室机位类型（P4）：wide 全景（每舱 cams[0]）/ detail 特写（道具、角色专属物） */
 export type CamKind = 'wide' | 'detail';
-/** 船员名牌显示方式：full 1× / small 缩小（CAMERAS.room.tagScale.small）/ hide 不显示 */
-export type TagMode = 'full' | 'small' | 'hide';
+/** 船员名牌显示方式：full 1× / small 缩小（CAMERAS.room.tagScale.small）/ hide 不显示 / self 只显示被跟随者（走廊 / 电梯跟随，P5 D14） */
+export type TagMode = 'full' | 'small' | 'hide' | 'self';
 
 export interface CamDef {
   label: string;
@@ -353,7 +353,7 @@ const A_ROOMS: RoomDef[] = [
     anchors: [['workshop_bench', 'console', 6.5, -2.2], ['workshop_rack', 'stand', 8.0, 1.0]],
     cams: [
       cam('维修工坊', 'wide', [8.6, 3.7, 5.45], [5.4, 2.6, -2.0], 58, [[6.5, 2.75, -3.3], [8.2, 2.9, -1.2]]),
-      cam('老周的扳手墙', 'detail', [8.4, 3.3, 5.45], [6.3, 2.9, -3.6], 34, [[7.0, 3.7, -6.2]]),
+      cam('老周的扳手墙', 'detail', [7.8, 3.3, 5.45], [6.3, 2.9, -3.6], 34, [[7.0, 3.7, -6.2]]),
     ] }),
   room({ id: 'hydro', zh: '生态中庭', deck: 'A', x: [11, 17.5], door: 14.2, access: 'public', owner: 'a_li', zone: 'living',
     anchors: [['hydro_tend', 'stand', 13.0, -2.0], ['hydro_bench', 'seat', 15.5, 1.5], ['hydro_walk', 'stand', 16.6, 2.6]],
@@ -517,13 +517,13 @@ const C_ROOMS: RoomDef[] = [
     anchors: [], cams: [cam('逃生舱坞', 'wide', [15.75, -2.6, 8.5], [15.75, -3.4, -4.3], 12, [[15.75, -3.6, -4.3]], { nearZ: -2.45 })] }),
 ];
 
-/* 火种库：地板 −6.8；机位 z 4.55（离火种库前沿 z 4 只有 0.55 m，p3-review 第 2 条）、眼高 −5.3 到 −5.5 */
+/* 火种库：地板 −6.8；机位 z 4.55（离火种库前沿 z 4 只有 0.55 m，p3-review 第 2 条）、眼高 −5.75（P5 R1：从 −5.5 下调，少拍天花） */
 const V_ROOMS: RoomDef[] = [
   room({ id: 'vault', zh: '火种库', deck: 'V', x: [12, 26], z: [-4, 4], door: null, access: 'sealed', zone: 'dead',
     anchors: [],
     cams: [
-      cam('储存罐长廊', 'wide', [13.0, -5.5, 4.4], [21.8, -6.1, -3.0], 52, [[16.0, -6.0, -2.5], [20.0, -6.0, -2.5]]),
-      cam('破口与纪念墙', 'wide', [16.0, -5.5, 4.4], [23.0, -6.0, -2.0], 50, [[18.2, -6.3, 3.6], [25.0, -5.85, -3.9]]),
+      cam('储存罐长廊', 'wide', [13.0, -5.75, 4.4], [21.8, -5.95, -3.0], 52, [[16.0, -6.0, -2.5], [20.0, -6.0, -2.5]]),
+      cam('破口与纪念墙', 'wide', [16.0, -5.75, 4.4], [23.0, -5.85, -2.0], 50, [[18.2, -6.3, 3.6], [25.0, -5.85, -3.9]]),
     ] }),
 ];
 

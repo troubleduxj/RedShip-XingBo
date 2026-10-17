@@ -12,7 +12,7 @@ import type {
   DanmakuMessage,
   FeedSource,
   LiveMessage,
-  RoomId,
+  LegacyRoomId,
   WorldState,
 } from '@/types';
 import { createInitialWorld, forceEvent, makeDanmaku, stepTick, castSupport } from '@/sim/engine';
@@ -38,7 +38,7 @@ export interface SimActions {
   sendDanmaku: (text: string) => void;
   selectCharacter: (id: string | null) => void;
   /** 手动切机位（自动切 MANUAL） */
-  setActiveCam: (cam: string, room: RoomId) => void;
+  setActiveCam: (cam: string, room: LegacyRoomId) => void;
   /** AUTO = AI 导演自动运镜 */
   setCamMode: (mode: 'auto' | 'manual') => void;
   /** 覆盖 AI 导演聚焦角色 */

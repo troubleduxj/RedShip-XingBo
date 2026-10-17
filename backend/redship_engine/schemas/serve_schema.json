@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/serve_schema.json",
+  "title": "serve.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "server", "auth", "clock", "ship_time", "vote", "schedule", "lines", "danmaku", "output"],
+  "properties": {
+    "version": {"type": "string", "minLength": 1},
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "port", "path", "allowed_origins", "max_message_bytes", "max_clients",
+                   "hello_timeout_seconds", "send_queue_max", "ping_interval_seconds", "rate_limit"],
+      "properties": {
+        "host": {"type": "string", "minLength": 1},
+        "port": {"type": "integer", "minimum": 0, "maximum": 65535},
+        "path": {"type": "string", "pattern": "^/[A-Za-z0-9_/.-]*$"},
+        "allowed_origins": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^https?://[^/\\s]+$"},
+          "uniqueItems": true
+        },
+        "max_message_bytes": {"type": "integer", "minimum": 256, "maximum": 1048576},
+        "max_clients": {"type": "integer", "minimum": 1},
+        "hello_timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "send_queue_max": {"type": "integer", "minimum": 1},
+        "ping_interval_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "rate_limit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["messages_per_second", "burst", "max_invalid"],
+          "properties": {
+            "messages_per_second": {"type": "number", "exclusiveMinimum": 0},
+            "burst": {"type": "integer", "minimum": 1},
+            "max_invalid": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["token_env", "controls_require_debug_role"],
+      "properties": {
+        "token_env": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+        "controls_require_debug_role": {"type": "boolean"}
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tick_seconds", "time_scale", "result_hold_seconds"],
+      "properties": {
+        "tick_seconds": {"anyOf": [{"type": "number", "minimum": 1}, {"type": "null"}]},
+        "time_scale": {"type": "number", "minimum": 0.1, "maximum": 20},
+        "result_hold_seconds": {"type": "number", "minimum": 0}
+      }
+    },
+    "ship_time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_day", "start", "minutes_per_round"],
+      "properties": {
+        "start_day": {"type": "integer", "minimum": 1},
+        "start": {"$ref": "#/$defs/hhmm"},
+        "minutes_per_round": {"type": "integer", "minimum": 1, "maximum": 1440}
+      }
+    },
+    "vote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events", "fusion", "tally_hz"],
+      "properties": {
+        "events": {"type": "string", "enum": ["all", "major"]},
+        "fusion": {"type": "string", "enum": ["weighted", "majority"]},
+        "tally_hz": {"type": "number", "exclusiveMinimum": 0, "maximum": 20}
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_block_rounds", "blocks", "crew", "night_watch", "stress_rules", "event"],
+      "properties": {
+        "work_block_rounds": {"type": "integer", "minimum": 1},
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "intent", "room"],
+            "properties": {
+              "from": {"$ref": "#/$defs/hhmm"},
+              "to": {"$ref": "#/$defs/hhmm"},
+              "intent": {"$ref": "#/$defs/id"},
+              "room": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}
+            }
+          }
+        },
+        "crew": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["work_rooms", "duty_room", "rest_rooms", "cabin"],
+            "properties": {
+              "work_rooms": {"$ref": "#/$defs/room_list"},
+              "duty_room": {"$ref": "#/$defs/id"},
+              "rest_rooms": {"$ref": "#/$defs/room_list"},
+              "cabin": {"$ref": "#/$defs/id"}
+            }
+          }
+        },
+        "night_watch": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["intent", "roster"],
+          "properties": {
+            "intent": {"$ref": "#/$defs/id"},
+            "roster": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true}
+          }
+        },
+        "stress_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tier", "intents", "to_intent", "to_room"],
+            "properties": {
+              "tier": {"$ref": "#/$defs/id"},
+              "intents": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1, "uniqueItems": true},
+              "to_intent": {"$ref": "#/$defs/id"},
+              "to_room": {"type": "string", "enum": ["cabin", "duty_room"]}
+            }
+          }
+        },
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["linger_rounds", "fallback_rooms", "fallback_default"],
+          "properties": {
+            "linger_rounds": {"type": "integer", "minimum": 0},
+            "fallback_rooms": {"type": "object", "additionalProperties": {"$ref": "#/$defs/id"}},
+            "fallback_default": {"$ref": "#/$defs/id"}
+          }
+        }
+      }
+    },
+    "lines": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ambient_every_rounds", "dialogue_ms_per_char", "dialogue_min_ms", "templates", "xin"],
+      "properties": {
+        "ambient_every_rounds": {"type": "integer", "minimum": 1},
+        "dialogue_ms_per_char": {"type": "integer", "minimum": 1},
+        "dialogue_min_ms": {"type": "integer", "minimum": 0},
+        "templates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["event", "meal", "rest"],
+          "properties": {
+            "event": {"$ref": "#/$defs/template_list"},
+            "meal": {"$ref": "#/$defs/template_list"},
+            "rest": {"$ref": "#/$defs/template_list"}
+          }
+        },
+        "xin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system", "quiet_summary", "event_summary", "result", "source_labels", "alert"],
+          "properties": {
+            "system": {"type": "string", "minLength": 1},
+            "quiet_summary": {"type": "string", "minLength": 1},
+            "event_summary": {"type": "string", "minLength": 1},
+            "result": {"type": "string", "minLength": 1},
+            "source_labels": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["vote", "auto_agent_fallback", "auto_agent"],
+              "properties": {
+                "vote": {"type": "string", "minLength": 1},
+                "auto_agent_fallback": {"type": "string", "minLength": 1},
+                "auto_agent": {"type": "string", "minLength": 1}
+              }
+            },
+            "alert": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "danmaku": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mock"],
+      "properties": {
+        "mock": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["votes_per_second", "distribution"],
+          "properties": {
+            "votes_per_second": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+            "distribution": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {"enum": ["A", "B", "C", "D"]},
+              "additionalProperties": {"type": "number", "minimum": 0}
+            }
+          }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dir", "vote_log"],
+      "properties": {
+        "dir": {"type": "string", "minLength": 1},
+        "vote_log": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "$defs": {
+    "hhmm": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"},
+    "room_list": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1, "uniqueItems": true},
+    "template_list": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1, "maxLength": 60}
+    }
+  }
+}

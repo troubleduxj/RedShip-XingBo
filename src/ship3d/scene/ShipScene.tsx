@@ -1,4 +1,5 @@
-/* 场景组合：星空 / 光源 / glb 船体（剖面裁切 + 切口描边、尾焰、电火花、信标、航行灯、起落架）/ 程序化舱内（Interior）/ 船员 /
+/* 场景组合：星空 / 光源 / glb 船体（剖面裁切 + 切口描边、尾焰、电火花、信标、航行灯、起落架）/ 程序化舱内（Interior）/
+   舰桥投票祭台全息（P5，剖面模式）/ 船员 /
    镜头 + 后期：单视图（横屏、竖屏外观）= CameraRig + Effects；竖屏剖面 = MonitorWall（3 路 FBO + 合成场景 + Effects）；
    ?debug=1 另挂 RenderStats（draw call）与 Probe（window.__ship3dProbe 射线探针） */
 import { useFrame, useThree } from '@react-three/fiber';
@@ -9,6 +10,7 @@ import { Crew } from './crew/Crew';
 import { Probe } from './debug/Probe';
 import { SimDriver } from './crew/SimDriver';
 import { Effects } from './Effects';
+import { AltarHologram } from './fx/AltarHologram';
 import { FxClock } from './fx/fxClock';
 import { Beacon } from './hull/Beacon';
 import { DamageSparks } from './hull/DamageSparks';
@@ -65,6 +67,12 @@ function ViewRig({ onFeedStats }: { onFeedStats?: (calls: number[]) => void }) {
   );
 }
 
+/** 舰桥投票祭台全息（P5）：只在剖面模式挂载 */
+function AltarMount() {
+  const { state } = useShipStage();
+  return state.mode === 'cutaway' ? <AltarHologram /> : null;
+}
+
 export function ShipScene({ debug, uiScale, onStats, onFeedStats }: ShipSceneProps) {
   return (
     <>
@@ -86,6 +94,7 @@ export function ShipScene({ debug, uiScale, onStats, onFeedStats }: ShipScenePro
       </Suspense>
       {/* 监控墙时默认相机不渲染：Interior / Crew 自己关掉调试拾取（按默认相机射线）与 Html 名牌 */}
       <Interior debug={debug} />
+      <AltarMount />
       <Crew debug={debug} uiScale={uiScale} />
       <ViewRig onFeedStats={debug ? onFeedStats : undefined} />
       {debug && onStats && <RenderStats onStats={onStats} />}

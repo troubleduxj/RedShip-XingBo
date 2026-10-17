@@ -1,0 +1,27 @@
+{
+  "verdict": "APPROVED",
+  "round": 2,
+  "findings": [
+    {
+      "id": "P5-R6",
+      "severity": "non-blocking",
+      "title": "第 2 轮横屏台词 / OBS 截图的 3D 视口空白",
+      "detail": "p5-r2-dialogue-landscape.png、p5-r2-obs-landscape.png、p5-r2-vote-disabled.png 的单视图都是空的深色底，没有渲染舱室画面，p5-verify.md 没提这件事。同一轮 p5-r2-alert.png（B-11）和 p5-r2-preview-landscape.png（全景）渲染正常，这轮也只改了 DOM 叠层，所以更可能是 headless 截图时机或 WebGL 的问题，不像是回归（likely）。P5-R1 的几何修复已经有 overlay.test.ts 和 DOM 实测作证，所以不阻塞。下次运行期验证时，补一张舱室画面渲染完整的 OBS 横屏 live 台词截图，或者在 verify 里注明原因。",
+      "files": [".agents/tasks/p5-verify.md", ".agents/screenshots/p5/p5-r2-obs-landscape.png", ".agents/screenshots/p5/p5-r2-dialogue-landscape.png"]
+    },
+    {
+      "id": "P5-R7",
+      "severity": "non-blocking",
+      "title": "横屏投票面板压中心 60% 区域右缘 76 px",
+      "detail": "OVERLAY.landscape.vote 从 x 1460 起，中心区右缘是 1536，事件生命周期内一直在场。投票期单视图是 B-11，主体在左中部，不受影响；但预告和结果期单视图是事件舱 cams[0]，按 plan §6.5 字面要求这是一处小违规。p5-verify.md 已知限制 2 有自述。可以改成 x 1540、w 356（窄版排版要先确认），或者请用户在 plan §6.5 里接受这个例外。",
+      "files": ["src/live/live.config.ts", "src/live/ui/VotePanel.tsx"]
+    },
+    {
+      "id": "P5-R8",
+      "severity": "non-blocking",
+      "title": "LiveXin「预告插队不吞排队播报」修复没有自动化测试",
+      "detail": "修复去掉了 run.key = Math.max(run.key, entry.key)，逻辑能自洽：虚拟预告开播时 run.key = lastKey，真实预告 xin 靠 played 按 id 去重。但这段状态机在 rAF 闭包里，只有 r2b.mjs 的一次运行期采样作为证据。建议把选条 / 收尾逻辑抽成纯函数，补一个用例：result 播放中预告插队，之后 system 和 alert 仍按顺序播出。",
+      "files": ["src/live/ui/LiveXin.tsx"]
+    }
+  ]
+}

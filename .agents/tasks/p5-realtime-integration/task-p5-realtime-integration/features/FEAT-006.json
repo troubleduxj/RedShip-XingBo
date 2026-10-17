@@ -1,0 +1,34 @@
+{
+  "id": "FEAT-006",
+  "type": "test",
+  "description": "运行期整体联调验证：后端 serve + 前端实跑，Playwright 截图取证，协议安全实测，断线重连，导播 / 投票 / 播报 / 对话框 / 祭台，P4 遗留修复实拍（含信物 30 s 超时），DC 预算，一键启动与 OBS URL。产出 d:\\Projects\\redship\\.agents\\tasks\\p5-verify.md 与 d:\\Projects\\redship\\.agents\\screenshots\\p5\\p5-*.png。只修发现的接缝问题，修了就在 p5-verify.md 写明改了什么。施工依据 plan.md §9。",
+  "status": "completed",
+  "steps": [
+    "环境：在 %TEMP%\\redship-p5-verify 下 npm init -y && npm i playwright@1.55.0（chromium 用缓存）；Python 验证脚本同目录，用 backend\\.venv 的 python 运行。后端 serve --llm mock --port 8775 --tick-seconds 8 --seed 20260501 后台启动（另起一个 --start-paused 实例做安全实测），前端 npm run dev -- --port 5180 --strictPort 后台启动。记录 Node / Python / Playwright / GPU 渲染器版本。",
+    "构建与测试：npm test、npm run build、全量 pytest、M1 基线 SHA256，结果写表。",
+    "按 plan.md §9 逐项执行并截图（文件名用 plan 表里的 p5-*），横屏 1280×720 与竖屏 540×960、dpr 1、?page=ship&layout=…&debug=1&ws=ws://127.0.0.1:8775/ws/stage；截图前用临时 style 隐藏调试面板与 FPS 角标（DC 照常读）。事件全流程用调试面板的模拟观众（30 人，A 60 / B 30 / C 10）和手动按钮；导播时间线按 1 s 采样主相机 shot id（window.__ship3d 与 __redshipLive 读）。",
+    "协议安全实测（Python websockets 脚本，连 --start-paused 实例）：无 token / 错 token（该实例设 REDSHIP_WS_TOKEN=测试值，只在本进程环境里，不写文件）、坏 Origin、5000 字节消息、非法 JSON、未知 type、多余字段、set_stress 伪消息、非法 option、重复票；每项记录关闭码 / error 码；攻击前后用 debug 角色 snapshot 的 state_hash 断言不变。",
+    "断线重连：运行中 taskkill 后端 → 记录 live-state 变化时刻、船员仍在走（两次 ShipMap 点位截图）、播报回机位名；重启后端 → 记录恢复时刻与首条消息类型（snapshot）。",
+    "P4 遗留实拍：跟随船员进舱（截图无邻舱、名牌规则）、火种库 V-01 / V-02 顶部 40% 暗像素占比（与 P4 截图 .agents/screenshots/p4/f4-room-vault-0/1.png 同算法对比）、舱号牌 B·06 与角标 CAM-B-09 同画、A-03 探针 __ship3dProbe(-0.85, 0) 命中物、8 fps 节流下信物时长（CDP Emulation.setCPUThrottlingRate 或 rAF 节流）、陈默睡眠中 playToken 后 31 s 内 token-queue-chen_mo 归零且 anim 读数从未出现 token_chen_mo。",
+    "DC：全景、楼层、舰桥 B-11（祭台亮 / 暗）、竖屏默认墙与投票时的墙、外观；对照 verify-p4.md §4。",
+    "一键启动：scripts\\dev.ps1 -Port 8775 -FrontPort 5180 -TickSeconds 8 起停一次（先停掉上面手动起的进程），记录输出与端口释放；OBS：无 debug 参数打开竖屏 / 横屏 URL 截图 p5-obs-portrait.png / p5-obs-landscape.png，确认无调试 UI。",
+    "写 d:\\Projects\\redship\\.agents\\tasks\\p5-verify.md：环境、构建测试、每项结论 + 证据（截图名、数值、日志摘要）、发现的问题与修复、文件范围（git status --short、git diff 1a905d5 --stat，确认 docs/ art/ package.json 无改动）、已知限制（含 OpenAI 模型名结论、portraits 404 计数）。结束时 taskkill /T /F 所有自启进程，netstat 确认 8775 / 5180 无监听；%TEMP%\\redship-p5-verify 保留给修复循环，finalize 删除。"
+  ],
+  "acceptance_criteria": [
+    "p5-verify.md 覆盖 plan.md §9 表格每一行，每行有结论与证据",
+    ".agents/screenshots/p5/ 下有 plan §9 列出的各类截图",
+    "console error = 0、pageerror = 0（portraits 404 单列）",
+    "协议安全实测每项被拒且 state_hash 不变；断线后回退本地、重连后首条为 snapshot",
+    "DC：全景 ≤ 400、竖屏墙 ≤ 600、外观 ≤ 300",
+    "npm test、npm run build、全量 pytest 最终一轮全过；M1 基线 SHA256 不变",
+    "所有自启进程已结束，8775 / 5180 无监听，5173 / 8765 未被触碰"
+  ],
+  "verification": [
+    "cd d:\\Projects\\redship; npm test; npm run build",
+    "cd d:\\Projects\\redship\\backend; .\\.venv\\Scripts\\python.exe -m pytest",
+    "netstat -ano | findstr \":8775 :5180\"（结束后无 LISTENING）",
+    "git -C d:\\Projects\\redship diff 1a905d5 --stat -- docs art package.json package-lock.json（为空）"
+  ],
+  "blocked_reason": null,
+  "findings": "完成，详见 .agents/tasks/p5-verify.md、截图 .agents/screenshots/p5/p5-*.png（66 张）。\n【构建测试（最终一轮，含修复）】npm test 32 文件 1090 例全过；npm run build 0 错误（只有既有 chunk 警告）；全量 pytest 969 passed / 2 skipped（未跑 -m live）；M1 基线 CSV A3E866F3…AEF2B9 / JSONL BA84B0CD…FECD97D 不变。\n【运行期】环境 Node 24.15.0、Python 3.12.10、Playwright 1.55.0、ANGLE AMD Radeon D3D11。连接 5.3 s 转 live，3 回合后端 crew_state 与前端 directive 逐人一致；事件全流程横屏 + 竖屏各一轮（竖屏 30 票 A19/B8/C3 → A，观众 70% · 船长风格 30% · 融合 0.65）；票数不足 1 票 → auto_agent_fallback；同一用户重投 3 次 → accepted/duplicate/duplicate；导播预告切事件舱、投票切 B-11 + 角标 + 墙第 2 路高亮、结果回事件舱、台词切说话者舱、手动覆盖正好 20 s；祭台亮暗均 81 DC；播报 system/result/打字机实拍，alert 前端注入验样式；立绘 6 人 neutral + 8 表情占位，aria-label 正确。断线：0.85 s reconnecting、3.4 s local（directive 清空、播报回机位名、船员继续走无瞬移），重启后首条 hello_ack 再 snapshot（seq 2）、增量 seq 连续。协议安全 17 项全拒（4401×2、403、404、4408、1009、bad_message×6、unknown_event、duplicate、4400 v=2、forbidden、20 条非法后 4400），state_hash 全程不变。P4 遗留：跟随进舱用舱室机位且只显示本人名牌；B·06 与 CAM-B-09 同画可区分；A-03 探针命中舱壁板非柜体；8 fps 下信物 4.56 s（片段 4.5 s）；陈默睡眠中 playToken 30.25 s 队列归零、全程只有 sleep。DC：全景 197–198、竖屏默认墙 358、空闲墙最大 463、投票墙 257、外观 65，动态光 8 盏不变。console error / pageerror 在正常页面均为 0（断线 3 条预期连接失败；一次机器睡眠期间 17 条 ERR_NETWORK_IO_SUSPENDED）；portraits 404 = 0（vite dev 回 200 HTML）。一键启动 dev.ps1 起停正常、端口释放；OBS 无 debug 时无调试 UI、无 window 钩子。\n【接缝修复 2 处】1 src/live/director.ts：空闲轮换每 250 ms 用实时有人舱排序，船员走动导致单视图每 4 s 换舱；DirectorMemory 加可选 idleOcc，进入空闲 / 每格前进时冻结排序；director.test 新增 1 例。2 src/ship3d/scene/interior/props/SealedProps.tsx：火种库 V-01/V-02 顶部 40% 暗像素 75.3%/70.4%（P4 78.4%/78.7%）超 plan 目标 50%，按 FEAT-001 预留方案加 3 条暗冷色 emissive 天花灯带（不加动态光）→ 51.6%/49.2%（只算画幅 45.6%/42.9%），DC +4/+1。\n【已知限制（未改，留审查）】横屏对话框（x32–1032, y640–864）压住单视图中心 60% 区域左下约 19%，仅台词期间，属版面决定；横屏投票面板压中心区右缘 4%；mock 流式 1 s 内结束，未截到中途文本与 preview 样式播报条（FEAT-005 有）；OpenAI 模型名保留 gpt-6-luna（FEAT-002 2026-10-14 核实）。\n【范围】git diff 1a905d5 --stat -- docs art package.json package-lock.json 为空；未 commit / reset / checkout / stash / clean / push。所有自启进程已 taskkill /T /F，8775 / 5180 无 LISTENING，5173 / 8765 未触碰。%TEMP%\\redship-p5-verify（实际 C:\\Windows\\TEMP）保留给修复循环。"
+}

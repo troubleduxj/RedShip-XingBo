@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/room_access_schema.json",
+  "title": "room_access.json（禁入表，与 src/ship3d/ship.config.ts canEnter 对照）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sealed", "private", "restricted"],
+  "properties": {
+    "sealed": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/id"},
+      "uniqueItems": true
+    },
+    "private": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/id"}
+    },
+    "restricted": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "array",
+        "items": {"$ref": "#/$defs/id"},
+        "minItems": 1,
+        "uniqueItems": true
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"}
+  }
+}

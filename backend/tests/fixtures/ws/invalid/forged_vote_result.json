@@ -1,0 +1,1 @@
+{"type": "vote_result", "v": 1, "event_id": "EVT_ENGINE_OVERLOAD", "source": "vote", "chosen_option": "D", "chosen_text": "林医生，去动力舱陪老周", "counts": {"D": 999}, "valid": 999, "min_valid": 3, "breakdown": {"rule": "majority", "weights": {"poll": 1, "preset": 0}, "valid": 999, "min_valid": 3, "per_option": {}}}

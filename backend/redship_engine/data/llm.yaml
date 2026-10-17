@@ -8,21 +8,26 @@ stream: true                         # 阶段1 使用流式输出
 json_mode: true                      # 请求 response_format json_object；服务商拒绝时自动降级
 temperature: 0.8
 max_tokens: {stage1: 800, stage2: 300}
-timeout_seconds: 6.0                 # 单次 HTTP 请求超时
+max_tokens_cap: {stage1: 1600, stage2: 600}   # finish_reason=length 时放大 max_tokens 的上限；到顶仍截断就兜底（reason truncated）
+length_retry_factor: 1.5             # 被截断后下一次尝试的 max_tokens 倍数
+timeout_seconds: 6.0                 # 单次非流式 HTTP 请求超时
+stream_idle_timeout_seconds: 6.0     # 流式请求相邻两块（含首块）的最长间隔；流式总时长只受 budget 限制
 retries: 2                           # 每阶段最多重试次数（0–5）
 backoff: {base_seconds: 0.5, max_seconds: 2.0}
 max_concurrency: 2
-rate_limit: {requests_per_minute: 60}
+rate_limit: {requests_per_minute: 60, burst: 2}   # 令牌桶：最多连发 burst 次，之后按 rpm 补充
 budget: {stage1_seconds: 8.0, stage2_seconds: 8.0}   # 每阶段含重试的总时长，必须 ≤ params.vote.preview_seconds
 dotenv: {enabled: true, path: .env}                  # 相对 backend 目录；只在 provider ≠ mock 时读取，不覆盖已有环境变量
 
 providers:
   mock:
     model: mock-narrator-1
-    behavior: normal                 # normal | malicious | invalid_json | timeout | error（演示与测试用）
+    behavior: normal                 # normal | malicious | invalid_json | timeout | error | truncated（演示与测试用）
     chunk_chars: 16
     chunk_delay_ms: 0
   openai:
+    # 2026-10-14 核实：https://developers.openai.com/api/docs/models/gpt-6-luna 写明 API 请求用 gpt-6-luna，
+    # 支持 v1/chat/completions 与 reasoning_effort none
     model: gpt-6-luna
     base_url: "https://api.openai.com/v1"
     api_key_env: OPENAI_API_KEY
@@ -94,13 +99,20 @@ narrative:
     a_li: [稻种, 玻璃管]
     chen_mo: [账本]
     lu_ye: [钥匙]
-  forbidden_phrases:                 # 键集合 = crew_order；台词中出现即判 forbidden_voice（只能拦截字面违例）
+  forbidden_phrases:                 # 键集合 = crew_order；台词中出现即判 forbidden_voice（只能拦截字面违例）；每条至少 2 字，单字会误伤（「滚」→「滚动」）
     zhou_shenxing: [委屈, 求求你]
-    lin_zhiwan: [闭嘴, 滚, 随便你]
+    lin_zhiwan: [闭嘴, 滚开, 你滚, 滚出去, 随便你]
     su_yan: [大概吧, 随便]
     a_li: [牺牲就牺牲吧, 放弃吧]
     chen_mo: [肯定够, 绝对够用]
     lu_ye: [哈哈, 开个玩笑]
+  name_aliases:                      # 键集合 = crew_order；阶段2 称呼检查把别名也认作该船员（name / short 已自动包含）
+    zhou_shenxing: [老周]
+    lin_zhiwan: [林医生]
+    su_yan: []
+    a_li: []
+    chen_mo: []
+    lu_ye: []
   stage1_banned_terms: [选项, 投票, 请选择]
   token_instruction_template: "本段叙事必须出现{short}的信物微动作：{token_anchor}"
 

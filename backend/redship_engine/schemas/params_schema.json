@@ -402,7 +402,7 @@
     },
     "activity_intent": {
       "type": "string",
-      "enum": ["work", "rest", "social", "patrol", "treat", "event"]
+      "enum": ["work", "rest", "meal", "sleep", "duty", "event"]
     },
     "ocean_dim": {
       "type": "string",

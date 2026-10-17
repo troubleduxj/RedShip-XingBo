@@ -26,8 +26,10 @@ SECRET_KEY_WORDS = ("api_key", "apikey", "secret", "password", "token", "key")
 # ... except these structural names, which never hold a credential.
 SECRET_KEY_ALLOWED = frozenset({
     "api_key_env", "token_param", "max_tokens", "token_keywords", "token_instruction_template",
-    "token_template", "api_key_required", "token_action_max_chars",
+    "token_template", "api_key_required", "token_action_max_chars", "max_tokens_cap",
 })
+# Suffix of key names that only name an environment variable (other config files, e.g. serve.yaml).
+ENV_NAME_KEY_SUFFIX = "_env"
 # String values that look like a credential.
 SECRET_VALUE_PATTERNS = (
     re.compile(r"^sk-[A-Za-z0-9_-]{8,}"),
@@ -61,27 +63,31 @@ def looks_like_secret(value: str) -> bool:
     return any(p.search(value) for p in SECRET_VALUE_PATTERNS)
 
 
-def _is_secret_key(key: str) -> bool:
+def _is_secret_key(key: str, allow_env_names: bool = False) -> bool:
     lowered = key.lower()
     if lowered in SECRET_KEY_ALLOWED:
+        return False
+    if allow_env_names and lowered.endswith(ENV_NAME_KEY_SUFFIX):
         return False
     return any(word in lowered for word in SECRET_KEY_WORDS)
 
 
-def check_no_plaintext_secrets(doc: Any, file, key_path: tuple = ()) -> None:
+def check_no_plaintext_secrets(doc: Any, file, key_path: tuple = (), *,
+                               allow_env_names: bool = False) -> None:
     """Reject credential-like key names and values anywhere in the document.
+    allow_env_names: key names ending in '_env' (they name a variable) are allowed too.
     The error names the key path only, never the value."""
     if isinstance(doc, Mapping):
         for key, value in doc.items():
             path = (*key_path, key)
-            if _is_secret_key(str(key)):
-                raise ConfigError("credential-like key is not allowed in llm.yaml; "
-                                  "put the key in an environment variable and name it in api_key_env",
+            if _is_secret_key(str(key), allow_env_names):
+                raise ConfigError("credential-like key is not allowed in this file; "
+                                  "put the secret in an environment variable and name it in a *_env key",
                                   file=file, key_path=path)
-            check_no_plaintext_secrets(value, file, path)
+            check_no_plaintext_secrets(value, file, path, allow_env_names=allow_env_names)
     elif isinstance(doc, (list, tuple)):
         for idx, value in enumerate(doc):
-            check_no_plaintext_secrets(value, file, (*key_path, idx))
+            check_no_plaintext_secrets(value, file, (*key_path, idx), allow_env_names=allow_env_names)
     elif isinstance(doc, str) and looks_like_secret(doc):
         raise ConfigError("value looks like a plaintext API key; use api_key_env instead",
                           file=file, key_path=key_path)
@@ -93,8 +99,21 @@ def check_llm_semantics(doc: Mapping, cfg: Config, file) -> None:
     narrative = doc["narrative"]
     _check_key_set(narrative["room_labels"].keys(), params["world"]["room_ids"], file,
                    ("narrative", "room_labels"))
-    for table in ("token_keywords", "forbidden_phrases"):
+    for table in ("token_keywords", "forbidden_phrases", "name_aliases"):
         _check_key_set(narrative[table].keys(), params["crew_order"], file, ("narrative", table))
+    owners: dict[str, str] = {}
+    for cid, char in params["characters"].items():
+        owners[char["name"]] = cid
+        owners[char["short"]] = cid
+    for cid, aliases in narrative["name_aliases"].items():
+        for idx, alias in enumerate(aliases):
+            if owners.setdefault(alias, cid) != cid:
+                raise ConfigError(f"alias {alias!r} already names {owners[alias]}", file=file,
+                                  key_path=("narrative", "name_aliases", cid, idx))
+    for stage, cap in doc["max_tokens_cap"].items():
+        if cap < doc["max_tokens"][stage]:
+            raise ConfigError(f"max_tokens_cap {cap} is below max_tokens {doc['max_tokens'][stage]}",
+                              file=file, key_path=("max_tokens_cap", stage))
     preview_seconds = params["vote"]["preview_seconds"]
     for name, seconds in doc["budget"].items():
         if seconds > preview_seconds:

@@ -2,7 +2,8 @@
    船员名牌（P4 FEAT-003，p4-plan §4.3）：Html DOM 名牌 = SVG 压力环（轨道 + 弧长 = 压力 / 100，颜色按档位）
    + 中心船员色点 + 姓名；critical 档压力环呼吸脉冲（prefers-reduced-motion 下关闭）。
    - 位置：每帧取 headWorld()（head 骨世界坐标）+ CREW_ANIM.tag.headGap，坐 / 卧时随头部下降；
-   - 显示：camera.userData.tagMode（hide 不显示、small 缩小到 CAMERAS.room.tagScale.small），
+   - 显示：camera.userData.tagMode（hide 不显示、small 缩小到 CAMERAS.room.tagScale.small、
+     self 只显示 camera.userData.followCrew 的名牌——走廊 / 电梯跟随时其他人的 DOM 名牌不透墙），
      并保留 P3 规则：舱室镜头里跨门淡出中 / 不在本舱范围内的人（layout.crewTagVisibleInRoom）不显示；
    - 压力环与 aria-label 以 CREW_ANIM.tag.hz 用 ref 改 DOM，不触发 React 重渲染。
    ============================================================ */
@@ -44,7 +45,7 @@ export function CrewTag({ def, uiScale, headWorld }: { def: CrewDef; uiScale: nu
     const a = world.byId[def.id];
     const room = camera.userData.roomCut as RoomId | null | undefined;
     const mode = (camera.userData.tagMode as TagMode | undefined) ?? 'full';
-    const show = mode !== 'hide' && (!room || crewTagVisibleInRoom(room, a.pos));
+    const show = mode === 'self' ? camera.userData.followCrew === def.id : mode !== 'hide' && (!room || crewTagVisibleInRoom(room, a.pos));
     el.style.visibility = show ? 'visible' : 'hidden';
     el.style.transform = mode === 'small' ? `scale(${CAMERAS.room.tagScale.small})` : '';
 

@@ -19,6 +19,13 @@ import { DebugPanel } from './ui/DebugPanel';
 import { FeedTags } from './ui/FeedTags';
 import { ShipMap } from './ui/ShipMap';
 import { XinTicker } from './ui/XinTicker';
+// P5：联调层（src/live）只从这里接入；ship3d 其余模块不 import live
+import { LiveBridge } from '@/live/LiveBridge';
+import { DirectorDriver } from '@/live/DirectorDriver';
+import { DialogueBox } from '@/live/ui/DialogueBox';
+import { LiveDebugSection } from '@/live/ui/LiveDebugSection';
+import { renderXinCenter, renderXinClock } from '@/live/ui/LiveXin';
+import { VoteLayer } from '@/live/ui/VotePanel';
 
 export function readStageParams(search: string = window.location.search): { layout: StageLayout; debug: boolean } {
   const p = new URLSearchParams(search);
@@ -87,48 +94,53 @@ function Letterbox({ debug }: { debug: boolean }) {
   const initial = cutawayShot(aspect, state.layout === 'landscape' ? CAMERAS.safe.landscape : CAMERAS.safe.feed);
 
   return (
-    <div ref={outer} className="relative h-full w-full overflow-hidden bg-black">
-      {box.w > 0 && (
-        <div
-          className="absolute left-1/2 top-1/2 overflow-hidden"
-          style={{ width: box.w, height: box.h, transform: 'translate(-50%, -50%)', background: PALETTE.background }}
-          data-testid="ship-stage"
-          data-layout={state.layout}
-        >
-          <Canvas
-            dpr={[1, 2]}
-            gl={{ antialias: false, powerPreference: 'high-performance' }}
-            camera={{ fov: initial.fov, near: initial.near ?? CAMERAS.near, far: CAMERAS.far, position: initial.pos }}
-            onCreated={({ gl }) => {
-              // 剖面裁切材质的 clippingPlanes 需要本地裁切（首帧编译前打开，避免重编译）
-              gl.localClippingEnabled = true;
-            }}
-            aria-label="红船·星泊 3D 舞台"
+    <LiveBridge debug={debug}>
+      <div ref={outer} className="relative h-full w-full overflow-hidden bg-black">
+        {box.w > 0 && (
+          <div
+            className="absolute left-1/2 top-1/2 overflow-hidden"
+            style={{ width: box.w, height: box.h, transform: 'translate(-50%, -50%)', background: PALETTE.background }}
+            data-testid="ship-stage"
+            data-layout={state.layout}
           >
-            <ShipScene debug={debug} uiScale={Math.max(s, 0.45)} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />
-          </Canvas>
-          {wall && <FeedTags s={s} />}
-          {/* 横屏：底部导航条；竖屏：顶部 134 → 384 横向全舰缩略导航（外观模式也保留） */}
-          <ShipMap rect={state.layout === 'landscape' ? LANDSCAPE_MAP : MONITOR_WALL.map} s={s} />
-          {!glbReady && (
-            <div
-              className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-caution"
-              style={{ fontSize: Math.max(12, 28 * s), letterSpacing: '0.3em' }}
-              role="status"
-              data-testid="glb-loading"
+            <Canvas
+              dpr={[1, 2]}
+              gl={{ antialias: false, powerPreference: 'high-performance' }}
+              camera={{ fov: initial.fov, near: initial.near ?? CAMERAS.near, far: CAMERAS.far, position: initial.pos }}
+              onCreated={({ gl }) => {
+                // 剖面裁切材质的 clippingPlanes 需要本地裁切（首帧编译前打开，避免重编译）
+                gl.localClippingEnabled = true;
+              }}
+              aria-label="红船·星泊 3D 舞台"
             >
-              [薪] 信号接入中…
-            </div>
-          )}
-          <XinTicker s={s} />
-        </div>
-      )}
-      {debug && (
-        <>
-          <DebugPanel stats={stats} feedStats={wall ? feedCalls : null} />
-          <Stats className="ship3d-stats" />
-        </>
-      )}
-    </div>
+              <ShipScene debug={debug} uiScale={Math.max(s, 0.45)} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />
+            </Canvas>
+            {wall && <FeedTags s={s} />}
+            {/* 横屏：底部导航条；竖屏：顶部 134 → 384 横向全舰缩略导航（外观模式也保留）。
+                P5：VoteLayer 横屏加右栏投票面板，竖屏事件生命周期内用面板替换 ShipMap 区 */}
+            <VoteLayer layout={state.layout} s={s} map={<ShipMap rect={state.layout === 'landscape' ? LANDSCAPE_MAP : MONITOR_WALL.map} s={s} />} />
+            <DialogueBox layout={state.layout} s={s} />
+            {!glbReady && (
+              <div
+                className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-caution"
+                style={{ fontSize: Math.max(12, 28 * s), letterSpacing: '0.3em' }}
+                role="status"
+                data-testid="glb-loading"
+              >
+                [薪] 信号接入中…
+              </div>
+            )}
+            <XinTicker s={s} renderCenter={renderXinCenter} renderClock={renderXinClock} />
+          </div>
+        )}
+        <DirectorDriver />
+        {debug && (
+          <>
+            <DebugPanel stats={stats} feedStats={wall ? feedCalls : null} extra={<LiveDebugSection />} />
+            <Stats className="ship3d-stats" />
+          </>
+        )}
+      </div>
+    </LiveBridge>
   );
 }

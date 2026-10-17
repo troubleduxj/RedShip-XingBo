@@ -5,7 +5,7 @@ import {
   type RoomId,
 } from '../ship.config';
 import {
-  bulkheads, doorFrames, doorWantsOpen, frontCaps, gratingOutline, roomCeilY, roomCode, sectionAt, sectionYs, shellOfRoom, shellStations, signDefs,
+  bulkheads, doorFrames, doorWantsOpen, frontCaps, gratingOutline, roomCeilY, roomCode, roomPlateText, sectionAt, sectionYs, shellOfRoom, shellStations, signDefs,
   slabDefs,
 } from '../scene/interior/layout';
 import { bulkheadGeometry, shellGeometry, slabGeometry } from '../scene/interior/geometry';
@@ -96,7 +96,11 @@ describe('舱内布局（FEAT-003）', () => {
     const t = INTERIOR.bulkheadHalf;
     for (const p of plates) {
       const r = ROOMS[p.room];
-      expect(p.label).toBe(roomCode(p.room));
+      // P5 R2：牌子写 X·NN（中点），roomCode 仍是 X-NN
+      expect(p.label).toBe(roomPlateText(p.room));
+      expect(p.label).toMatch(/^[ABCV]·\d{2}$/);
+      expect(roomCode(p.room)).toMatch(/^[ABCV]-\d{2}$/);
+      expect(p.label).toBe(roomCode(p.room).replace('-', '·'));
       expect(p.h).toBeCloseTo(INTERIOR.plate.h + 2 * INTERIOR.plate.border, 9);
       expect(p.vertical).toBe(true);
       // 隔墙朝舱内的表面：本舱两端的隔墙；舰桥贴 x 35（导航室 / 餐厅隔墙的船首面）

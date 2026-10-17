@@ -93,7 +93,7 @@
     },
     "activity_intent": {
       "type": "string",
-      "enum": ["work", "rest", "social", "patrol", "treat", "event"]
+      "enum": ["work", "rest", "meal", "sleep", "duty", "event"]
     },
     "pct": {"type": "number", "minimum": 0, "maximum": 100},
     "per_crew_pct": {

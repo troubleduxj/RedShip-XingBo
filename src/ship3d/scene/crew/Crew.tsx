@@ -170,6 +170,8 @@ function GlbAvatar({ def, debug, showTag, uiScale }: AvatarProps) {
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
+    // 信物进度按墙钟走（只防切后台回来的超长帧），淡化 / 转身仍用夹到 0.1 的 dt
+    const wallDt = Math.min(rawDt, 1.0);
     const a = world.byId[id];
     const s = live.current;
 
@@ -196,7 +198,7 @@ function GlbAvatar({ def, debug, showTag, uiScale }: AvatarProps) {
       s.anim = initAnim(input);
       s.yaw = atAnchor && s.pose ? s.pose.yaw : a.heading;
     } else {
-      const r = stepAnim(s.anim, input, dt, id);
+      const r = stepAnim(s.anim, input, dt, id, wallDt);
       s.anim = r.s;
       for (const e of r.events) {
         if (e === 'tokenStart') {

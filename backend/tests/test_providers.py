@@ -223,6 +223,25 @@ def test_stream_without_usage_leaves_none(cfg_m2, fake_key):
     provider = _remote(cfg_m2, "openai", rec.transport)
     assert _run(lambda: _stream(provider, _req())) == ["a"]
     assert provider.last_usage is None
+    assert provider.last_finish_reason is None
+
+
+@pytest.mark.parametrize("finish", ["stop", "length"])
+def test_stream_records_finish_reason(cfg_m2, fake_key, finish):
+    payload = _sse(_delta(content='{"a"'),
+                   {"choices": [{"index": 0, "delta": {}, "finish_reason": finish}]},
+                   {"choices": [], "usage": {"total_tokens": 3}}, "[DONE]")
+    provider = _remote(cfg_m2, "deepseek", Recorder(lambda r: httpx.Response(200, content=payload)).transport)
+    assert _run(lambda: _stream(provider, _req())) == ['{"a"']
+    assert provider.last_finish_reason == finish
+
+
+def test_complete_records_finish_reason(cfg_m2, fake_key):
+    body = _ok_body()
+    body["choices"][0]["finish_reason"] = "length"
+    provider = _remote(cfg_m2, "deepseek", Recorder(lambda r: httpx.Response(200, json=body)).transport)
+    assert _run(lambda: _complete(provider, _req())).finish_reason == "length"
+    assert provider.last_finish_reason == "length"
 
 
 def test_stream_http_error_is_classified(cfg_m2, fake_key):
@@ -417,6 +436,48 @@ def test_rate_limiter_spacing():
 def test_rate_limiter_rejects_zero():
     with pytest.raises(ValueError):
         RateLimiter(0)
+    with pytest.raises(ValueError):
+        RateLimiter(60, burst=0)
+
+
+def _limiter_clock():
+    now = [0.0]
+    sleeps = []
+
+    async def sleep(seconds):
+        sleeps.append(seconds)
+        now[0] += seconds
+
+    return now, sleeps, (lambda: now[0]), sleep
+
+
+def test_rate_limiter_token_bucket():
+    """P5 §3.7 #2: 60 rpm, burst 2 -> two requests at once, the third waits 1 s; the bucket
+    refills at 1 token per second up to the burst."""
+    now, sleeps, clock, sleep = _limiter_clock()
+    limiter = RateLimiter(60, 2, clock=clock, sleep=sleep)
+
+    async def go():
+        for _ in range(3):
+            await limiter.acquire()
+        assert sleeps == [pytest.approx(1.0)]
+        now[0] += 10.0                      # idle for long: only `burst` tokens come back
+        for _ in range(3):
+            await limiter.acquire()
+
+    asyncio.run(go())
+    assert sleeps == [pytest.approx(1.0), pytest.approx(1.0)]
+
+
+def test_rate_limiter_concurrent_stages_do_not_wait():
+    now, sleeps, clock, sleep = _limiter_clock()
+    limiter = RateLimiter(60, 2, clock=clock, sleep=sleep)
+
+    async def go():
+        await asyncio.gather(limiter.acquire(), limiter.acquire())
+
+    asyncio.run(go())
+    assert sleeps == []
 
 
 # ---------------------------------------------------------------- mock provider
@@ -578,3 +639,19 @@ def test_mock_requires_context(mock_snapshots, tmp_path):
     provider, _ = _mock(cfg, tmp_path)
     with pytest.raises(ValueError):
         asyncio.run(provider.complete(_req()))
+
+
+def test_mock_truncated_until_max_tokens_grows(mock_snapshots, tmp_path):
+    cfg, _, snap = mock_snapshots
+    provider, llm_cfg = _mock(cfg, tmp_path, "truncated")
+    normal, _ = _mock(cfg, tmp_path)
+    base = llm_cfg.raw["max_tokens"][STAGE1]
+    full = _mock_text(normal, STAGE1, snap)
+    short = asyncio.run(provider.complete(_req(context=snap, max_tokens=base)))
+    assert short.finish_reason == "length" == provider.last_finish_reason
+    assert short.text == full[:len(full) // 2]
+    longer = asyncio.run(provider.complete(_req(context=snap, max_tokens=base + 1)))
+    assert longer.finish_reason == "stop" and longer.text == full
+    chunks = asyncio.run(_stream(provider, _req(context=snap, max_tokens=base)))
+    assert "".join(chunks) == short.text and provider.last_finish_reason == "length"
+    assert normal.last_finish_reason == "stop"

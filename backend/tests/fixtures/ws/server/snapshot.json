@@ -1,0 +1,344 @@
+{
+  "type": "snapshot",
+  "v": 1,
+  "seq": 22,
+  "ts": 191000,
+  "round": 4,
+  "ship_time": {
+    "day": 1,
+    "time": "06:45"
+  },
+  "phase": {
+    "name": "voting",
+    "remaining_ms": 250,
+    "paused": false
+  },
+  "crew": [
+    {
+      "id": "zhou_shenxing",
+      "name": "周慎行",
+      "short": "老周",
+      "stress": 14.1,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    },
+    {
+      "id": "lin_zhiwan",
+      "name": "林知晚",
+      "short": "林知晚",
+      "stress": 11.0,
+      "tier": "calm",
+      "room": "medbay",
+      "intent": "event",
+      "reason": "event",
+      "token": {
+        "triggered": false,
+        "edge": false
+      }
+    },
+    {
+      "id": "su_yan",
+      "name": "苏砚",
+      "short": "苏砚",
+      "stress": 13.0,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    },
+    {
+      "id": "a_li",
+      "name": "阿荔",
+      "short": "阿荔",
+      "stress": 5.9,
+      "tier": "calm",
+      "room": "medbay",
+      "intent": "event",
+      "reason": "event",
+      "token": {
+        "triggered": false,
+        "edge": false
+      }
+    },
+    {
+      "id": "chen_mo",
+      "name": "陈默",
+      "short": "陈默",
+      "stress": 9.9,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    },
+    {
+      "id": "lu_ye",
+      "name": "陆野",
+      "short": "陆野",
+      "stress": 14.1,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    }
+  ],
+  "affinity": {
+    "pairs": [
+      {
+        "source": "zhou_shenxing",
+        "target": "lin_zhiwan",
+        "value": 50.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "su_yan",
+        "value": 42.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "a_li",
+        "value": 50.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "chen_mo",
+        "value": 72.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "lu_ye",
+        "value": 38.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "zhou_shenxing",
+        "value": 55.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "su_yan",
+        "value": 60.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "a_li",
+        "value": 62.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "chen_mo",
+        "value": 52.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "lu_ye",
+        "value": 56.0
+      },
+      {
+        "source": "su_yan",
+        "target": "zhou_shenxing",
+        "value": 50.0
+      },
+      {
+        "source": "su_yan",
+        "target": "lin_zhiwan",
+        "value": 58.0
+      },
+      {
+        "source": "su_yan",
+        "target": "a_li",
+        "value": 48.0
+      },
+      {
+        "source": "su_yan",
+        "target": "chen_mo",
+        "value": 46.0
+      },
+      {
+        "source": "su_yan",
+        "target": "lu_ye",
+        "value": 45.0
+      },
+      {
+        "source": "a_li",
+        "target": "zhou_shenxing",
+        "value": 60.0
+      },
+      {
+        "source": "a_li",
+        "target": "lin_zhiwan",
+        "value": 65.0
+      },
+      {
+        "source": "a_li",
+        "target": "su_yan",
+        "value": 55.0
+      },
+      {
+        "source": "a_li",
+        "target": "chen_mo",
+        "value": 50.0
+      },
+      {
+        "source": "a_li",
+        "target": "lu_ye",
+        "value": 52.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "zhou_shenxing",
+        "value": 75.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "lin_zhiwan",
+        "value": 52.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "su_yan",
+        "value": 45.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "a_li",
+        "value": 46.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "lu_ye",
+        "value": 50.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "zhou_shenxing",
+        "value": 48.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "lin_zhiwan",
+        "value": 55.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "su_yan",
+        "value": 47.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "a_li",
+        "value": 50.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "chen_mo",
+        "value": 52.0
+      }
+    ],
+    "changes": []
+  },
+  "event": {
+    "event": {
+      "event_id": "MICRO_MEDBAY_ROUND",
+      "kind": "micro",
+      "title": "医疗舱巡诊",
+      "location": "medbay",
+      "location_label": "医疗舱",
+      "actors": [
+        "lin_zhiwan",
+        "a_li"
+      ]
+    },
+    "narration": {
+      "broadcast": "【薪·日志】第4回合，医疗舱巡诊，相关人员已就位。",
+      "narration": "警示灯在医疗舱的墙上一明一灭。林知晚、阿荔站在原地，谁都知道这件事拖不过今晚。",
+      "final": true
+    },
+    "options": [
+      {
+        "option_id": "A",
+        "text": "——阿荔，替林医生值半班",
+        "enabled": true
+      },
+      {
+        "option_id": "B",
+        "text": "——林医生，继续独自疏导",
+        "enabled": true
+      }
+    ],
+    "result": null,
+    "tally": {
+      "counts": {
+        "A": 3,
+        "B": 0
+      },
+      "valid": 3
+    }
+  },
+  "recent_xin": [
+    {
+      "kind": "system",
+      "text": "第1回合 · 舰时 06:00 · 船上无事",
+      "final": true
+    },
+    {
+      "kind": "system",
+      "text": "第2回合 · 舰时 06:15 · 船上无事",
+      "final": true
+    },
+    {
+      "kind": "system",
+      "text": "第3回合 · 舰时 06:30 · 船上无事",
+      "final": true
+    },
+    {
+      "kind": "preview",
+      "text": "【薪·日志】第4回合，医疗舱巡诊，相关人员已就位。",
+      "stream_id": "preview-4",
+      "final": true
+    }
+  ],
+  "recent_dialogue": [
+    {
+      "line_id": "r3-1",
+      "speaker": "lu_ye",
+      "line": "这一勺给你，别客气。",
+      "room": "mess",
+      "stress_tier": "calm",
+      "token_edge": false,
+      "event_id": null,
+      "intent": "meal",
+      "source": "template",
+      "duration_ms": 2500
+    }
+  ],
+  "config": {
+    "tick_seconds": 60.0,
+    "time_scale": 1.0,
+    "vote": {
+      "preview_s": 10,
+      "window_s": 25,
+      "buffer_s": 2,
+      "min_valid": 3,
+      "fusion": "weighted"
+    }
+  },
+  "state_hash": "3a462675f68214fe920b53665541f744824f97f674dd5539f8dea99225872fa0"
+}

@@ -1,7 +1,7 @@
 /* ============================================================
    《红船·星泊》船员静态配置（6 人；船长席空置，不建角色）
    ============================================================ */
-import { CABINS, CAPSULE, type CrewId, type RoomId } from './ship.config';
+import { CABINS, CAPSULE, type AnchorKind, type CrewId, type RoomId } from './ship.config';
 
 export type { CrewId } from './ship.config';
 
@@ -54,6 +54,27 @@ export const CREW_BODY = {
   pools: { home: 0.5, public: 0.3, cabin: 0.2 },
   /** 近层偏好：候选舱室权重 = 1 / (1 + nearBias · 相隔甲板数)，0 为均匀；减轻电梯负载 */
   nearBias: 0.6,
+};
+
+/** 位置意图（与后端 params.yaml world.activity_intents / ws 协议 intent 枚举一致） */
+export type CrewIntent = 'work' | 'rest' | 'meal' | 'sleep' | 'duty' | 'event';
+
+/**
+ * 调度器「后端目标」模式（P5 plan §6.2）：意图 → 锚点偏好（先到先选，最后才用其它类型的空锚点）、
+ * 舱室溢出表（目标舱没有空锚点时改去的舱）。放在 ship3d 内，src/live/live.config.ts 只做 re-export。
+ */
+export const CREW_DIRECTIVE = {
+  anchorPrefs: {
+    sleep: ['bed'],
+    meal: ['seat', 'stand'],
+    work: ['console', 'stand', 'seat'],
+    duty: ['console', 'stand', 'seat'],
+    rest: ['seat', 'stand'],
+    event: ['stand', 'console', 'seat'],
+  } as Record<CrewIntent, AnchorKind[]>,
+  overflow: { mess: 'galley', medbay: 'counsel' } as Partial<Record<RoomId, RoomId>>,
+  /** 目标舱及溢出舱都没有空锚点时，原地再等多少 s 重试 */
+  retry: 2,
 };
 
 /** 名牌压力档位（与后端一致） */

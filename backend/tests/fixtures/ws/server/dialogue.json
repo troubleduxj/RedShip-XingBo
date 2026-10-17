@@ -1,0 +1,16 @@
+{
+  "type": "dialogue",
+  "v": 1,
+  "seq": 7,
+  "ts": 120000,
+  "line_id": "r3-1",
+  "speaker": "lu_ye",
+  "line": "这一勺给你，别客气。",
+  "room": "mess",
+  "stress_tier": "calm",
+  "token_edge": false,
+  "event_id": null,
+  "intent": "meal",
+  "source": "template",
+  "duration_ms": 2500
+}

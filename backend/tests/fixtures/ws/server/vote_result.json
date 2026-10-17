@@ -1,0 +1,39 @@
+{
+  "type": "vote_result",
+  "v": 1,
+  "seq": 126,
+  "ts": 217000,
+  "event_id": "MICRO_MEDBAY_ROUND",
+  "source": "vote",
+  "chosen_option": "A",
+  "chosen_text": "——阿荔，替林医生值半班",
+  "counts": {
+    "A": 3,
+    "B": 0
+  },
+  "valid": 3,
+  "min_valid": 3,
+  "breakdown": {
+    "rule": "weighted",
+    "weights": {
+      "poll": 0.7,
+      "preset": 0.3
+    },
+    "valid": 3,
+    "min_valid": 3,
+    "per_option": {
+      "A": {
+        "votes": 3,
+        "share": 1.0,
+        "pref": 1.0,
+        "fused": 1.0
+      },
+      "B": {
+        "votes": 0,
+        "share": 0.0,
+        "pref": 0.0,
+        "fused": 0.0
+      }
+    }
+  }
+}

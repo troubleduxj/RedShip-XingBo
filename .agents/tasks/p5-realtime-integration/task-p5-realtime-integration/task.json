@@ -1,0 +1,7 @@
+{
+  "task_id": "task-p5-realtime-integration",
+  "task_description": "《红船·星泊》P5 前后端联调：后端新增 WebSocket 实时服务（python -m redship_engine serve），规则引擎 + LLM 叙事按 tick 推进并驱动 3D 舞台；文档 B 投票流程（10 s 预告 / 25 s 投票 / 2 s 缓冲 / 票数不足回退 auto_agent，poll_weight/preset_weight 融合）；船员位置意图（作息表 + 压力 + 事件 + 禁入）；协议 redship.stage v1（schema 两份 + 共享 fixtures）；前端 WS 客户端（重连 / 本地回退 / 快照优先）、「薪」播报条、占位立绘对话框、投票面板、祭台全息、自动导播、调试面板模拟观众；修 M3 六条 minor 与 P4 六条遗留；一键启动 scripts/dev.ps1 与 OBS 说明；运行期验证写 .agents/tasks/p5-verify.md、截图 .agents/screenshots/p5/。施工依据 d:\\Projects\\redship\\.agents\\tasks\\p5-realtime-integration\\plan.md。",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006"],
+  "blocked_reason": null
+}

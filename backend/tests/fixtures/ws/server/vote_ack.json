@@ -1,0 +1,10 @@
+{
+  "type": "vote_ack",
+  "v": 1,
+  "seq": 0,
+  "ts": 0,
+  "event_id": "EVT_ENGINE_OVERLOAD",
+  "user_id": "sim-1",
+  "accepted": false,
+  "reason": "duplicate"
+}

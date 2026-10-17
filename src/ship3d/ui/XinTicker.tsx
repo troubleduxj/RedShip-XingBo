@@ -15,7 +15,20 @@ function useClock() {
   return now;
 }
 
-export function XinTicker({ s }: { s: number }) {
+/**
+ * P5：联调层通过两个 render prop 接入（ShipStage 传入，ship3d 不 import live）：
+ * renderCenter(label) 画中间文本区（live 时打字机播报，队列空 / local 时回到机位标签 label）；
+ * renderClock(local) 画右侧舰时（live 时后端 ship_time，否则本机时间 local）。不传时与 P4 相同。
+ */
+export function XinTicker({
+  s,
+  renderCenter,
+  renderClock,
+}: {
+  s: number;
+  renderCenter?: (label: string) => React.ReactNode;
+  renderClock?: (local: string) => React.ReactNode;
+}) {
   const { state } = useShipStage();
   const snapshot = useWorldSnapshot();
   const now = useClock();
@@ -47,10 +60,10 @@ export function XinTicker({ s }: { s: number }) {
         REC
       </span>
       <span className="xin-flicker min-w-0 flex-1 truncate" data-testid="xin-ticker">
-        {text}
+        {renderCenter ? renderCenter(text) : text}
       </span>
       <span className="shrink-0" style={{ color: PALETTE.crtGreen, textShadow: `0 0 ${6 * s}px ${PALETTE.crtGreen}aa`, fontSize: 22 * s }}>
-        舰时 {time}
+        舰时 {renderClock ? renderClock(time) : time}
       </span>
       {/* 扫描线 */}
       <span

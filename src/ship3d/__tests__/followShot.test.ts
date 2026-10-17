@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CREW_BODY } from '../crew.config';
+import { CABIN_OF, CREW_BODY } from '../crew.config';
+import { computeShot, shotCutAndTag } from '../scene/CameraRig';
+import { ShipWorld } from '../sim/scheduler';
+import { followShotState } from '../stage/stageReducer';
 import {
-  CAMERAS, DOOR_LINE_Z, ELEVATOR, FEED_ASPECT, LAYERS, RIDE_SLOTS, ROOMS, ROOM_IDS, SLAB_T, VIEW_DECKS, WAIT_SLOTS,
-  deckFloorY, deckTopY, followShot, hullHalfWidth, shotNdc, type Shot, type Vec3,
+  CAMERAS, DOOR_LINE_Z, ELEVATOR, FEED_ASPECT, LAYERS, NO_SAFE, RIDE_SLOTS, ROOMS, ROOM_IDS, SHOT_LAYERS, SLAB_T, VIEW_DECKS, WAIT_SLOTS,
+  deckFloorY, deckTopY, followShot, hullHalfWidth, roomShot, roomTagMode, shotNdc, type Shot, type Vec3,
 } from '../ship.config';
 
 const R = CREW_BODY.radius;
@@ -138,5 +141,62 @@ describe('followShot · 电梯流程', () => {
         expect(hit, `${d} (${x}, ${z})`).toBe(false);
       }
     }
+  });
+});
+
+describe('computeShot · 跟随镜头遮罩（P5 D14）', () => {
+  it('舱内 idle：借用该舱 cams[0] 的 roomShot（SHOT_LAYERS.room、roomCut = 该舱、tagMode = 该舱 wide）', () => {
+    const w = new ShipWorld(1);
+    for (const a of w.crew) {
+      const room = CABIN_OF[a.id];
+      expect(a.state).toBe('idle');
+      const shot = followShotState(a.id);
+      expect(shot.id).toBe(`CAM-TRK-${a.id}`);
+      for (const aspect of ASPECTS) {
+        const s = computeShot(shot, aspect, w, 0);
+        const r = roomShot(room, 0, aspect, NO_SAFE);
+        expect(s.layers).toEqual(SHOT_LAYERS.room);
+        expect(s.pos).toEqual(r.pos);
+        expect(s.target).toEqual(r.target);
+        expect(s.fov).toBe(r.fov);
+      }
+      // 横屏：与舱室镜头一样让出播报条与 ShipMap
+      expect(computeShot(shot, 16 / 9, w, 0, 'landscape').target).toEqual(roomShot(room, 0, 16 / 9, CAMERAS.safe.landscape).target);
+      expect(shotCutAndTag(shot, w)).toEqual({ roomCut: room, tagMode: roomTagMode(room, 0) });
+    }
+  });
+
+  it('走廊 walking：close 层跟随机位，tagMode = self', () => {
+    const w = new ShipWorld(1);
+    const a = w.crew[0];
+    a.state = 'walking';
+    a.deck = 'A';
+    a.pos = { x: 15, y: deckFloorY('A'), z: DOOR_LINE_Z.A };
+    const shot = followShotState(a.id);
+    const s = computeShot(shot, 16 / 9, w, 0);
+    expect(s.layers).toEqual(SHOT_LAYERS.close);
+    expect(s.pos).toEqual(followShot(a.pos, false, 16 / 9).pos);
+    expect(shotCutAndTag(shot, w)).toEqual({ roomCut: null, tagMode: 'self' });
+    // 舱内但在走动（未 idle）：仍是跟随机位
+    a.deck = 'C';
+    a.pos = { ...w.crew[1].pos };
+    expect(computeShot(shot, 16 / 9, w, 0).layers).toEqual(SHOT_LAYERS.close);
+  });
+
+  it('电梯中：仍是井道机位，tagMode = self', () => {
+    const w = new ShipWorld(1);
+    const a = w.crew[0];
+    const y0 = deckFloorY('B');
+    a.state = 'riding';
+    a.deck = 'B';
+    a.pos = { x: RIDE_SLOTS[0][0], y: y0, z: RIDE_SLOTS[0][2] };
+    const shot = followShotState(a.id);
+    const s = computeShot(shot, 16 / 9, w, 0);
+    const e = CAMERAS.follow.elevator;
+    expect(s.layers).toEqual(SHOT_LAYERS.close);
+    expect(s.pos[0]).toBe(ELEVATOR.car.x);
+    expect(s.pos[2]).toBe(e.z);
+    expect(s.pos[1]).toBeCloseTo(w.elevator.y + e.up, 9);
+    expect(shotCutAndTag(shot, w).tagMode).toBe('self');
   });
 });

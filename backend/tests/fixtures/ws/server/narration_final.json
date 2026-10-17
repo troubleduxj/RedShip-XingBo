@@ -1,0 +1,11 @@
+{
+  "type": "narration_final",
+  "v": 1,
+  "seq": 15,
+  "ts": 180000,
+  "event_id": "MICRO_MEDBAY_ROUND",
+  "broadcast": "【薪·日志】第4回合，医疗舱巡诊，相关人员已就位。",
+  "narration": "警示灯在医疗舱的墙上一明一灭。林知晚、阿荔站在原地，谁都知道这件事拖不过今晚。",
+  "fallback": false,
+  "replace": false
+}

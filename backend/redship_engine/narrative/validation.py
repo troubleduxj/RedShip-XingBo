@@ -10,8 +10,9 @@ Known limits (also in the README):
 - forbidden_voice entries describe a tone ("多话", "情绪化倾诉"). Only literal occurrences of
   narrative.forbidden_phrases and of the entries themselves are caught; the tone itself cannot
   be judged by string matching.
-- "Meaning preserved" for stage 2 is only checked through crew names: names in the skeleton
-  must stay, no new names may appear. Anything subtler needs human review or a second model.
+- "Meaning preserved" for stage 2 is only checked through the crew members addressed: the
+  set of crew named in the skeleton (name, short name or narrative.name_aliases, e.g. 林医生)
+  must equal the set named in the text. Anything subtler needs human review or a second model.
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ STAGE1_OUTPUT_SCHEMA = "stage1_output_schema"
 STAGE2_OUTPUT_SCHEMA = "stage2_output_schema"
 OUTPUT_REASONS = frozenset({
     "invalid_json", "schema", "length", "option_set", "causal_tag_mismatch", "name_changed",
-    "option_leak", "unknown_speaker", "token_missing", "forbidden_voice",
+    "option_leak", "unknown_speaker", "token_missing", "forbidden_voice", "truncated",
 })
 WARN_JSON_EXTRACTED = "json_extracted"
 WARN_TOKEN_OUTSIDE_EDGE = "token_outside_edge"
@@ -214,12 +215,19 @@ class _TagScanner:
         return cleaned
 
 
-def _crew_names(cfg: Config) -> tuple[str, ...]:
-    names = set()
-    for char in cfg.params["characters"].values():
-        names.add(char["short"])
-        names.add(char["name"])
-    return tuple(sorted(names, key=len, reverse=True))
+def _crew_terms(cfg: Config, llm_cfg: LlmConfig) -> tuple[tuple[str, str], ...]:
+    """(term, crew_id) for every name, short name and narrative.name_aliases entry."""
+    aliases = llm_cfg.raw["narrative"]["name_aliases"]
+    terms: dict[str, str] = {}
+    for cid, char in cfg.params["characters"].items():
+        for term in (char["name"], char["short"], *aliases.get(cid, ())):
+            terms[term] = cid
+    return tuple(sorted(terms.items(), key=lambda item: (-len(item[0]), item[0])))
+
+
+def _crew_in(text: str, terms: tuple[tuple[str, str], ...]) -> set[str]:
+    """Crew members addressed in text by any of their names (P5 §3.7 #5)."""
+    return {cid for term, cid in terms if term in text}
 
 
 # ---------------------------------------------------------------- stage 1
@@ -350,11 +358,11 @@ def validate_stage2(obj: Any, snapshot: Mapping[str, Any], llm_cfg: LlmConfig, c
     for option in obj["options"]:
         _check_length(option["text"], max_chars, f"option {option['option_id']}")
 
-    names = _crew_names(cfg)
+    terms = _crew_terms(cfg, llm_cfg)
     for option in obj["options"]:
         skeleton = enabled[option["option_id"]]["skeleton_text"]
-        in_skeleton = {n for n in names if n in skeleton}
-        in_text = {n for n in names if n in option["text"]}
+        in_skeleton = _crew_in(skeleton, terms)
+        in_text = _crew_in(option["text"], terms)
         if in_skeleton - in_text:
             raise OutputInvalid("name_changed",
                                 f"option {option['option_id']} dropped {sorted(in_skeleton - in_text)}")

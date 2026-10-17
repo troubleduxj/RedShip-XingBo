@@ -324,6 +324,62 @@ def test_stage1_tone_violation_is_a_known_limit(world):
     assert not result.fallback and result.dialogue[0]["speaker"] == zhou
 
 
+# ---------------------------------------------------------------- P5 §3.7 #4 / #5
+
+def _lin(cfg):
+    return next(cid for cid, c in cfg.params["characters"].items() if c["name"] == "林知晚")
+
+
+def _lin_line(world, line):
+    """Stage 1 object for the first snapshot that involves 林知晚, with her saying `line`."""
+    lin = _lin(world[0])
+    snap = next(s for s in world[2] if lin in s["crew_state"])
+    obj = good_stage1(snap, world[1])
+    obj["dialogue"] = [{"speaker": lin, "line": line}]
+    return snap, obj
+
+
+def test_stage1_scroll_is_not_a_forbidden_phrase(world):
+    snap, obj = _lin_line(world, "屏幕在滚动，读数还在涨。")
+    assert not _s1(world, snap, obj).fallback
+
+
+@pytest.mark.parametrize("line", ["你滚吧。", "滚开，别碰他。"])
+def test_stage1_rude_lines_are_forbidden(world, line):
+    snap, obj = _lin_line(world, line)
+    assert _reason(_s1, world, snap, obj) == "forbidden_voice"
+
+
+def _alias_option(world):
+    """(snapshot, enabled option) whose skeleton addresses only 林知晚, through the alias 林医生."""
+    cfg = world[0]
+    others = [n for c in cfg.params["characters"].values() if c["name"] != "林知晚"
+              for n in (c["name"], c["short"])]
+    for snap in world[2]:
+        for option in snap["allowed_options"]:
+            text = option["skeleton_text"]
+            if option["enabled"] and "林医生" in text and not any(n in text for n in others):
+                return snap, option
+    raise AssertionError("no option addressing 林医生 alone")
+
+
+def test_stage2_alias_rewrite_keeps_crew(world):
+    snap, option = _alias_option(world)
+    obj = good_stage2(snap)
+    target = next(o for o in obj["options"] if o["option_id"] == option["option_id"])
+    target["text"] = option["skeleton_text"].replace("林医生", "林知晚")
+    result = _s2(world, snap, obj)
+    assert next(o for o in result.options if o["option_id"] == option["option_id"])["text"] == target["text"]
+
+
+def test_stage2_alias_dropped_is_name_changed(world):
+    snap, option = _alias_option(world)
+    obj = good_stage2(snap)
+    target = next(o for o in obj["options"] if o["option_id"] == option["option_id"])
+    target["text"] = option["skeleton_text"].replace("林医生", "你")
+    assert _reason(_s2, world, snap, obj) == "name_changed"
+
+
 # ---------------------------------------------------------------- prompt rendering
 
 @pytest.fixture(scope="module")

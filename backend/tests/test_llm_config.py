@@ -92,6 +92,55 @@ def test_bad_base_url_scheme(cfg_m2):
         llm_config.load_llm_config(None, cfg_m2, provider="custom", model="m", base_url="ftp://x.example.test")
 
 
+# ---------------------------------------------------------------- P5 §3.7 new keys
+
+def test_p5_defaults(llm_cfg, cfg_m2):
+    raw = llm_cfg.raw
+    assert raw["stream_idle_timeout_seconds"] == 6.0
+    assert raw["rate_limit"]["burst"] == 2
+    assert raw["length_retry_factor"] == 1.5
+    assert thaw(raw["max_tokens_cap"]) == {"stage1": 1600, "stage2": 600}
+    assert set(raw["narrative"]["name_aliases"]) == set(cfg_m2.params["crew_order"])
+    assert "林医生" in raw["narrative"]["name_aliases"]["lin_zhiwan"]
+    assert all(len(p) >= 2 for phrases in raw["narrative"]["forbidden_phrases"].values() for p in phrases)
+
+
+def test_single_char_forbidden_phrase_is_rejected(cfg_m2, tmp_path):
+    path = _write_llm(tmp_path, {"narrative": {"forbidden_phrases": {"lin_zhiwan": ["滚"]}}})
+    with pytest.raises(ConfigError) as info:
+        llm_config.load_llm_config(path, cfg_m2)
+    assert info.value.key_path[:3] == ("narrative", "forbidden_phrases", "lin_zhiwan")
+
+
+@pytest.mark.parametrize("aliases, key_path", [
+    ({"captain": ["船长"]}, ("narrative", "name_aliases", "captain")),
+    ({"su_yan": ["林医生"]}, ("narrative", "name_aliases", "su_yan", 0)),
+    ({"a_li": ["陈默"]}, ("narrative", "name_aliases", "a_li", 0)),
+], ids=["extra-key", "alias-of-two", "other-crew-name"])
+def test_bad_name_aliases(cfg_m2, tmp_path, aliases, key_path):
+    path = _write_llm(tmp_path, {"narrative": {"name_aliases": aliases}})
+    with pytest.raises(ConfigError) as info:
+        llm_config.load_llm_config(path, cfg_m2)
+    assert info.value.key_path == key_path
+
+
+def test_max_tokens_cap_below_max_tokens(cfg_m2, tmp_path):
+    path = _write_llm(tmp_path, {"max_tokens_cap": {"stage2": 200}})
+    with pytest.raises(ConfigError) as info:
+        llm_config.load_llm_config(path, cfg_m2)
+    assert info.value.key_path == ("max_tokens_cap", "stage2")
+
+
+def test_env_name_keys_allowed_only_when_asked(tmp_path):
+    doc = {"auth": {"token_env": "REDSHIP_WS_TOKEN"}}
+    llm_config.check_no_plaintext_secrets(doc, tmp_path / "serve.yaml", allow_env_names=True)
+    with pytest.raises(ConfigError):
+        llm_config.check_no_plaintext_secrets(doc, tmp_path / "llm.yaml")
+    with pytest.raises(ConfigError):
+        llm_config.check_no_plaintext_secrets({"auth": {"token": "x"}}, tmp_path / "serve.yaml",
+                                              allow_env_names=True)
+
+
 # ---------------------------------------------------------------- .env
 
 def test_load_dotenv_does_not_override(tmp_path, monkeypatch):

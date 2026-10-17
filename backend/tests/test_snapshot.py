@@ -289,7 +289,7 @@ def test_room_labels_missing_key(tmp_path, cfg_m2):
 
 @pytest.mark.parametrize("table", ["token_keywords", "forbidden_phrases"])
 def test_per_crew_table_extra_key(tmp_path, cfg_m2, table):
-    path = _write_llm(tmp_path, {"narrative": {table: {"captain": ["x"]}}})
+    path = _write_llm(tmp_path, {"narrative": {table: {"captain": ["xx"]}}})   # forbidden_phrases need ≥ 2 chars
     with pytest.raises(ConfigError) as info:
         llm_config.load_llm_config(path, cfg_m2)
     assert info.value.key_path == ("narrative", table, "captain")

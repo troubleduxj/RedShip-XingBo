@@ -80,7 +80,19 @@ def _narrator(args, cfg):
     return llm_cfg, llm_client.NarrativeClient(provider, llm_cfg, cfg)
 
 
+def engine_from_args(args, milestone: int | None = None):
+    """(cfg, engine) from the --params / --init-state / --tag-catalog / --events / --seed
+    options of args, starting from the initial state. Raises ConfigError. Used by serve."""
+    cfg = load_config(args.params, args.init_state, args.tag_catalog, args.events,
+                      milestone=milestone, seed=args.seed)
+    return cfg, rule_engine.build_engine(cfg, StateStore.from_config(cfg))
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "serve":
+        from .live import cli_serve       # the serve subcommand has its own parser
+        return cli_serve.main(argv[1:])
     args = build_parser().parse_args(argv)
     m3 = args.run is not None
     if not m3 and any(getattr(args, name) is not None for name in LLM_OPTIONS):

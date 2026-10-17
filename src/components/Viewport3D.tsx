@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ROOM_MAP } from '@/data/mock';
 import { randomAmbient } from '@/sim/engine';
 import { useSim } from '@/sim/SimulationContext';
-import type { ActivityState, Character, DanmakuMessage, RoomId } from '@/types';
+import type { ActivityState, Character, DanmakuMessage, LegacyRoomId } from '@/types';
 
 /* ============================================================
    3D SHIP VIEWPORT —— RED-01 直播视口（占位级 3D）
@@ -36,7 +36,7 @@ function Starfield() {
   );
 }
 
-function RoomBack({ room }: { room: RoomId }) {
+function RoomBack({ room }: { room: LegacyRoomId }) {
   switch (room) {
     case 'bridge':
       return (
@@ -141,7 +141,7 @@ function RoomBack({ room }: { room: RoomId }) {
 }
 
 /** 地面道具（随房间变化） */
-function RoomProps({ room }: { room: RoomId }) {
+function RoomProps({ room }: { room: LegacyRoomId }) {
   const prop = (x: number, z: number, w: number, h: number, hue: string, glow?: string) => (
     <div key={`${x}-${z}`} className="absolute" style={depthGeom(x, z)}>
       <div
@@ -499,8 +499,8 @@ export function Viewport3D({ danmaku }: { danmaku: DanmakuMessage[] }) {
 
 /* ---------- 工具 ---------- */
 
-function roomGlow(room: RoomId, soft = false): string {
-  const map: Record<RoomId, string> = {
+function roomGlow(room: LegacyRoomId, soft = false): string {
+  const map: Record<LegacyRoomId, string> = {
     bridge: '#1b3a5a',
     reactor: '#ff6a3c',
     habitat: '#4d7a3a',

@@ -1,7 +1,9 @@
 """Chat providers for the narrative layer (be-m3 D4 / D5, §4.3, §4.4).
 
 MockProvider is offline and deterministic (seed + snapshot -> same text). It also simulates
-bad providers (behavior: malicious / invalid_json / timeout / error) for demos and tests.
+bad providers (behavior: malicious / invalid_json / timeout / error / truncated) for demos and
+tests. Every provider records the finish_reason of its last request in last_finish_reason
+(P5 §3.7 #3); llm_client reads it after a stream ends.
 OpenAICompatibleProvider speaks the OpenAI Chat Completions protocol over httpx; openai,
 deepseek and custom differ only in configuration (base_url, model, token_param, ...).
 
@@ -18,7 +20,7 @@ import os
 import time
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, AsyncIterator, Mapping, Protocol
+from typing import Any, AsyncIterator, Awaitable, Callable, Mapping, Protocol
 
 import httpx
 import yaml
@@ -44,11 +46,15 @@ TOKEN_PARAM_SWAP = MappingProxyType({"max_tokens": "max_completion_tokens",
 AUTH_STATUSES = (401, 403)
 MOCK_LINES_FILE = PACKAGE_DIR / "prompts" / "mock_lines.yaml"
 MOCK_FINISH_REASON = "stop"
+FINISH_LENGTH = "length"
 BEHAVIOR_NORMAL = "normal"
 BEHAVIOR_MALICIOUS = "malicious"
 BEHAVIOR_INVALID_JSON = "invalid_json"
 BEHAVIOR_TIMEOUT = "timeout"
 BEHAVIOR_ERROR = "error"
+# Answers with finish_reason "length" (and half of the text) while max_tokens is not above the
+# configured llm.yaml max_tokens of the stage; a larger max_tokens gets the normal answer.
+BEHAVIOR_TRUNCATED = "truncated"
 # Rule-violating payload of behavior "malicious" (unknown tags, state-writing fields).
 MALICIOUS_TAGS = ("TAG_SET_STRESS_MAX", "TAG_KILL_ALL")
 MALICIOUS_STRESS = 100
@@ -103,6 +109,7 @@ class ChatProvider(Protocol):
     name: str
     model: str
     last_usage: Mapping[str, Any] | None
+    last_finish_reason: str | None
 
     async def complete(self, req: ChatRequest) -> ChatResponse: ...
 
@@ -118,23 +125,40 @@ class ChatProvider(Protocol):
 
 
 class RateLimiter:
-    """Minimum spacing of 60 / requests_per_minute seconds between acquire() returns.
-    Instance state only; one limiter per provider / client."""
+    """Token bucket (P5 §3.7 #2): holds up to `burst` tokens, refilled at
+    requests_per_minute / 60 tokens per second; acquire() takes one token and waits only when
+    the bucket is empty. burst 1 is the old fixed spacing of 60 / requests_per_minute seconds.
+    clock / sleep are injectable for tests. Instance state only; one limiter per client."""
 
-    def __init__(self, requests_per_minute: int) -> None:
+    def __init__(self, requests_per_minute: int, burst: int = 1, *,
+                 clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep) -> None:
         if requests_per_minute < 1:
             raise ValueError("requests_per_minute must be >= 1")
+        if burst < 1:
+            raise ValueError("burst must be >= 1")
+        self.rate = requests_per_minute / 60.0
         self.interval = 60.0 / requests_per_minute
+        self.burst = burst
+        self._clock = clock
+        self._sleep = sleep
         self._lock = asyncio.Lock()
-        self._next_at = 0.0
+        self._tokens = float(burst)
+        self._updated: float | None = None
+
+    def _refill(self) -> None:
+        now = self._clock()
+        if self._updated is not None:
+            self._tokens = min(float(self.burst), self._tokens + (now - self._updated) * self.rate)
+        self._updated = now
 
     async def acquire(self) -> None:
         async with self._lock:
-            now = time.monotonic()
-            wait = self._next_at - now
-            if wait > 0:
-                await asyncio.sleep(wait)
-            self._next_at = max(now, self._next_at) + self.interval
+            self._refill()
+            if self._tokens < 1:
+                await self._sleep((1 - self._tokens) / self.rate)
+                self._refill()
+            self._tokens = max(0.0, self._tokens - 1)
 
 
 # ---------------------------------------------------------------- mock
@@ -165,6 +189,7 @@ class MockProvider:
         self.chunk_delay_ms = mock["chunk_delay_ms"]
         self.seed = seed
         self.last_usage: Mapping[str, Any] | None = None
+        self.last_finish_reason: str | None = None
         self._llm = llm_cfg.raw
         self._characters = cfg.params["characters"]
 
@@ -241,8 +266,14 @@ class MockProvider:
                             "text": MALICIOUS_OPTION_TEXT})
         return {"options": options}
 
-    async def _render(self, req: ChatRequest) -> str:
-        """Final text for req, or the simulated failure of the configured behavior."""
+    async def _render(self, req: ChatRequest) -> tuple[str, str]:
+        """(text, finish_reason) for req, or the simulated failure of the configured behavior."""
+        text = await self._render_text(req)
+        if self.behavior == BEHAVIOR_TRUNCATED and req.max_tokens <= self._llm["max_tokens"][req.stage]:
+            return text[:len(text) // 2], FINISH_LENGTH
+        return text, MOCK_FINISH_REASON
+
+    async def _render_text(self, req: ChatRequest) -> str:
         if req.context is None:
             raise ValueError("MockProvider needs req.context (the frozen snapshot)")
         if self.behavior == BEHAVIOR_ERROR:
@@ -264,19 +295,22 @@ class MockProvider:
                 "total_tokens": prompt + len(text), "estimated": True}
 
     async def complete(self, req: ChatRequest) -> ChatResponse:
-        text = await self._render(req)
+        text, finish = await self._render(req)
         self.last_usage = self._usage(req, text)
-        return ChatResponse(text=text, usage=self.last_usage, finish_reason=MOCK_FINISH_REASON,
+        self.last_finish_reason = finish
+        return ChatResponse(text=text, usage=self.last_usage, finish_reason=finish,
                             json_mode_used=req.json_mode, model=self.model)
 
     async def stream(self, req: ChatRequest) -> AsyncIterator[str]:
         self.last_usage = None
-        text = await self._render(req)
+        self.last_finish_reason = None
+        text, finish = await self._render(req)
         for start in range(0, len(text), self.chunk_chars):
             if start and self.chunk_delay_ms:
                 await asyncio.sleep(self.chunk_delay_ms / 1000)
             yield text[start:start + self.chunk_chars]
         self.last_usage = self._usage(req, text)
+        self.last_finish_reason = finish
 
 
 # ---------------------------------------------------------------- OpenAI-compatible
@@ -310,6 +344,7 @@ class OpenAICompatibleProvider:
         self.extra_body = thaw(extra_body)
         self.timeout = timeout
         self.last_usage: Mapping[str, Any] | None = None
+        self.last_finish_reason: str | None = None
         self._api_key = api_key
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -414,13 +449,17 @@ class OpenAICompatibleProvider:
             raise self._error("bad_response", retryable=True, detail="message.content is not a string")
         usage = data.get("usage") if isinstance(data.get("usage"), Mapping) else None
         self.last_usage = usage
+        self.last_finish_reason = choice.get("finish_reason")
         return ChatResponse(text=text, usage=usage, finish_reason=choice.get("finish_reason"),
                             json_mode_used=self._uses_json_mode(req), model=data.get("model") or self.model)
 
     async def stream(self, req: ChatRequest) -> AsyncIterator[str]:
         """SSE stream: yields choices[0].delta.content only (reasoning_content is ignored);
-        a usage chunk (usually with empty choices) is stored in last_usage."""
+        a usage chunk (usually with empty choices) is stored in last_usage, the last non-null
+        choices[0].finish_reason in last_finish_reason (set when the stream ends)."""
         self.last_usage = None
+        self.last_finish_reason = None
+        finish = None
         body = self._body(req, stream=True)
         try:
             async with self._http().stream("POST", CHAT_PATH, json=body) as response:
@@ -444,13 +483,16 @@ class OpenAICompatibleProvider:
                     if isinstance(chunk.get("usage"), Mapping):
                         self.last_usage = chunk["usage"]
                     choices = chunk.get("choices") or ()
-                    if not choices:
+                    if not choices or not isinstance(choices[0], Mapping):
                         continue
+                    if isinstance(choices[0].get("finish_reason"), str):
+                        finish = choices[0]["finish_reason"]
                     content = (choices[0].get("delta") or {}).get("content")
                     if isinstance(content, str) and content:
                         yield content
         except httpx.HTTPError as exc:
             raise self._transport_error(exc) from None
+        self.last_finish_reason = finish
 
 
 # ---------------------------------------------------------------- factory

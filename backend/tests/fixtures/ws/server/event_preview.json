@@ -1,0 +1,19 @@
+{
+  "type": "event_preview",
+  "v": 1,
+  "seq": 8,
+  "ts": 180000,
+  "round": 4,
+  "event": {
+    "event_id": "MICRO_MEDBAY_ROUND",
+    "kind": "micro",
+    "title": "医疗舱巡诊",
+    "location": "medbay",
+    "location_label": "医疗舱",
+    "actors": [
+      "lin_zhiwan",
+      "a_li"
+    ]
+  },
+  "preview_ms": 10000
+}

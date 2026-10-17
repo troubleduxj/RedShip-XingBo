@@ -1,0 +1,14 @@
+{
+  "type": "vote_tally",
+  "v": 1,
+  "seq": 18,
+  "ts": 190000,
+  "event_id": "MICRO_MEDBAY_ROUND",
+  "phase": "voting",
+  "counts": {
+    "A": 0,
+    "B": 0
+  },
+  "valid": 0,
+  "remaining_ms": 25000
+}

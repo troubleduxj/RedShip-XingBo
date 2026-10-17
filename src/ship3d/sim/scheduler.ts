@@ -4,8 +4,9 @@
    池内候选全部经 canEnter 过滤（别人的居住舱、sealed 舱永不入选，armory 只有 lu_ye），
    再按近层偏好加权（CREW_BODY.nearBias）抽舱室，减轻单轿厢负载。锚点有占用表。
    抽中的池没有空锚点时，按剩余权重依次退到其它池。
+   P5：mode = 'remote' 时按后端 directive（room + intent）调度，规则见 remoteIdle 与 plan §6.2。
    ============================================================ */
-import { CABIN_OF, CREW, CREW_BODY, CREW_SPAWN, PUBLIC_ROOMS } from '../crew.config';
+import { CABIN_OF, CREW, CREW_BODY, CREW_DIRECTIVE, CREW_SPAWN, PUBLIC_ROOMS, type CrewIntent } from '../crew.config';
 import { DECK_ORDER, ROOMS, canEnter, deckAtY, type CrewId, type DeckId, type RoomId } from '../ship.config';
 import { CrewAgent, type AgentState, type AgentTarget } from './crewAgent';
 import { Elevator, type ElevatorDir } from './elevator';
@@ -38,15 +39,33 @@ export interface WorldSnapshot {
 
 const MAX_EVENTS = 40;
 
+/** local = P4 随机演示调度；remote = 按后端推送的位置意图（P5 plan §6.2） */
+export type WorldMode = 'local' | 'remote';
+
+/** 后端目标：去哪间舱、做什么（决定锚点偏好） */
+export interface CrewDirective {
+  room: RoomId;
+  intent: CrewIntent;
+}
+
 export class ShipWorld {
   readonly elevator = new Elevator('C');
   readonly crew: CrewAgent[];
   readonly byId: Record<CrewId, CrewAgent>;
   time = 0;
   events: WorldEvent[] = [];
+  /** 调度模式（setMode 切换；remote 下没有 directive 的人照 local 随机调度） */
+  mode: WorldMode = 'local';
   /** 锚点占用：`${room}/${anchor}` → crewId */
   private occupied = new Map<string, CrewId>();
   private rng: () => number;
+  private directives = new Map<CrewId, CrewDirective>();
+  /** holdCrew 的截止时刻（world time）：remote 模式忽略 dwell，靠它保证信物动作原地播完 */
+  private holds = new Map<CrewId, number>();
+  /** 目标舱与溢出舱都没有空锚点时的下次重试时刻 */
+  private retryAt = new Map<CrewId, number>();
+  /** 当前 directive 已记过「拒绝前往」的船员（每个 directive 只记一次） */
+  private rejected = new Set<CrewId>();
 
   constructor(seed = 1) {
     this.rng = mulberry32(seed);
@@ -135,11 +154,106 @@ export class ShipWorld {
     return rooms[rooms.length - 1];
   }
 
+  /** 切换调度模式；切回 local 时保留位置，idle 船员的驻留重新随机 */
+  setMode(m: WorldMode) {
+    if (m === this.mode) return;
+    this.mode = m;
+    if (m === 'local') for (const a of this.crew) if (a.state === 'idle') a.dwell = randRange(this.rng, CREW_BODY.dwell);
+  }
+
+  /** 设置 / 清除某船员的后端目标（与当前相同则不动） */
+  setDirective(id: CrewId, d: CrewDirective | null) {
+    if (!d) {
+      this.directives.delete(id);
+      this.rejected.delete(id);
+      this.retryAt.delete(id);
+      return;
+    }
+    const prev = this.directives.get(id);
+    if (prev && prev.room === d.room && prev.intent === d.intent) return;
+    this.directives.set(id, { room: d.room, intent: d.intent });
+    this.rejected.delete(id);
+    this.retryAt.delete(id);
+  }
+
+  directiveOf(id: CrewId): CrewDirective | null {
+    return this.directives.get(id) ?? null;
+  }
+
+  /** remote 模式下生效的 directive；不可进入的舱（第二道防线）忽略并记一次事件 */
+  private activeDirective(a: CrewAgent): CrewDirective | null {
+    if (this.mode !== 'remote') return null;
+    const d = this.directives.get(a.id);
+    if (!d) return null;
+    if (!canEnter(a.id, d.room)) {
+      if (!this.rejected.has(a.id)) {
+        this.rejected.add(a.id);
+        this.log(a.id, `拒绝前往 ${ROOMS[d.room].zh}`);
+      }
+      return null;
+    }
+    return d;
+  }
+
+  /** 按意图偏好挑舱内空锚点：偏好类型依次尝试（同类随机），都没有时用其它类型的空锚点 */
+  private pickAnchor(a: CrewAgent, roomId: RoomId, intent: CrewIntent): string | null {
+    const free = this.freeAnchors(a, roomId);
+    if (!free.length) return null;
+    const kindOf = new Map(ROOMS[roomId].anchors.map((an) => [an.id, an.kind]));
+    for (const k of CREW_DIRECTIVE.anchorPrefs[intent]) {
+      const c = free.filter((id) => kindOf.get(id) === k);
+      if (c.length) return pick(this.rng, c);
+    }
+    return pick(this.rng, free);
+  }
+
+  /** 目标舱有空锚点就去目标舱，否则去溢出舱（可进入时）；都没有返回 null */
+  private directiveTarget(a: CrewAgent, d: CrewDirective): { room: RoomId; anchor: string } | null {
+    const over = CREW_DIRECTIVE.overflow[d.room];
+    for (const room of over && canEnter(a.id, over) ? [d.room, over] : [d.room]) {
+      const anchor = this.pickAnchor(a, room, d.intent);
+      if (anchor) return { room, anchor };
+    }
+    return null;
+  }
+
+  private go(a: CrewAgent, t: { room: RoomId; anchor: string }) {
+    this.sendTo(a, { room: t.room, anchor: t.anchor, deck: ROOMS[t.room].deck, pos: anchorWorldPos(t.room, t.anchor) });
+  }
+
+  /**
+   * remote 模式的 idle 船员：不在目标舱 → 立即出发（忽略 dwell）；已在目标舱（或其溢出舱）→
+   * sleep 不再挪，其他意图驻留到期后同舱换空锚点。行程中不改路：只处理 idle（到达后下一帧按最新 directive）。
+   */
+  private remoteIdle(a: CrewAgent, d: CrewDirective) {
+    if (this.time < (this.holds.get(a.id) ?? -Infinity)) return;
+    if (a.room !== d.room) {
+      if (this.time < (this.retryAt.get(a.id) ?? -Infinity)) return;
+      const t = this.directiveTarget(a, d);
+      if (!t) {
+        // 目标舱与溢出舱都满：原地，稍后重试
+        this.retryAt.set(a.id, this.time + CREW_DIRECTIVE.retry);
+        return;
+      }
+      if (t.room !== a.room) {
+        this.go(a, t);
+        return;
+      }
+      // 已在溢出舱：按同舱处理
+    }
+    if (d.intent === 'sleep' || a.dwell > 0) return;
+    const anchor = this.pickAnchor(a, a.room, d.intent);
+    if (anchor) this.go(a, { room: a.room, anchor });
+    else a.dwell = randRange(this.rng, CREW_BODY.dwell);
+  }
+
   update(dt: number) {
     this.time += dt;
     this.elevator.update(dt);
     for (const a of this.crew) {
-      if (a.state === 'idle' && a.dwell <= 0) {
+      const d = a.state === 'idle' ? this.activeDirective(a) : null;
+      if (d) this.remoteIdle(a, d);
+      else if (a.state === 'idle' && a.dwell <= 0) {
         const t = this.chooseTarget(a);
         if (!t) {
           a.dwell = randRange(this.rng, CREW_BODY.dwell) * 0.3;
@@ -162,6 +276,7 @@ export class ShipWorld {
     const a = this.byId[id];
     if (a.state !== 'idle') return false;
     a.dwell = Math.max(a.dwell, seconds);
+    this.holds.set(id, Math.max(this.holds.get(id) ?? -Infinity, this.time + seconds));
     return true;
   }
 

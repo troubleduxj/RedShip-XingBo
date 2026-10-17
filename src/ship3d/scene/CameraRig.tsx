@@ -1,7 +1,8 @@
 /* ============================================================
    镜头系统：useShotCamera(camera, shot, aspect, world) 根据机位状态计算目标机位，
    每帧指数阻尼平滑过渡 position / target / fov；near 与 layers 直接取 Shot。
-   相机 userData：roomCut（舱室镜头的舱 id，RoomCutMask / Crew 读）、tagMode（船员名牌 full / small / hide，P4）。
+   相机 userData：roomCut（舱室镜头的舱 id，RoomCutMask / Crew 读）、tagMode（船员名牌 full / small / hide / self）、
+   followCrew（跟随镜头的被跟随者，tagMode = self 时只显示他的名牌）。
    主视图（CameraRig）与 FEAT-004 监控墙的每一路画面共用这个 hook。
    跟随模式每帧以角色实时位置更新目标；电梯流程中镜头随被跟随者纵向位移同步升降，
    只对相对偏移做阻尼（见 cameraStep.ts）。
@@ -10,9 +11,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
 import {
-  CAMERAS, NO_SAFE, cutawayShot, deckShot, exteriorShot, followShot, roomShot, roomTagMode, type CrewId, type Shot, type TagMode, type ViewDeck,
+  CAMERAS, NO_SAFE, cutawayShot, deckShot, exteriorShot, followShot, roomShot, roomTagMode, type CrewId, type RoomId, type Shot, type TagMode, type ViewDeck,
 } from '../ship.config';
-import type { AgentState } from '../sim/crewAgent';
+import type { AgentState, CrewAgent } from '../sim/crewAgent';
+import { findRoomAt } from '../sim/navigation';
 import type { ShipWorld } from '../sim/scheduler';
 import { useShipStage } from '../stage/ShipStageContext';
 import type { ShotState, StageLayout } from '../stage/types';
@@ -36,9 +38,27 @@ export function computeShot(shot: ShotState, aspect: number, world: ShipWorld, t
       return roomShot(shot.room!, shot.camIndex ?? 0, aspect, landscape ? CAMERAS.safe.landscape : NO_SAFE);
     case 'follow': {
       const a = world.byId[shot.crew!];
+      // D14：停在舱内时借用该舱 cams[0] 的舱室机位（遮罩规则已由舱室机位测试覆盖）
+      const room = followRoom(a);
+      if (room) return roomShot(room, 0, aspect, landscape ? CAMERAS.safe.landscape : NO_SAFE);
       return followShot(a.pos, ELEVATOR_STATES.has(a.state), aspect, a.state === 'riding' ? world.elevator.y : undefined);
     }
   }
+}
+
+/** 跟随镜头借用舱室机位的条件（D14）：被跟随者 idle 且在某舱内 → 该舱 id；走廊 / 电梯段 → null */
+export function followRoom(a: CrewAgent): RoomId | null {
+  return a.state === 'idle' ? findRoomAt(a.deck, a.pos.x, a.pos.z) : null;
+}
+
+/** 相机 userData 的舱室裁切与名牌模式：舱室镜头 / 舱内 idle 跟随取该舱值；走廊 / 电梯跟随只显示被跟随者 */
+export function shotCutAndTag(shot: ShotState, world: ShipWorld): { roomCut: RoomId | null; tagMode: TagMode } {
+  if (shot.kind === 'room') return { roomCut: shot.room!, tagMode: roomTagMode(shot.room!, shot.camIndex ?? 0) };
+  if (shot.kind === 'follow') {
+    const room = followRoom(world.byId[shot.crew!]);
+    return room ? { roomCut: room, tagMode: roomTagMode(room, 0) } : { roomCut: null, tagMode: 'self' };
+  }
+  return { roomCut: null, tagMode: 'full' };
 }
 
 /**
@@ -82,10 +102,12 @@ export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, 
     camera.near = s.near ?? CAMERAS.near;
     camera.updateProjectionMatrix();
 
-    // 舱室镜头：RoomCutMask（剖切面遮罩）与 Crew（跨门淡出）按渲染时的相机读这个字段
-    camera.userData.roomCut = shot.kind === 'room' ? shot.room : null;
-    // 船员名牌模式（P4）：舱室镜头 = CamDef.tag ?? (wide → small / detail → hide)，其余镜头 full
-    camera.userData.tagMode = shot.kind === 'room' ? roomTagMode(shot.room!, shot.camIndex ?? 0) : ('full' satisfies TagMode);
+    // 舱室镜头（含舱内 idle 跟随）：RoomCutMask（剖切面遮罩）与 Crew（跨门淡出）按渲染时的相机读这个字段
+    // 船员名牌模式：舱室机位 = CamDef.tag ?? (wide → small / detail → hide)；走廊 / 电梯跟随 self；其余 full
+    const ct = shotCutAndTag(shot, world);
+    camera.userData.roomCut = ct.roomCut;
+    camera.userData.tagMode = ct.tagMode;
+    camera.userData.followCrew = shot.kind === 'follow' ? shot.crew : null;
 
     const key = s.layers.join(',');
     if (key !== layersKey.current) {

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Mapping
 
 from . import auto_agent, conditions, event_trigger, memory_system, stress_model, tags
@@ -22,6 +23,10 @@ from .config import M2, Config, ConfigError, EventDef, freeze, thaw
 from .state_store import GlobalState, StateStore, StateView, StateWriter, from_json, to_json
 
 SUPPORTED_MILESTONES = (1, M2)
+# record.event["decision_source"] values (only present when tick() got a chosen_option_id).
+DECISION_VOTE = "vote"
+DECISION_FALLBACK = "auto_agent_fallback"
+WARN_VOTE_REJECTED = "vote_option_rejected"
 
 
 def empty_effects() -> dict[str, list]:
@@ -60,13 +65,17 @@ class RoundRecord:
 class RoundPreview:
     """Decision-time view of the next round (be-m3 D1): state after S1-S3, the S4 event and
     the S5 options. token[cid] = {triggered, reasons, edge}; edge compares this preview view
-    with the last committed view (plan D2). Everything is frozen."""
+    with the last committed view (plan D2). auto_scores / auto_choice (P5 D3): what S6
+    auto_agent would score / choose on this view (empty / None without an event).
+    Everything is frozen."""
     round: int
     view: StateView
     event: EventDef | None
     trigger_reason: str
     options: tuple[tags.EventOption, ...]
     token: Mapping[str, Mapping[str, Any]]
+    auto_scores: Mapping[str, float] = field(default_factory=lambda: MappingProxyType({}))
+    auto_choice: str | None = None
 
 
 class RuleEngine:
@@ -85,8 +94,13 @@ class RuleEngine:
     def save(self, path: str | Path) -> None:
         self._store.save(path)
 
-    def tick(self) -> RoundRecord:
-        """Advance one round atomically; raises TickRolledBack on any failure."""
+    def tick(self, chosen_option_id: str | None = None) -> RoundRecord:
+        """Advance one round atomically; raises TickRolledBack on any failure.
+
+        chosen_option_id (P5 D2 / D3): an outside decision (audience vote). It is only used
+        when it names an enabled S5 option of this round's event; anything else falls back to
+        auto_agent with warning vote_option_rejected. None keeps the record byte-identical to
+        the plain tick()."""
         cfg = self._cfg
         outcome = None
         # Token flags of the last committed round, for the derived token_trigger.edge (M2 only).
@@ -96,7 +110,7 @@ class RuleEngine:
             round_no = draft.round
             stress_model.natural_stress(draft, cfg, round_no)   # S2
             if cfg.milestone >= M2:
-                outcome = self._m2_stages(draft, round_no)      # S3-S10
+                outcome = self._m2_stages(draft, round_no, chosen_option_id)   # S3-S10
             else:
                 self._quiet_context(draft, round_no)    # S10
         # S11 commit happened on leaving the with-block.
@@ -127,9 +141,15 @@ class RuleEngine:
             trig = memory_system.token_trigger(view, cid, cfg)
             token[cid] = {"triggered": trig.triggered, "reasons": list(trig.reasons),
                           "edge": trig.triggered and not before[cid]}
+        auto_scores: dict[str, float] = {}
+        auto_choice = None
+        if detection.event is not None:                         # S6 scores, not applied
+            decision = auto_agent.decide(options, view, cfg, tags.TagResolver(cfg.tags, cfg.params))
+            auto_scores = dict(decision.scores)
+            auto_choice = decision.chosen.option_id
         return RoundPreview(round=round_no, view=view, event=detection.event,
                             trigger_reason=detection.trigger_reason, options=tuple(options),
-                            token=freeze(token))
+                            token=freeze(token), auto_scores=freeze(auto_scores), auto_choice=auto_choice)
 
     # ------------------------------------------------------------ M2 stages
 
@@ -146,20 +166,33 @@ class RuleEngine:
             options = event_trigger.build_options(detection.event, view, cfg, round_no)   # S5
         return view, detection, options
 
-    def _m2_stages(self, draft: GlobalState, round_no: int) -> dict[str, Any]:
+    def _m2_stages(self, draft: GlobalState, round_no: int,
+                   chosen_option_id: str | None = None) -> dict[str, Any]:
         """S3-S10 on the draft. Returns the record parts; any exception rolls the tick back."""
         cfg = self._cfg
         effects = empty_effects()
         view, detection, options = self._detect_stage(draft, round_no)    # S3-S5
+        warnings = list(detection.warnings)
         event_json = None
         affinity_change: dict[str, float] = {}
         written: set[tuple[str, str]] = set()
         chosen = None
+        source = None
+        if detection.event is None and chosen_option_id is not None:
+            warnings.append(WARN_VOTE_REJECTED)                                 # nothing to vote on
         if detection.event is not None:
             event = detection.event
             resolver = tags.TagResolver(cfg.tags, cfg.params)
             decision = auto_agent.decide(options, view, cfg, resolver)          # S6
             chosen = decision.chosen
+            if chosen_option_id is not None:                                    # S6 vote (P5 D3)
+                voted = next((o for o in options if o.enabled and o.option_id == chosen_option_id), None)
+                if voted is None:
+                    source = DECISION_FALLBACK
+                    warnings.append(WARN_VOTE_REJECTED)
+                else:
+                    source = DECISION_VOTE
+                    chosen = voted
             bundle = resolver.resolve(chosen)                                   # S7
             self._apply_bundle(draft, bundle, round_no, effects, affinity_change)
             written = {(d.source, d.target) for d in bundle.affinity}
@@ -186,6 +219,9 @@ class RuleEngine:
                 "chosen_option": chosen.option_id,
                 "causal_tag": chosen.causal_tag,
             }
+            if source is not None:
+                event_json["decision_source"] = source
+                event_json["auto_choice"] = decision.chosen.option_id
 
         effects["affinity_regression"] = self._regress_affinity(draft, written)   # S7r
 
@@ -221,7 +257,7 @@ class RuleEngine:
             "event": event_json,
             "suppressed_events": [dict(s) for s in detection.suppressed],
             "effects": effects,
-            "warnings": list(detection.warnings),
+            "warnings": warnings,
         }
 
     def _apply_bundle(self, draft: GlobalState, bundle: tags.EffectBundle, round_no: int,

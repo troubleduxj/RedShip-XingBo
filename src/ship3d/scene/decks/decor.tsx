@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { CREW } from '../../crew.config';
 import { PALETTE, ROOMS, ROOM_IDS, ZONE_STYLE, type RoomId, type Vec3, type Zone } from '../../ship.config';
-import { gratingOutline, roomCode, roomSign } from '../interior/layout';
+import { gratingOutline, roomCode, roomPlateText, roomSign } from '../interior/layout';
 import { PANEL_TILE, gratingTexture, hazardTexture, memorialTexture, panelTexture, textAtlas } from '../textures/procedural';
 import { B, Sp } from './primitives';
 
@@ -29,7 +29,7 @@ export const PLATE_LABELS = ['ARMORY', 'AMMO', 'R-01', 'R-02', 'GENE', 'EMBRYO',
 /** 文字图集 label 全集（全部 RoomId 的舱号与舱名牌 + 船员名 + 货签 / 铭牌） */
 const LABELS: string[] = Array.from(
   new Set([
-    ...ROOM_IDS.flatMap((id) => [roomCode(id), roomSign(id)]),
+    ...ROOM_IDS.flatMap((id) => [roomCode(id), roomPlateText(id), roomSign(id)]),
     ...CREW.map((c) => c.name),
     ...CARGO_TAGS,
     ...CHEN_TAGS,

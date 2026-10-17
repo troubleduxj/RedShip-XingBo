@@ -1,0 +1,253 @@
+{
+  "type": "round",
+  "v": 1,
+  "seq": 1,
+  "ts": 0,
+  "round": 1,
+  "ship_time": {
+    "day": 1,
+    "time": "06:00"
+  },
+  "crew": [
+    {
+      "id": "zhou_shenxing",
+      "name": "周慎行",
+      "short": "老周",
+      "stress": 5.0,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    },
+    {
+      "id": "lin_zhiwan",
+      "name": "林知晚",
+      "short": "林知晚",
+      "stress": 3.9,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    },
+    {
+      "id": "su_yan",
+      "name": "苏砚",
+      "short": "苏砚",
+      "stress": 4.6,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    },
+    {
+      "id": "a_li",
+      "name": "阿荔",
+      "short": "阿荔",
+      "stress": 2.1,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": false,
+        "edge": false
+      }
+    },
+    {
+      "id": "chen_mo",
+      "name": "陈默",
+      "short": "陈默",
+      "stress": 3.5,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    },
+    {
+      "id": "lu_ye",
+      "name": "陆野",
+      "short": "陆野",
+      "stress": 5.0,
+      "tier": "calm",
+      "room": "mess",
+      "intent": "meal",
+      "reason": "schedule",
+      "token": {
+        "triggered": true,
+        "edge": false
+      }
+    }
+  ],
+  "affinity": {
+    "pairs": [
+      {
+        "source": "zhou_shenxing",
+        "target": "lin_zhiwan",
+        "value": 50.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "su_yan",
+        "value": 42.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "a_li",
+        "value": 50.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "chen_mo",
+        "value": 72.0
+      },
+      {
+        "source": "zhou_shenxing",
+        "target": "lu_ye",
+        "value": 38.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "zhou_shenxing",
+        "value": 55.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "su_yan",
+        "value": 60.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "a_li",
+        "value": 62.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "chen_mo",
+        "value": 52.0
+      },
+      {
+        "source": "lin_zhiwan",
+        "target": "lu_ye",
+        "value": 56.0
+      },
+      {
+        "source": "su_yan",
+        "target": "zhou_shenxing",
+        "value": 50.0
+      },
+      {
+        "source": "su_yan",
+        "target": "lin_zhiwan",
+        "value": 58.0
+      },
+      {
+        "source": "su_yan",
+        "target": "a_li",
+        "value": 48.0
+      },
+      {
+        "source": "su_yan",
+        "target": "chen_mo",
+        "value": 46.0
+      },
+      {
+        "source": "su_yan",
+        "target": "lu_ye",
+        "value": 45.0
+      },
+      {
+        "source": "a_li",
+        "target": "zhou_shenxing",
+        "value": 60.0
+      },
+      {
+        "source": "a_li",
+        "target": "lin_zhiwan",
+        "value": 65.0
+      },
+      {
+        "source": "a_li",
+        "target": "su_yan",
+        "value": 55.0
+      },
+      {
+        "source": "a_li",
+        "target": "chen_mo",
+        "value": 50.0
+      },
+      {
+        "source": "a_li",
+        "target": "lu_ye",
+        "value": 52.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "zhou_shenxing",
+        "value": 75.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "lin_zhiwan",
+        "value": 52.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "su_yan",
+        "value": 45.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "a_li",
+        "value": 46.0
+      },
+      {
+        "source": "chen_mo",
+        "target": "lu_ye",
+        "value": 50.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "zhou_shenxing",
+        "value": 48.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "lin_zhiwan",
+        "value": 55.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "su_yan",
+        "value": 47.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "a_li",
+        "value": 50.0
+      },
+      {
+        "source": "lu_ye",
+        "target": "chen_mo",
+        "value": 52.0
+      }
+    ],
+    "changes": []
+  },
+  "decision": null
+}

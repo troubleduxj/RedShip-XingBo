@@ -5,7 +5,8 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "version", "provider", "stream", "json_mode", "temperature", "max_tokens", "timeout_seconds",
+    "version", "provider", "stream", "json_mode", "temperature", "max_tokens", "max_tokens_cap",
+    "length_retry_factor", "timeout_seconds", "stream_idle_timeout_seconds",
     "retries", "backoff", "max_concurrency", "rate_limit", "budget", "dotenv", "providers",
     "limits", "snapshot", "narrative", "fallback", "output"
   ],
@@ -24,7 +25,18 @@
         "stage2": {"type": "integer", "minimum": 1}
       }
     },
+    "max_tokens_cap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage1", "stage2"],
+      "properties": {
+        "stage1": {"type": "integer", "minimum": 1},
+        "stage2": {"type": "integer", "minimum": 1}
+      }
+    },
+    "length_retry_factor": {"type": "number", "exclusiveMinimum": 1},
     "timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+    "stream_idle_timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
     "retries": {"type": "integer", "minimum": 0, "maximum": 5},
     "backoff": {
       "type": "object",
@@ -39,9 +51,10 @@
     "rate_limit": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["requests_per_minute"],
+      "required": ["requests_per_minute", "burst"],
       "properties": {
-        "requests_per_minute": {"type": "integer", "minimum": 1}
+        "requests_per_minute": {"type": "integer", "minimum": 1},
+        "burst": {"type": "integer", "minimum": 1}
       }
     },
     "budget": {
@@ -73,7 +86,8 @@
           "required": ["model", "behavior", "chunk_chars", "chunk_delay_ms"],
           "properties": {
             "model": {"type": "string", "minLength": 1},
-            "behavior": {"type": "string", "enum": ["normal", "malicious", "invalid_json", "timeout", "error"]},
+            "behavior": {"type": "string",
+                         "enum": ["normal", "malicious", "invalid_json", "timeout", "error", "truncated"]},
             "chunk_chars": {"type": "integer", "minimum": 1},
             "chunk_delay_ms": {"type": "integer", "minimum": 0}
           }
@@ -113,7 +127,7 @@
     "narrative": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["room_labels", "token_keywords", "forbidden_phrases", "stage1_banned_terms",
+      "required": ["room_labels", "token_keywords", "forbidden_phrases", "name_aliases", "stage1_banned_terms",
                    "token_instruction_template"],
       "properties": {
         "room_labels": {
@@ -125,6 +139,14 @@
           "additionalProperties": {"$ref": "#/$defs/nonempty_string_list"}
         },
         "forbidden_phrases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 2},
+            "uniqueItems": true
+          }
+        },
+        "name_aliases": {
           "type": "object",
           "additionalProperties": {
             "type": "array",

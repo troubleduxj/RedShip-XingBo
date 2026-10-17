@@ -1,0 +1,655 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redship/ws_protocol_schema.json",
+  "title": "redship.stage WebSocket protocol v1 (P5 plan §4)",
+  "oneOf": [
+    {"$ref": "#/$defs/server_message"},
+    {"$ref": "#/$defs/client_message"}
+  ],
+  "$defs": {
+    "server_message": {
+      "oneOf": [
+        {"$ref": "#/$defs/hello_ack"},
+        {"$ref": "#/$defs/snapshot"},
+        {"$ref": "#/$defs/round"},
+        {"$ref": "#/$defs/event_preview"},
+        {"$ref": "#/$defs/narration_delta"},
+        {"$ref": "#/$defs/narration_final"},
+        {"$ref": "#/$defs/vote_open"},
+        {"$ref": "#/$defs/vote_tally"},
+        {"$ref": "#/$defs/vote_result"},
+        {"$ref": "#/$defs/xin"},
+        {"$ref": "#/$defs/dialogue"},
+        {"$ref": "#/$defs/director"},
+        {"$ref": "#/$defs/control_state"},
+        {"$ref": "#/$defs/vote_ack"},
+        {"$ref": "#/$defs/error"},
+        {"$ref": "#/$defs/pong"}
+      ]
+    },
+    "client_message": {
+      "oneOf": [
+        {"$ref": "#/$defs/client_hello"},
+        {"$ref": "#/$defs/client_vote"},
+        {"$ref": "#/$defs/client_director"},
+        {"$ref": "#/$defs/client_control"},
+        {"$ref": "#/$defs/client_ping"}
+      ]
+    },
+
+    "v": {"const": 1},
+    "seq": {"type": "integer", "minimum": 0},
+    "ts": {"type": "integer", "minimum": 0},
+    "crew_id": {"enum": ["zhou_shenxing", "lin_zhiwan", "su_yan", "a_li", "chen_mo", "lu_ye"]},
+    "room_id": {"enum": ["engine_control", "workshop", "hydro", "security", "armory", "dome", "nav", "bridge",
+                         "core", "logistics", "medbay", "counsel", "galley", "mess",
+                         "cabin_zhou", "cabin_lu", "cabin_lin", "washroom", "cabin_ali", "cabin_su", "cabin_chen",
+                         "escape_bay", "vault"]},
+    "intent": {"enum": ["work", "rest", "meal", "sleep", "duty", "event"]},
+    "stress_tier": {"enum": ["calm", "elevated", "high", "critical"]},
+    "option_id": {"enum": ["A", "B", "C", "D"]},
+    "event_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,47}$"},
+    "user_id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+    "phase_name": {"enum": ["idle", "preview", "voting", "buffer", "resolving", "result"]},
+    "decision_source": {"enum": ["vote", "auto_agent_fallback", "auto_agent"]},
+    "role": {"enum": ["stage", "debug"]},
+    "ms": {"type": "integer", "minimum": 0, "maximum": 86400000},
+    "director_cmd": {"enum": ["auto", "focus_room", "follow", "cutaway", "deck"]},
+    "deck": {"enum": ["A", "B", "C", "V"]},
+    "cam_index": {"type": "integer", "minimum": 0, "maximum": 7},
+    "hold_ms": {"type": "integer", "minimum": 0, "maximum": 600000},
+
+    "ship_time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day", "time"],
+      "properties": {
+        "day": {"type": "integer", "minimum": 1},
+        "time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+      }
+    },
+    "crew_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "short", "stress", "tier", "room", "intent", "reason", "token"],
+      "properties": {
+        "id": {"$ref": "#/$defs/crew_id"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 16},
+        "short": {"type": "string", "minLength": 1, "maxLength": 16},
+        "stress": {"type": "number", "minimum": 0, "maximum": 100},
+        "tier": {"$ref": "#/$defs/stress_tier"},
+        "room": {"$ref": "#/$defs/room_id"},
+        "intent": {"$ref": "#/$defs/intent"},
+        "reason": {"type": "string", "pattern": "^(schedule|duty|stress|event|fallback:[a-z_]{1,32})$"},
+        "token": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["triggered", "edge"],
+          "properties": {
+            "triggered": {"type": "boolean"},
+            "edge": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    "crew_list": {"type": "array", "items": {"$ref": "#/$defs/crew_state"}, "maxItems": 6},
+    "affinity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pairs", "changes"],
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "target", "value"],
+            "properties": {
+              "source": {"$ref": "#/$defs/crew_id"},
+              "target": {"$ref": "#/$defs/crew_id"},
+              "value": {"type": "number", "minimum": 0, "maximum": 100}
+            }
+          }
+        },
+        "changes": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "target", "delta"],
+            "properties": {
+              "source": {"$ref": "#/$defs/crew_id"},
+              "target": {"$ref": "#/$defs/crew_id"},
+              "delta": {"type": "number", "minimum": -100, "maximum": 100}
+            }
+          }
+        }
+      }
+    },
+    "event_info": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "kind", "title", "location", "location_label", "actors"],
+      "properties": {
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "kind": {"enum": ["major", "micro"]},
+        "title": {"type": "string", "minLength": 1, "maxLength": 32},
+        "location": {"$ref": "#/$defs/room_id"},
+        "location_label": {"type": "string", "minLength": 1, "maxLength": 32},
+        "actors": {"type": "array", "items": {"$ref": "#/$defs/crew_id"}, "minItems": 1, "maxItems": 6, "uniqueItems": true}
+      }
+    },
+    "vote_option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["option_id", "text", "enabled"],
+      "properties": {
+        "option_id": {"$ref": "#/$defs/option_id"},
+        "text": {"type": "string", "minLength": 1, "maxLength": 60},
+        "enabled": {"type": "boolean"},
+        "reason": {"type": "string", "maxLength": 200}
+      }
+    },
+    "vote_options": {"type": "array", "items": {"$ref": "#/$defs/vote_option"}, "maxItems": 4},
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "A": {"type": "integer", "minimum": 0},
+        "B": {"type": "integer", "minimum": 0},
+        "C": {"type": "integer", "minimum": 0},
+        "D": {"type": "integer", "minimum": 0}
+      }
+    },
+    "breakdown_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["votes", "share", "pref", "fused"],
+      "properties": {
+        "votes": {"type": "integer", "minimum": 0},
+        "share": {"type": "number", "minimum": 0, "maximum": 1},
+        "pref": {"type": "number", "minimum": 0, "maximum": 1},
+        "fused": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "breakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "weights", "valid", "min_valid", "per_option"],
+      "properties": {
+        "rule": {"enum": ["weighted", "majority", "none"]},
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["poll", "preset"],
+          "properties": {
+            "poll": {"type": "number", "minimum": 0, "maximum": 1},
+            "preset": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "valid": {"type": "integer", "minimum": 0},
+        "min_valid": {"type": "integer", "minimum": 0},
+        "per_option": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "A": {"$ref": "#/$defs/breakdown_entry"},
+            "B": {"$ref": "#/$defs/breakdown_entry"},
+            "C": {"$ref": "#/$defs/breakdown_entry"},
+            "D": {"$ref": "#/$defs/breakdown_entry"}
+          }
+        }
+      }
+    },
+    "result_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "chosen_option", "chosen_text", "counts", "valid", "min_valid", "breakdown"],
+      "properties": {
+        "source": {"$ref": "#/$defs/decision_source"},
+        "chosen_option": {"$ref": "#/$defs/option_id"},
+        "chosen_text": {"type": "string", "minLength": 1, "maxLength": 60},
+        "counts": {"$ref": "#/$defs/counts"},
+        "valid": {"type": "integer", "minimum": 0},
+        "min_valid": {"type": "integer", "minimum": 0},
+        "breakdown": {"$ref": "#/$defs/breakdown"}
+      }
+    },
+    "xin_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text", "final"],
+      "properties": {
+        "kind": {"enum": ["system", "preview", "result", "alert"]},
+        "text": {"type": "string", "maxLength": 200},
+        "stream_id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+        "final": {"type": "boolean"}
+      }
+    },
+    "dialogue_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line_id", "speaker", "line", "room", "stress_tier", "token_edge", "event_id", "intent",
+                   "source", "duration_ms"],
+      "properties": {
+        "line_id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+        "speaker": {"$ref": "#/$defs/crew_id"},
+        "line": {"type": "string", "minLength": 1, "maxLength": 120},
+        "room": {"$ref": "#/$defs/room_id"},
+        "stress_tier": {"$ref": "#/$defs/stress_tier"},
+        "token_edge": {"type": "boolean"},
+        "event_id": {"anyOf": [{"$ref": "#/$defs/event_id"}, {"type": "null"}]},
+        "intent": {"$ref": "#/$defs/intent"},
+        "source": {"enum": ["llm", "template"]},
+        "duration_ms": {"$ref": "#/$defs/ms"}
+      }
+    },
+    "director_rules": {
+      "allOf": [
+        {"if": {"properties": {"cmd": {"const": "focus_room"}}, "required": ["cmd"]}, "then": {"required": ["room"]}},
+        {"if": {"properties": {"cmd": {"const": "follow"}}, "required": ["cmd"]}, "then": {"required": ["crew"]}},
+        {"if": {"properties": {"cmd": {"const": "deck"}}, "required": ["cmd"]}, "then": {"required": ["deck"]}}
+      ]
+    },
+
+    "hello_ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "protocol", "server_version", "client_id", "role", "auth", "controls"],
+      "properties": {
+        "type": {"const": "hello_ack"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "protocol": {"const": "redship.stage"},
+        "server_version": {"type": "string", "minLength": 1, "maxLength": 32},
+        "client_id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+        "role": {"$ref": "#/$defs/role"},
+        "auth": {"enum": ["token", "none"]},
+        "controls": {"type": "boolean"}
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "round", "ship_time", "phase", "crew", "affinity", "event",
+                   "recent_xin", "recent_dialogue", "config"],
+      "properties": {
+        "type": {"const": "snapshot"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "round": {"type": "integer", "minimum": 0},
+        "ship_time": {"$ref": "#/$defs/ship_time"},
+        "phase": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "remaining_ms", "paused"],
+          "properties": {
+            "name": {"$ref": "#/$defs/phase_name"},
+            "remaining_ms": {"$ref": "#/$defs/ms"},
+            "paused": {"type": "boolean"}
+          }
+        },
+        "crew": {"$ref": "#/$defs/crew_list"},
+        "affinity": {"$ref": "#/$defs/affinity"},
+        "event": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["event", "narration", "options", "tally", "result"],
+              "properties": {
+                "event": {"$ref": "#/$defs/event_info"},
+                "narration": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["broadcast", "narration", "final"],
+                  "properties": {
+                    "broadcast": {"type": "string", "maxLength": 200},
+                    "narration": {"type": "string", "maxLength": 1000},
+                    "final": {"type": "boolean"}
+                  }
+                },
+                "options": {"$ref": "#/$defs/vote_options"},
+                "tally": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["counts", "valid"],
+                  "properties": {
+                    "counts": {"$ref": "#/$defs/counts"},
+                    "valid": {"type": "integer", "minimum": 0}
+                  }
+                },
+                "result": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/result_body"}]}
+              }
+            }
+          ]
+        },
+        "recent_xin": {"type": "array", "items": {"$ref": "#/$defs/xin_body"}, "maxItems": 20},
+        "recent_dialogue": {"type": "array", "items": {"$ref": "#/$defs/dialogue_body"}, "maxItems": 10},
+        "config": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tick_seconds", "time_scale", "vote"],
+          "properties": {
+            "tick_seconds": {"type": "number", "minimum": 1},
+            "time_scale": {"type": "number", "minimum": 0.1, "maximum": 20},
+            "vote": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["preview_s", "window_s", "buffer_s", "min_valid", "fusion"],
+              "properties": {
+                "preview_s": {"type": "number", "minimum": 0},
+                "window_s": {"type": "number", "minimum": 0},
+                "buffer_s": {"type": "number", "minimum": 0},
+                "min_valid": {"type": "integer", "minimum": 0},
+                "fusion": {"enum": ["weighted", "majority"]}
+              }
+            }
+          }
+        },
+        "state_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "round": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "round", "ship_time", "crew", "affinity", "decision"],
+      "properties": {
+        "type": {"const": "round"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "round": {"type": "integer", "minimum": 1},
+        "ship_time": {"$ref": "#/$defs/ship_time"},
+        "crew": {"$ref": "#/$defs/crew_list"},
+        "affinity": {"$ref": "#/$defs/affinity"},
+        "decision": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["event_id", "chosen_option", "source"],
+              "properties": {
+                "event_id": {"$ref": "#/$defs/event_id"},
+                "chosen_option": {"$ref": "#/$defs/option_id"},
+                "source": {"$ref": "#/$defs/decision_source"}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "event_preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "round", "event", "preview_ms"],
+      "properties": {
+        "type": {"const": "event_preview"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "round": {"type": "integer", "minimum": 1},
+        "event": {"$ref": "#/$defs/event_info"},
+        "preview_ms": {"$ref": "#/$defs/ms"}
+      }
+    },
+    "narration_delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "event_id", "attempt", "field", "text"],
+      "properties": {
+        "type": {"const": "narration_delta"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "attempt": {"type": "integer", "minimum": 1, "maximum": 10},
+        "field": {"enum": ["broadcast", "narration"]},
+        "text": {"type": "string", "maxLength": 1000},
+        "reset": {"type": "boolean"}
+      }
+    },
+    "narration_final": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "event_id", "broadcast", "narration", "fallback", "replace"],
+      "properties": {
+        "type": {"const": "narration_final"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "broadcast": {"type": "string", "maxLength": 200},
+        "narration": {"type": "string", "maxLength": 1000},
+        "fallback": {"type": "boolean"},
+        "replace": {"type": "boolean"}
+      }
+    },
+    "vote_open": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "event_id", "options", "window_ms", "buffer_ms"],
+      "properties": {
+        "type": {"const": "vote_open"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "options": {"allOf": [{"$ref": "#/$defs/vote_options"}, {"minItems": 1}]},
+        "window_ms": {"$ref": "#/$defs/ms"},
+        "buffer_ms": {"$ref": "#/$defs/ms"}
+      }
+    },
+    "vote_tally": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "event_id", "phase", "counts", "valid", "remaining_ms"],
+      "properties": {
+        "type": {"const": "vote_tally"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "phase": {"enum": ["voting", "buffer"]},
+        "counts": {"$ref": "#/$defs/counts"},
+        "valid": {"type": "integer", "minimum": 0},
+        "remaining_ms": {"$ref": "#/$defs/ms"}
+      }
+    },
+    "vote_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "event_id", "source", "chosen_option", "chosen_text", "counts",
+                   "valid", "min_valid", "breakdown"],
+      "properties": {
+        "type": {"const": "vote_result"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "source": {"$ref": "#/$defs/decision_source"},
+        "chosen_option": {"$ref": "#/$defs/option_id"},
+        "chosen_text": {"type": "string", "minLength": 1, "maxLength": 60},
+        "counts": {"$ref": "#/$defs/counts"},
+        "valid": {"type": "integer", "minimum": 0},
+        "min_valid": {"type": "integer", "minimum": 0},
+        "breakdown": {"$ref": "#/$defs/breakdown"}
+      }
+    },
+    "xin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "kind", "text", "final"],
+      "properties": {
+        "type": {"const": "xin"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "kind": {"enum": ["system", "preview", "result", "alert"]},
+        "text": {"type": "string", "maxLength": 200},
+        "stream_id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+        "final": {"type": "boolean"}
+      }
+    },
+    "dialogue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "line_id", "speaker", "line", "room", "stress_tier", "token_edge",
+                   "event_id", "intent", "source", "duration_ms"],
+      "properties": {
+        "type": {"const": "dialogue"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "line_id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+        "speaker": {"$ref": "#/$defs/crew_id"},
+        "line": {"type": "string", "minLength": 1, "maxLength": 120},
+        "room": {"$ref": "#/$defs/room_id"},
+        "stress_tier": {"$ref": "#/$defs/stress_tier"},
+        "token_edge": {"type": "boolean"},
+        "event_id": {"anyOf": [{"$ref": "#/$defs/event_id"}, {"type": "null"}]},
+        "intent": {"$ref": "#/$defs/intent"},
+        "source": {"enum": ["llm", "template"]},
+        "duration_ms": {"$ref": "#/$defs/ms"}
+      }
+    },
+    "director": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "cmd", "hold_ms"],
+      "properties": {
+        "type": {"const": "director"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "cmd": {"$ref": "#/$defs/director_cmd"},
+        "room": {"$ref": "#/$defs/room_id"},
+        "cam_index": {"$ref": "#/$defs/cam_index"},
+        "crew": {"$ref": "#/$defs/crew_id"},
+        "deck": {"$ref": "#/$defs/deck"},
+        "hold_ms": {"$ref": "#/$defs/hold_ms"}
+      },
+      "allOf": [{"$ref": "#/$defs/director_rules"}]
+    },
+    "control_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "paused", "phase"],
+      "properties": {
+        "type": {"const": "control_state"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "paused": {"type": "boolean"},
+        "phase": {"$ref": "#/$defs/phase_name"}
+      }
+    },
+    "vote_ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "event_id", "user_id", "accepted"],
+      "properties": {
+        "type": {"const": "vote_ack"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "user_id": {"$ref": "#/$defs/user_id"},
+        "accepted": {"type": "boolean"},
+        "reason": {"enum": ["duplicate", "closed", "unknown_event", "invalid_option", "invalid_user"]}
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts", "code", "detail"],
+      "properties": {
+        "type": {"const": "error"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"},
+        "code": {"enum": ["bad_message", "too_large", "rate_limited", "unauthorized", "unsupported_version",
+                          "forbidden", "server_busy"]},
+        "detail": {"type": "string", "maxLength": 200}
+      }
+    },
+    "pong": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "seq", "ts"],
+      "properties": {
+        "type": {"const": "pong"},
+        "v": {"$ref": "#/$defs/v"},
+        "seq": {"$ref": "#/$defs/seq"},
+        "ts": {"$ref": "#/$defs/ts"}
+      }
+    },
+
+    "client_hello": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "role"],
+      "properties": {
+        "type": {"const": "hello"},
+        "v": {"$ref": "#/$defs/v"},
+        "token": {"type": "string", "minLength": 1, "maxLength": 256},
+        "role": {"$ref": "#/$defs/role"},
+        "client_name": {"type": "string", "maxLength": 64},
+        "last_seq": {"$ref": "#/$defs/seq"}
+      }
+    },
+    "client_vote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "event_id", "option_id", "user_id"],
+      "properties": {
+        "type": {"const": "vote"},
+        "v": {"$ref": "#/$defs/v"},
+        "event_id": {"$ref": "#/$defs/event_id"},
+        "option_id": {"$ref": "#/$defs/option_id"},
+        "user_id": {"$ref": "#/$defs/user_id"}
+      }
+    },
+    "client_director": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "cmd"],
+      "properties": {
+        "type": {"const": "director"},
+        "v": {"$ref": "#/$defs/v"},
+        "cmd": {"$ref": "#/$defs/director_cmd"},
+        "room": {"$ref": "#/$defs/room_id"},
+        "cam_index": {"$ref": "#/$defs/cam_index"},
+        "crew": {"$ref": "#/$defs/crew_id"},
+        "deck": {"$ref": "#/$defs/deck"},
+        "hold_ms": {"$ref": "#/$defs/hold_ms"}
+      },
+      "allOf": [{"$ref": "#/$defs/director_rules"}]
+    },
+    "client_control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v", "action"],
+      "properties": {
+        "type": {"const": "control"},
+        "v": {"$ref": "#/$defs/v"},
+        "action": {"enum": ["pause", "resume", "step"]}
+      }
+    },
+    "client_ping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "v"],
+      "properties": {
+        "type": {"const": "ping"},
+        "v": {"$ref": "#/$defs/v"}
+      }
+    }
+  }
+}

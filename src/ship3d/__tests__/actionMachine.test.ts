@@ -151,6 +151,34 @@ describe('actionMachine 信物', () => {
       expect(sum).toBeCloseTo(1, 9);
     }
   });
+
+  /** 从 tokenStart 那一帧起按 (dt, wallDt) 连续步进，返回到 tokenEnd 为止累计的墙钟 */
+  function tokenWallTime(dt: number, wallDt: number): number {
+    const r0 = stepAnim(initAnim(IDLE), { ...IDLE, tokenRequested: true }, dt, ID, wallDt);
+    expect(r0.events).toEqual(['tokenStart']);
+    let s = r0.s;
+    let wall = 0;
+    for (let k = 0; k < 1000; k++) {
+      const r = stepAnim(s, IDLE, dt, ID, wallDt);
+      s = r.s;
+      wall += wallDt;
+      if (r.events.includes('tokenEnd')) return wall;
+    }
+    throw new Error('信物未结束');
+  }
+
+  it('P5 R4：8 fps（dt = wallDt = 0.125）下 4.5 s 信物按墙钟在一帧误差内结束', () => {
+    expect(dur).toBe(4.5);
+    const wall = tokenWallTime(0.125, 0.125);
+    expect(wall).toBeGreaterThanOrEqual(dur - 1e-9);
+    expect(wall).toBeLessThanOrEqual(dur + 0.125 + 1e-9);
+  });
+
+  it('P5 R4：dt 夹到 0.1、wallDt 0.25 时仍按墙钟结束（不被拉长到 dur / 0.1 帧）', () => {
+    const wall = tokenWallTime(0.1, 0.25);
+    expect(wall).toBeGreaterThanOrEqual(dur - 1e-9);
+    expect(wall).toBeLessThanOrEqual(dur + 0.25 + 1e-9);
+  });
 });
 
 describe('actionMachine 交谈', () => {

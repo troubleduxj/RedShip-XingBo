@@ -1,0 +1,99 @@
+# 《红船·星泊》实时服务配置（P5 plan §3.2 / §3.4 / §3.6）
+# 只放 serve 子命令用的参数；规则参数在 params.yaml，叙事参数在 llm.yaml。
+# 这里只写环境变量名（*_env），绝不写 token 本身；加载时会拒绝疑似明文密钥。
+# 船员 id 只能出现在数据文件里（代码里不写）。
+version: "p5-1"
+
+server:
+  host: 127.0.0.1                    # 默认只绑本机；非回环地址必须加 --allow-remote
+  port: 8765
+  path: /ws/stage
+  allowed_origins: [http://localhost:5173, http://127.0.0.1:5173, http://localhost:5180, http://127.0.0.1:5180,
+                    http://localhost:4173, http://127.0.0.1:4173]
+  max_message_bytes: 4096
+  max_clients: 16
+  hello_timeout_seconds: 5
+  send_queue_max: 256
+  ping_interval_seconds: 20
+  rate_limit: {messages_per_second: 50, burst: 100, max_invalid: 20}
+
+auth:
+  token_env: REDSHIP_WS_TOKEN        # 变量有值即启用 token；值永不写入任何文件
+  controls_require_debug_role: true  # control / director 只接受 hello.role = debug 的连接
+
+clock:
+  tick_seconds: null                 # null = params.engine.tick_interval_seconds；CLI --tick-seconds 覆盖，最小 1
+  time_scale: 1.0                    # 所有时长 ÷ time_scale；范围 [0.1, 20]
+  result_hold_seconds: 4             # 结果展示后至少再等这么久才开始下一回合
+
+ship_time: {start_day: 1, start: "06:00", minutes_per_round: 15}
+
+vote:
+  events: all                        # all | major：哪些事件走投票流程（其余直接 auto_agent）
+  fusion: weighted                   # weighted | majority
+  tally_hz: 4
+  # 时长与最少票数沿用 params.vote（preview / window / buffer / min_valid_count），权重沿用 captain_decision_style
+
+schedule:
+  work_block_rounds: 8               # 同一工位 / 休息舱保持的回合数（约 2 舰时）
+  blocks:                            # [from, to)，可跨零点；room 为空 = 按意图取本人房间（work → work_rooms，rest → rest_rooms，sleep → cabin，duty → duty_room）
+    - {from: "06:00", to: "07:00", intent: meal, room: mess}
+    - {from: "07:00", to: "12:00", intent: work, room: null}
+    - {from: "12:00", to: "13:00", intent: meal, room: mess}
+    - {from: "13:00", to: "18:00", intent: work, room: null}
+    - {from: "18:00", to: "19:30", intent: meal, room: mess}
+    - {from: "19:30", to: "22:30", intent: rest, room: null}
+    - {from: "22:30", to: "06:00", intent: sleep, room: null}
+  crew:
+    zhou_shenxing: {work_rooms: [engine_control, workshop, core], duty_room: engine_control,
+                    rest_rooms: [workshop, mess, cabin_zhou], cabin: cabin_zhou}
+    lin_zhiwan:    {work_rooms: [medbay, counsel], duty_room: medbay,
+                    rest_rooms: [hydro, mess, cabin_lin], cabin: cabin_lin}
+    su_yan:        {work_rooms: [nav, bridge, dome], duty_room: bridge,
+                    rest_rooms: [dome, nav, cabin_su], cabin: cabin_su}
+    a_li:          {work_rooms: [hydro, galley], duty_room: hydro,
+                    rest_rooms: [hydro, mess, cabin_ali], cabin: cabin_ali}
+    chen_mo:       {work_rooms: [logistics, galley], duty_room: logistics,
+                    rest_rooms: [mess, logistics, cabin_chen], cabin: cabin_chen}
+    lu_ye:         {work_rooms: [security, armory], duty_room: security,
+                    rest_rooms: [security, dome, cabin_lu], cabin: cabin_lu}
+  night_watch:                       # 每舰日 1 人把 sleep 时段改为 duty @ duty_room（按舰日轮换）
+    intent: sleep
+    roster: [lu_ye, su_yan, chen_mo, zhou_shenxing]
+  stress_rules:                      # 档位来自 params.stress.bands；按顺序第一条命中生效
+    - {tier: critical, intents: [work, duty], to_intent: rest, to_room: cabin}
+    - {tier: high, intents: [rest], to_intent: rest, to_room: cabin}
+  event:
+    linger_rounds: 1                 # 事件结算后 actor 继续留在事件舱的回合数
+    fallback_rooms: {armory: security, vault: security, escape_bay: logistics}
+    fallback_default: mess           # 其他不可进的舱改去这里
+
+lines:
+  ambient_every_rounds: 3            # 平静回合每 N 回合出 1 行模板台词
+  dialogue_ms_per_char: 160
+  dialogue_min_ms: 2500
+  templates:                         # 可用字段：{short} {name} {location_label} {title}
+    event:
+      - "{location_label}这边，我先盯着。"
+      - "{title}……我在{location_label}，等船长的话。"
+      - "情况我看到了，先别乱。"
+    meal:
+      - "今天这顿还算热乎。"
+      - "先吃饭，事情吃完再说。"
+      - "这一勺给你，别客气。"
+    rest:
+      - "歇一会儿，就一会儿。"
+      - "窗外的星星又挪了一点。"
+      - "安静点好，脑子能转起来。"
+  xin:                               # 「薪」播报模板
+    system: "第{round}回合 · 舰时 {time} · {summary}"
+    quiet_summary: 船上无事
+    event_summary: "{title}"
+    result: "船长的选择：{option_id}. {text}（{source_label}）"
+    source_labels: {vote: 观众投票, auto_agent_fallback: 票数不足·自动决策, auto_agent: 自动决策}
+    alert: "{short}压力进入临界"
+
+danmaku:
+  mock: {votes_per_second: 2.0, distribution: {A: 0.4, B: 0.3, C: 0.2, D: 0.1}}
+
+output: {dir: out/serve, vote_log: vote_log.jsonl}

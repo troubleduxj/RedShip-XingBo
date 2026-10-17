@@ -1,0 +1,14 @@
+{
+  "sealed": ["vault", "escape_bay"],
+  "private": {
+    "cabin_zhou": "zhou_shenxing",
+    "cabin_lu": "lu_ye",
+    "cabin_lin": "lin_zhiwan",
+    "cabin_ali": "a_li",
+    "cabin_su": "su_yan",
+    "cabin_chen": "chen_mo"
+  },
+  "restricted": {
+    "armory": ["lu_ye"]
+  }
+}

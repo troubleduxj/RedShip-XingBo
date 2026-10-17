@@ -6,15 +6,19 @@
 
 /* ---------- 房间 / 机位 ---------- */
 
-export type RoomId =
+/** 2.0 原型页 2.5D 视口专用（Live / Monitor / Director / Dev 页与 Mock 引擎的 5 个旧房间） */
+export type LegacyRoomId =
   | 'bridge'   // 舰桥
   | 'habitat'  // 居住舱
   | 'mess'     // 餐厅
   | 'reactor'  // 反应堆舱
   | 'medbay';  // 医疗舱
 
+/** 《红船·星泊》舱室 id（P5 P20：统一为 3D 舞台 ship.config 的定义，与后端 params.yaml world.room_ids 一致） */
+export type { RoomId } from '@/ship3d/ship.config';
+
 export interface Room {
-  id: RoomId;
+  id: LegacyRoomId;
   zh: string;
   en: string;
   camId: string;
@@ -61,7 +65,7 @@ export interface Character {
   name: string;
   role: string;
   color: string;
-  room: RoomId;
+  room: LegacyRoomId;
   /** 视口舞台横向位置（0-100） */
   x: number;
   /** 视口舞台纵深（0=远墙 100=镜头前） */
@@ -194,7 +198,7 @@ export interface Storyline {
 export interface ShotRecommendation {
   id: string;
   camId: string;
-  room: RoomId;
+  room: LegacyRoomId;
   targets: string[];
   reason: string;
   score: number;
@@ -211,7 +215,7 @@ export interface NarrativeRecommendation {
 /** AI 导演当前聚焦 */
 export interface DirectorFocus {
   characterId: string;
-  roomId: RoomId;
+  roomId: LegacyRoomId;
   reason: string;
   dramaScore: number;
   recommendedCam: string;
@@ -303,7 +307,7 @@ export interface WorldState {
   /** 摄像机模式：AUTO = AI 导演自动运镜 */
   camMode: 'auto' | 'manual';
   activeCam: string;
-  activeRoom: RoomId;
+  activeRoom: LegacyRoomId;
   /** AI 导演聚焦角色 */
   focusCharacterId: string;
   influence: ObserverInfluence;

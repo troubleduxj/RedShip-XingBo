@@ -360,6 +360,107 @@ def test_malicious_output_never_reaches_result(cfg, tsnap, fast):
     assert "TAG_" not in dumped and "set_stress" not in dumped and "set_affinity" not in dumped
 
 
+# ---------------------------------------------------------------- P5 §3.7 #1: stream idle timeout
+
+def test_slow_stream_outlives_request_timeout(cfg, tsnap, fast):
+    """Every chunk arrives within stream_idle_timeout_seconds, the whole stream takes longer
+    than timeout_seconds: the stream is not cut off any more."""
+    llm_cfg = fast(timeout_seconds=0.1, stream_idle_timeout_seconds=0.5,
+                   providers={"mock": {"chunk_chars": 16, "chunk_delay_ms": 20}})
+
+    async def go():
+        client = NarrativeClient(MockProvider(llm_cfg, cfg, seed=3), llm_cfg, cfg)
+        start = time.monotonic()
+        events = [event async for event in client.stream_stage1(tsnap)]
+        return events, time.monotonic() - start
+
+    events, elapsed = _run(go())
+    final = events[-1].result
+    assert elapsed > 0.1
+    assert not final.fallback and final.attempts == 1
+
+
+class StuckStream(ScriptedProvider):
+    """Streams the first chunk of a good answer, then stalls for `stall` seconds."""
+
+    def __init__(self, llm_cfg, stall):
+        super().__init__([ok1(llm_cfg)])
+        self.stall = stall
+
+    async def stream(self, req):
+        text = await self._resolve(req)
+        yield text[:5]
+        await asyncio.sleep(self.stall)
+        yield text[5:]
+
+
+def test_stalled_stream_times_out_and_retries(cfg, tsnap, fast):
+    llm_cfg = fast(stream_idle_timeout_seconds=0.05)
+    provider = StuckStream(llm_cfg, stall=5.0)
+
+    async def go():
+        client = NarrativeClient(provider, llm_cfg, cfg)
+        return [event async for event in client.stream_stage1(tsnap)]
+
+    start = time.monotonic()
+    events = _run(go())
+    final = events[-1].result
+    assert time.monotonic() - start < 2.0
+    assert final.fallback and final.fallback_reason == "timeout"
+    assert final.attempts == 1 + FAST["retries"] == provider.calls[STAGE1]
+    assert {e.attempt for e in events if e.kind == KIND_DELTA} == {1, 2, 3}
+
+
+# ---------------------------------------------------------------- P5 §3.7 #3: finish_reason length
+
+class RecordingMock(MockProvider):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.max_tokens = []
+
+    async def complete(self, req):
+        self.max_tokens.append(req.max_tokens)
+        return await super().complete(req)
+
+    def stream(self, req):
+        self.max_tokens.append(req.max_tokens)
+        return super().stream(req)
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_truncated_answer_retries_with_more_tokens(cfg, tsnap, fast, stream):
+    llm_cfg = fast(stream=stream, providers={"mock": {"behavior": "truncated"}})
+    provider = RecordingMock(llm_cfg, cfg, seed=3)
+    result = _run(NarrativeClient(provider, llm_cfg, cfg).narrate(tsnap))
+    assert not result.stage1.fallback and not result.stage2.fallback
+    assert result.stage1.attempts == 2 and result.stage1.warnings[0] == "attempt 1: truncated"
+    assert sorted(provider.max_tokens) == [300, 450, 800, 1200]
+
+
+class AlwaysLength(ScriptedProvider):
+    async def complete(self, req):
+        response = await super().complete(req)
+        return ChatResponse(text=response.text[:10], usage=None, finish_reason="length",
+                            json_mode_used=req.json_mode, model=self.model)
+
+
+def test_always_truncated_falls_back_at_the_cap(cfg, tsnap, fast):
+    llm_cfg = fast(stream=False)
+    provider = AlwaysLength([ok1(llm_cfg)])
+    result = _run(NarrativeClient(provider, llm_cfg, cfg).stage1(tsnap))
+    assert result.fallback and result.fallback_reason == "truncated"
+    assert [r.max_tokens for r in provider.requests] == [800, 1200, 1600]
+
+
+def test_truncated_at_cap_falls_back_at_once(cfg, tsnap, fast):
+    llm_cfg = fast(stream=False, retries=5, max_tokens_cap={"stage1": 800},
+                   providers={"mock": {"behavior": "truncated"}})
+    provider = RecordingMock(llm_cfg, cfg, seed=3)
+    result = _run(NarrativeClient(provider, llm_cfg, cfg).stage1(tsnap))
+    assert result.fallback and result.fallback_reason == "truncated"
+    assert result.attempts == 1 and provider.max_tokens == [800]
+
+
 # ---------------------------------------------------------------- fallbacks
 
 def test_fallback_uses_templates(cfg, tsnap, fast, caplog):

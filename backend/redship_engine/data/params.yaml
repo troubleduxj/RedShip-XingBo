@@ -173,7 +173,7 @@ world:
   room_ids: [engine_control, workshop, hydro, security, armory, dome, nav, bridge,
              core, logistics, medbay, counsel, galley, mess,
              cabin_zhou, cabin_lu, cabin_lin, washroom, cabin_ali, cabin_su, cabin_chen, escape_bay, vault]
-  activity_intents: [work, rest, social, patrol, treat, event]
+  activity_intents: [work, rest, meal, sleep, duty, event]   # P5 D6：live/schedule 的位置意图；状态里的 activity_intent 仍恒为 null
 
 snapshot_required_fields: [character_id, character_brief, speech_style, core_belief, ocean, current_stress,
                            latent_tension, affinity_to_target, active_memory_tags, token_anchor, forbidden_voice]   # C 第六部分，M3

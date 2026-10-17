@@ -1,0 +1,10 @@
+{
+  "type": "narration_delta",
+  "v": 1,
+  "seq": 9,
+  "ts": 180000,
+  "event_id": "MICRO_MEDBAY_ROUND",
+  "attempt": 1,
+  "field": "broadcast",
+  "text": "【"
+}

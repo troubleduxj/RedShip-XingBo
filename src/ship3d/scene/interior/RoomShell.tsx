@@ -95,7 +95,7 @@ export function RoomShell({ id, onPick }: { id: RoomId; onPick?: Pick }) {
             </group>
           );
         })}
-        {/* 舱号牌（「B-06」）：贴离 cams[0] 较远那片横隔墙的舱内侧面，底板 + 文字 */}
+        {/* 舱号牌（「B·06」）：贴离 cams[0] 较远那片横隔墙的舱内侧面，底板 + 文字 */}
         <group position={plate.pos} rotation={plate.rot}>
           <B p={[0, 0, -0.012]} s={[plateW + 2 * PL.border, PL.h + 2 * PL.border, 0.02]} c="#14171c" metal={0.8} rough={0.3} />
           <Label label={plate.label!} h={PL.h} p={[0, 0, 0.002]} />
