@@ -24,7 +24,7 @@ import { CabinProps } from './props/CabinProps';
 import { BridgeProps, DomeProps, NavProps } from './props/CommandProps';
 import { PartCtx, RoomLocal, type Part } from './props/common';
 import { ArmoryProps, LogisticsProps, SecurityProps } from './props/GuardProps';
-import { CounselProps, GalleyProps, HydroProps, MedbayProps, MessProps, WashroomProps } from './props/LivingProps';
+import { GalleyProps, HydroProps, MedbayProps, MessProps, WashroomProps } from './props/LivingProps';
 import { CoreProps, EngineControlProps, WorkshopProps } from './props/PowerProps';
 import { EscapeBayProps, VaultProps } from './props/SealedProps';
 import { RoomShell } from './RoomShell';
@@ -46,7 +46,6 @@ export const ROOM_PROPS: Record<RoomId, ComponentType> = {
   core: CoreProps,
   logistics: LogisticsProps,
   medbay: MedbayProps,
-  counsel: CounselProps,
   galley: GalleyProps,
   mess: MessProps,
   bridge: BridgeProps,

@@ -22,7 +22,7 @@ export interface CrewDef {
 
 export const CREW: CrewDef[] = [
   { id: 'zhou_shenxing', name: '周慎行', short: '老周', role: '总运维工程师', color: '#F0B429', homeRooms: ['engine_control', 'workshop', 'core'] },
-  { id: 'lin_zhiwan', name: '林知晚', role: '首席医疗官', color: '#5EEAD4', homeRooms: ['medbay', 'counsel'] },
+  { id: 'lin_zhiwan', name: '林知晚', role: '首席医疗官', color: '#5EEAD4', homeRooms: ['medbay'] },
   { id: 'su_yan', name: '苏砚', role: '导航官', color: '#A78BFA', homeRooms: ['nav', 'bridge', 'dome'] },
   { id: 'a_li', name: '阿荔', role: '生态官', color: '#A3E635', homeRooms: ['hydro'] },
   { id: 'chen_mo', name: '陈默', role: '后勤官', color: '#94A3B8', homeRooms: ['logistics'] },
@@ -77,7 +77,7 @@ export const CREW_DIRECTIVE = {
     rest: ['seat', 'stand'],
     event: ['stand', 'console', 'seat'],
   } as Record<CrewIntent, AnchorKind[]>,
-  overflow: { mess: 'galley', medbay: 'counsel' } as Partial<Record<RoomId, RoomId>>,
+  overflow: { mess: 'galley' } as Partial<Record<RoomId, RoomId>>,
   /** 目标舱及溢出舱都没有空锚点时，原地再等多少 s 重试 */
   retry: 2,
 };

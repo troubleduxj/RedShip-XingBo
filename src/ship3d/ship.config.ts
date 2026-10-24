@@ -19,7 +19,7 @@ export const VIEW_DECKS: ViewDeck[] = ['A', 'B', 'C'];
 
 export type RoomId =
   | 'engine_control' | 'workshop' | 'hydro' | 'security' | 'armory' | 'dome' | 'nav'
-  | 'core' | 'logistics' | 'medbay' | 'counsel' | 'galley' | 'mess' | 'bridge'
+  | 'core' | 'logistics' | 'medbay' | 'galley' | 'mess' | 'bridge'
   | 'cabin_zhou' | 'cabin_lu' | 'cabin_lin' | 'washroom' | 'cabin_ali' | 'cabin_su' | 'cabin_chen' | 'escape_bay'
   | 'vault';
 
@@ -399,15 +399,16 @@ const B_ROOMS: RoomDef[] = [
       cam('气闸门', 'wide', [16.9, 0.5, 5.8], [12.4, -0.4, -3.4], 58, [[14.25, -0.2, -5.6], [16.4, -0.3, -3.6]]),
       cam('陈默的货签架', 'detail', [12.2, 0.3, 5.8], [16.2, -0.3, -3.2], 34, [[16.4, -0.3, -3.2]]),
     ] }),
-  room({ id: 'medbay', zh: '医疗舱', deck: 'B', x: [17.5, 21], door: 19.4, access: 'open', owner: 'lin_zhiwan', zone: 'living',
-    anchors: [['medbay_bedside', 'stand', 18.6, -2.0], ['medbay_desk', 'console', 19.9, 1.0]],
+  room({ id: 'medbay', zh: '医疗舱', deck: 'B', x: [17.5, 23.5], door: 20.5, access: 'open', owner: 'lin_zhiwan', zone: 'living',
+    anchors: [
+      ['medbay_bedside', 'stand', 18.6, -2.0], ['medbay_desk', 'console', 19.6, 1.8],
+      ['counsel_chair_1', 'seat', 21.8, -2.5], ['counsel_chair_2', 'seat', 23.1, -2.5],
+    ],
     cams: [
-      cam('诊疗床', 'wide', [20.6, 0.5, 5.8], [18.2, -0.5, -2.6], 56, [[18.6, -1.0, -3.2], [20.7, -0.3, -3.0], [20.55, -1.0, 1.0]]),
-      cam('林知晚的诊台', 'detail', [18.0, 0.2, 5.8], [20.2, -0.3, 0.8], 38, [[20.4, -0.5, 1.0]]),
+      cam('诊疗床', 'wide', [22.0, 0.5, 5.8], [18.4, -0.4, -2.4], 56, [[18.6, -1.0, -3.2], [20.7, -0.3, -3.0], [18.8, -0.5, 1.5]]),
+      cam('林知晚的控制台', 'detail', [20.6, 0.2, 5.8], [18.8, -0.3, 1.6], 38, [[18.8, -0.5, 1.8]]),
+      cam('疏导隔间', 'detail', [23.1, 0.4, 5.8], [22.45, -0.9, -2.5], 52, [[21.8, -0.85, -2.5], [23.1, -0.85, -2.5], [22.25, -0.3, -3.6]]),
     ] }),
-  room({ id: 'counsel', zh: '心理疏导室', deck: 'B', x: [21, 23.5], door: 21.9, access: 'open', owner: 'lin_zhiwan', zone: 'living',
-    anchors: [['counsel_chair_1', 'seat', 21.7, -0.6], ['counsel_chair_2', 'seat', 22.9, -0.6]],
-    cams: [cam('对谈扶手椅', 'wide', [23.1, 0.4, 5.8], [21.7, -0.6, -1.4], 52, [[21.55, -0.85, -0.6], [23.05, -0.85, -0.6], [22.25, -0.3, -3.6]])] }),
   room({ id: 'galley', zh: '厨房', deck: 'B', x: [26, 29], door: 28.2, access: 'public', zone: 'living',
     anchors: [['galley_stove', 'console', 27.2, -2.4], ['galley_prep', 'stand', 28.0, 1.4]],
     cams: [cam('灶台', 'wide', [28.6, 0.5, 5.8], [26.8, -0.5, -2.6], 56, [[27.5, -0.95, -3.4], [26.4, -0.4, 1.6]])] }),
@@ -1312,11 +1313,11 @@ export const FURNITURE: Partial<Record<RoomId, FurnDef[]>> = {
     fB('console_r', 8.0, 2.8, [1.2, 1.0, 0.6]),
   ],
   logistics: [fB('shelf', 16.4, -3.6, [1.8, 2.2, 0.8]), fB('terminal', 11.75, 1.6, [0.5, 1.2, 0.5]), fB('eva_rack', 11.6, -2.0, [0.6, 1.4, 1.3])],
-  medbay: [fB('bed', 18.6, -3.2, [2.0, 0.7, 1.0]), fB('cabinet', 20.7, -3.0, [0.5, 2.2, 1.4]), fB('desk', 20.55, 1.0, [0.7, 0.8, 0.8])],
-  counsel: [
-    fB('tea_table', 22.3, -0.6, [0.5, 0.5, 0.5]),
-    fB('armchair_1', 21.55, -0.6, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
-    fB('armchair_2', 23.05, -0.6, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
+  medbay: [
+    fB('bed', 18.6, -3.2, [2.0, 0.7, 1.0]), fB('cabinet', 20.0, -3.2, [0.5, 2.2, 1.4]), fB('desk', 18.8, 1.8, [0.7, 0.8, 0.8]),
+    fB('tea_table', 22.45, -2.5, [0.5, 0.5, 0.5], false),
+    fB('armchair_1', 21.8, -2.5, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
+    fB('armchair_2', 23.1, -2.5, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
     fB('bookshelf', 22.25, -3.6, [2.0, 2.2, 0.4]),
   ],
   galley: [fB('stove', 27.5, -3.4, [2.6, 0.9, 0.8]), fB('fridge', 26.4, 1.6, [0.8, 2.0, 0.8]), fB('prep_counter', 28.6, 0.4, [0.7, 0.9, 1.0])],

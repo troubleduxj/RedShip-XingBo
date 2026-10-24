@@ -33,8 +33,8 @@ export const SEAT_POSES: Record<string, { furn: string; yaw: number; keepX?: boo
   // 生态中庭长凳：背靠种植架一侧，面朝廊道（+z）
   'hydro/hydro_bench': { furn: 'bench', yaw: 0, keepX: true },
   // 心理疏导室两把扶手椅隔着茶几相对（LivingProps.CounselProps：1 号面向 +x，2 号面向 −x）
-  'counsel/counsel_chair_1': { furn: 'armchair_1', yaw: HALF_PI },
-  'counsel/counsel_chair_2': { furn: 'armchair_2', yaw: -HALF_PI },
+  'medbay/counsel_chair_1': { furn: 'armchair_1', yaw: HALF_PI },
+  'medbay/counsel_chair_2': { furn: 'armchair_2', yaw: -HALF_PI },
   // 舰桥两个驾驶席面向 +x 座舱（CommandProps.PilotSeat）
   'bridge/bridge_helm': { furn: 'helm_seat', yaw: HALF_PI },
   'bridge/bridge_nav': { furn: 'nav_seat', yaw: HALF_PI },

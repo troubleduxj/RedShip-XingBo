@@ -40,8 +40,7 @@ const SPEC: [RoomId, DeckId, [number, number], [number, number], [number, number
   ['bridge', 'B', [35, 45], [-6.5, 6.5], [-1.4, 5.0], 'su_yan', 'open'],
   ['core', 'B', [1, 9], [-6.5, 4.9], [-4.6, 1.8], 'zhou_shenxing', 'open'],
   ['logistics', 'B', [11, 17.5], [-6.5, 4.9], [-1.4, 1.8], 'chen_mo', 'open'],
-  ['medbay', 'B', [17.5, 21], [-6.5, 4.9], [-1.4, 1.8], 'lin_zhiwan', 'open'],
-  ['counsel', 'B', [21, 23.5], [-6.5, 4.9], [-1.4, 1.8], 'lin_zhiwan', 'open'],
+  ['medbay', 'B', [17.5, 23.5], [-6.5, 4.9], [-1.4, 1.8], 'lin_zhiwan', 'open'],
   ['galley', 'B', [26, 29], [-6.5, 4.9], [-1.4, 1.8], null, 'public'],
   ['mess', 'B', [29, 35], [-6.5, 4.9], [-1.4, 1.8], null, 'public'],
   ['cabin_zhou', 'C', [11, 14.5], [0.9, 4.9], [-4.6, -1.4], 'zhou_shenxing', 'private'],
@@ -58,7 +57,7 @@ const SPEC: [RoomId, DeckId, [number, number], [number, number], [number, number
 /** 门中心 x（p3-plan §3） */
 const DOOR_X: Partial<Record<RoomId, number>> = {
   engine_control: 3.0, workshop: 7.6, hydro: 14.2, security: 19.6, armory: 21.9, dome: 28.4, nav: 31.0, core: 6.8, logistics: 15.8,
-  medbay: 19.4, counsel: 21.9, galley: 28.2, mess: 30.4, cabin_zhou: 12.0, cabin_lu: 15.5, cabin_lin: 19.0, washroom: 22.2,
+  medbay: 20.5, galley: 28.2, mess: 30.4, cabin_zhou: 12.0, cabin_lu: 15.5, cabin_lin: 19.0, washroom: 22.2,
   cabin_ali: 28.3, cabin_su: 30.0, cabin_chen: 33.1, bridge: 35,
 };
 
@@ -73,7 +72,7 @@ describe('ship.config · 甲板规格逐项一致（v4.3）', () => {
 
   it('RoomId 全集 = 规格表（22 + 火种库）', () => {
     expect([...ROOM_IDS].sort()).toEqual(SPEC.map((s) => s[0]).sort());
-    expect(ROOM_IDS).toHaveLength(23);
+    expect(ROOM_IDS).toHaveLength(22);
   });
 
   it.each(SPEC)('%s：层 %s、x %j、z %j、y %j、主人 %s、%s', (id, deck, x, z, y, owner, access) => {
@@ -211,7 +210,7 @@ describe('船员与禁入规则', () => {
     const home = Object.fromEntries(CREW.map((c) => [c.id, c.homeRooms]));
     expect(home).toEqual({
       zhou_shenxing: ['engine_control', 'workshop', 'core'],
-      lin_zhiwan: ['medbay', 'counsel'],
+      lin_zhiwan: ['medbay'],
       su_yan: ['nav', 'bridge', 'dome'],
       a_li: ['hydro'],
       chen_mo: ['logistics'],

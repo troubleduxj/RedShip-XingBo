@@ -5,6 +5,7 @@ import { backLocal, furnLocal, roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { Crt, Toggles } from '../../interior/props/parts';
 import { V2 } from '../materials';
+import { CounselNook } from './CounselNook';
 
 function BoltedDeck({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) {
   const tiles: Array<[number, number]> = [];
@@ -159,6 +160,7 @@ export function MedbayV2() {
           <B key={y} p={[cabFace - 0.04, y, cab.pos[2]]} s={[0.08, 0.025, cab.size[2] - 0.1]} c={V2.metalMid} metal={0.85} rough={0.3} />
         ))}
       </Detail>
+      <CounselNook />
     </group>
   );
 }

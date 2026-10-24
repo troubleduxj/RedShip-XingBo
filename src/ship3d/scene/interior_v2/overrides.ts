@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import type { RoomId } from '../../ship.config';
 import { ArmoryV2 } from './props/ArmoryV2';
 import { BridgeV2 } from './props/BridgeV2';
-import { CounselV2 } from './props/CounselV2';
 import { CabinZhouV2 } from './props/CabinZhouV2';
 import { CabinAliV2, CabinChenV2, CabinLinV2, CabinLuV2, CabinSuV2 } from './props/CrewCabinV2';
 import { CoreV2 } from './props/CoreV2';
@@ -42,7 +41,6 @@ export const V2_ROOM_IDS = [
   'workshop',
   'armory',
   'logistics',
-  'counsel',
   'washroom',
   'vault',
 ] as const satisfies readonly RoomId[];
@@ -69,7 +67,6 @@ export const V2_ROOM_PROPS: Partial<Record<RoomId, ComponentType>> = {
   workshop: WorkshopV2,
   armory: ArmoryV2,
   logistics: LogisticsV2,
-  counsel: CounselV2,
   washroom: WashroomV2,
   vault: VaultV2,
 };

@@ -84,8 +84,8 @@ describe('anchorPoses', () => {
 
   it('seat 朝向：餐厅长凳朝 −z（长桌），扶手椅相对，驾驶席朝 +x', () => {
     expect(Math.cos(anchorPose('mess', 'mess_seat_2').yaw)).toBeCloseTo(-1);
-    expect(Math.sin(anchorPose('counsel', 'counsel_chair_1').yaw)).toBeCloseTo(1);
-    expect(Math.sin(anchorPose('counsel', 'counsel_chair_2').yaw)).toBeCloseTo(-1);
+    expect(Math.sin(anchorPose('medbay', 'counsel_chair_1').yaw)).toBeCloseTo(1);
+    expect(Math.sin(anchorPose('medbay', 'counsel_chair_2').yaw)).toBeCloseTo(-1);
     expect(Math.sin(anchorPose('bridge', 'bridge_helm').yaw)).toBeCloseTo(1);
   });
 
