@@ -1,10 +1,10 @@
 /* Shared crew-cabin berth v2 - CabinZhouV2 bar: bolted deck, metal bunk/desk, bulkhead, conduit, mess-tier cove.
    Character diffs = accent trim + keepsake only (not residential furniture). */
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { CREW_BY_ID } from '../../../crew.config';
 import { PALETTE, type RoomId } from '../../../ship.config';
-import { Label, labelWidth } from '../../decks/decor';
+import { CHEN_TAGS, Label, labelWidth } from '../../decks/decor';
 import { B, Cy, Sp, mat } from '../../decks/primitives';
 import { backLocal, furnLocal, roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
@@ -158,6 +158,90 @@ function AliKeepsake({
   );
 }
 
+
+/** Compact nav charts - accent, not wallpaper. */
+function StarChart({ p, w, h, seed }: { p: [number, number, number]; w: number; h: number; seed: number }) {
+  const stars = useMemo(() => {
+    let s = seed * 9301 + 49297;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    return Array.from({ length: 5 }, () => [(rnd() - 0.5) * w * 0.75, (rnd() - 0.5) * h * 0.75] as [number, number]);
+  }, [seed, w, h]);
+  return (
+    <group position={p}>
+      <B p={[0, 0, 0]} s={[w, h, 0.01]} c={V2.panel} metal={0.55} rough={0.4} e="#3a5080" ei={0.35} />
+      {stars.map(([x, y], i) => (
+        <B key={i} p={[x, y, 0.008]} s={[0.018, 0.018, 0.004]} c="#fff" e="#e8f6ff" ei={2} />
+      ))}
+      {stars.slice(1).map(([x, y], i) => {
+        const [x0, y0] = stars[i];
+        const len = Math.hypot(x - x0, y - y0);
+        return (
+          <B
+            key={`l${i}`}
+            p={[(x + x0) / 2, (y + y0) / 2, 0.006]}
+            s={[len, 0.005, 0.003]}
+            c="#8fb0e8"
+            e="#8fb0e8"
+            ei={0.9}
+            r={[0, 0, Math.atan2(y - y0, x - x0)]}
+          />
+        );
+      })}
+    </group>
+  );
+}
+
+function SuKeepsake({
+  bed,
+  desk,
+  wall,
+}: {
+  bed: [number, number, number];
+  desk: [number, number, number];
+  wall: number;
+}) {
+  const charts: Array<[number, number, number, number]> = [
+    [-0.85, 1.7, 0.42, 0.3],
+    [-0.25, 1.78, 0.38, 0.28],
+    [0.35, 1.68, 0.44, 0.32],
+    [0.9, 1.75, 0.36, 0.28],
+    [-0.55, 1.25, 0.4, 0.28],
+  ];
+  return (
+    <group>
+      {charts.map(([x, y, w, h], i) => (
+        <StarChart key={i} p={[bed[0] + x, y, wall + 0.09]} w={w} h={h} seed={i + 11} />
+      ))}
+      {/* Cool metal desk lamp */}
+      <group position={[desk[0], 0.78, desk[2] - 0.28]}>
+        <Cy p={[0, 0.02, 0]} rad={0.07} h={0.03} c={V2.metalDark} metal={0.85} rough={0.3} />
+        <Cy p={[0, 0.18, 0]} rad={0.012} h={0.32} c={V2.metalLight} metal={0.9} rough={0.25} />
+        <Sp p={[0, 0.36, 0]} rad={0.055} c="#fff" e="#9fd8ff" ei={3.2} />
+      </group>
+    </group>
+  );
+}
+
+function ChenKeepsake({ bed, wall }: { bed: [number, number, number]; wall: number }) {
+  return (
+    <group>
+      {CHEN_TAGS.map((tag, i) => {
+        const x = bed[0] - 0.75 + (i % 3) * 0.5;
+        const y = 1.05 + Math.floor(i / 3) * 0.32;
+        return (
+          <group key={tag} position={[x, y, wall + 0.14]}>
+            <B p={[0, 0, 0]} s={[0.44, 0.27, 0.28]} c={V2.metalMid} metal={0.7} rough={0.4} />
+            <B p={[0, 0.14, 0]} s={[0.46, 0.02, 0.3]} c={V2.metalLight} metal={0.85} rough={0.28} />
+            <B p={[0, 0, 0.145]} s={[0.22, 0.09, 0.004]} c="#e8e4d8" rough={0.8} metal={0} />
+            <Label label={tag} h={0.07} p={[0, 0, 0.15]} />
+          </group>
+        );
+      })}
+      <B p={[bed[0] - 0.25, 0.96, wall + 0.14]} s={[1.5, 0.03, 0.32]} c={V2.metalLight} metal={0.85} rough={0.3} />
+    </group>
+  );
+}
+
 function CrewCabinBerth({
   id,
   accent,
@@ -173,7 +257,17 @@ function CrewCabinBerth({
   }) => ReactNode;
 }) {
   const cabWho =
-    id === 'cabin_lu' ? 'lu_ye' : id === 'cabin_lin' ? 'lin_zhiwan' : id === 'cabin_ali' ? 'a_li' : null;
+    id === 'cabin_lu'
+      ? 'lu_ye'
+      : id === 'cabin_lin'
+        ? 'lin_zhiwan'
+        : id === 'cabin_ali'
+          ? 'a_li'
+          : id === 'cabin_su'
+            ? 'su_yan'
+            : id === 'cabin_chen'
+              ? 'chen_mo'
+              : null;
   if (!cabWho) throw new Error(`CrewCabinBerth: unsupported ${id}`);
   const crew = CREW_BY_ID[cabWho];
   const bed = furnLocal(id, 'bed');
@@ -295,6 +389,26 @@ export function CabinAliV2() {
       id="cabin_ali"
       accent={CREW_BY_ID.a_li.color}
       keepsake={({ bed, desk, locker, wall }) => <AliKeepsake bed={bed} desk={desk} locker={locker} wall={wall} />}
+    />
+  );
+}
+
+export function CabinSuV2() {
+  return (
+    <CrewCabinBerth
+      id="cabin_su"
+      accent={CREW_BY_ID.su_yan.color}
+      keepsake={({ bed, desk, wall }) => <SuKeepsake bed={bed} desk={desk} wall={wall} />}
+    />
+  );
+}
+
+export function CabinChenV2() {
+  return (
+    <CrewCabinBerth
+      id="cabin_chen"
+      accent={CREW_BY_ID.chen_mo.color}
+      keepsake={({ bed, wall }) => <ChenKeepsake bed={bed} wall={wall} />}
     />
   );
 }

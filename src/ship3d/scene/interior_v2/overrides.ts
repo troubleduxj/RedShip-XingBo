@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { RoomId } from '../../ship.config';
 import { BridgeV2 } from './props/BridgeV2';
 import { CabinZhouV2 } from './props/CabinZhouV2';
-import { CabinAliV2, CabinLinV2, CabinLuV2 } from './props/CrewCabinV2';
+import { CabinAliV2, CabinChenV2, CabinLinV2, CabinLuV2, CabinSuV2 } from './props/CrewCabinV2';
 import { CoreV2 } from './props/CoreV2';
 import { DomeV2 } from './props/DomeV2';
 import { EngineControlV2 } from './props/EngineControlV2';
@@ -31,6 +31,8 @@ export const V2_ROOM_IDS = [
   'cabin_lu',
   'cabin_lin',
   'cabin_ali',
+  'cabin_su',
+  'cabin_chen',
 ] as const satisfies readonly RoomId[];
 
 /** Parallel prop overrides - merge onto old ROOM_PROPS when interior=v2. */
@@ -50,4 +52,6 @@ export const V2_ROOM_PROPS: Partial<Record<RoomId, ComponentType>> = {
   cabin_lu: CabinLuV2,
   cabin_lin: CabinLinV2,
   cabin_ali: CabinAliV2,
+  cabin_su: CabinSuV2,
+  cabin_chen: CabinChenV2,
 };
