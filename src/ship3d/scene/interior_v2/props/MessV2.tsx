@@ -28,9 +28,12 @@ export function MessV2() {
   const chairs: Array<{ p: [number, number, number]; yaw: number }> = [];
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3 + Math.PI / 6;
+    const dx = Math.sin(a) * 1.55;
+    const dz = Math.cos(a) * 1.15;
+    // Ellipse radii differ — face true table center (local -Z), not parametric angle.
     chairs.push({
-      p: [tx + Math.sin(a) * 1.55, 0, tz + Math.cos(a) * 1.15],
-      yaw: -a, // face table center (local -Z)
+      p: [tx + dx, 0, tz + dz],
+      yaw: Math.atan2(-dx, dz),
     });
   }
 
