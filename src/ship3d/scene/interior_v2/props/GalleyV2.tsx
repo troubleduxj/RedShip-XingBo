@@ -92,10 +92,6 @@ export function GalleyV2() {
         <B p={[0, 2.85, 0]} s={[4.5, 0.04, 0.08]} c={V2.amber} e={V2.amberWarm} ei={1.8} />
         <B p={[0, 2.6, wallZ + 0.02]} s={[3.8, 0.03, 0.04]} c={V2.amber} e={V2.amber} ei={1.5} />
 
-        {/* Flush shallow wall relief */}
-        {[-1.2, 0, 1.2].map((x) => (
-          <B key={x} p={[x, 1.25, wallZ]} s={[1.05, 1.4, 0.02]} c={V2.metalDark} metal={0.7} rough={0.4} />
-        ))}
       </Struct>
       <Detail>
         <group position={stove.pos}>

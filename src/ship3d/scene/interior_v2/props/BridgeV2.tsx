@@ -1,7 +1,7 @@
 /* Bridge v2 ? KF05 used-future: dark-red strips, bolted floor, pilot seat, angled console. */
 import { PALETTE } from '../../../ship.config';
 import { B, Cy, Sp } from '../../decks/primitives';
-import { backLocal, furnLocal } from '../../interior/layout';
+import { furnLocal } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { Crt, Toggles } from '../../interior/props/parts';
 import { V2 } from '../materials';
@@ -21,26 +21,6 @@ function BoltedFloor() {
           )}
         </group>
       ))}
-    </group>
-  );
-}
-
-/** Shallow flush relief only ? no freestanding screens into the shot. */
-function WallPanels({ z, w = 7.2 }: { z: number; w?: number }) {
-  const n = 6;
-  const pw = w / n;
-  return (
-    <group>
-      {Array.from({ length: n }, (_, i) => {
-        const x = -w / 2 + pw / 2 + i * pw;
-        return (
-          <group key={i}>
-            <B p={[x, 1.4, z]} s={[pw - 0.06, 1.6, 0.02]} c={V2.metalDark} metal={0.7} rough={0.4} />
-            <B p={[x, 2.25, z + 0.005]} s={[pw - 0.1, 0.03, 0.015]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.8} />
-            <B p={[x, 0.55, z + 0.005]} s={[pw - 0.1, 0.025, 0.015]} c={V2.metalLight} metal={0.8} rough={0.3} />
-          </group>
-        );
-      })}
     </group>
   );
 }
@@ -77,19 +57,6 @@ function AngledConsole({ p }: { p: [number, number, number] }) {
   );
 }
 
-function Viewport() {
-  return (
-    <group position={[4.8, 1.7, 0]}>
-      <B p={[0, 0, 0]} s={[0.08, 1.6, 3.2]} c={V2.metalLight} metal={0.85} rough={0.25} />
-      <B p={[0.04, 0, 0]} s={[0.02, 1.4, 2.9]} c={V2.glass} e={V2.glassEmissive} ei={0.9} metal={0.1} rough={0.15} />
-      {[-0.9, -0.3, 0.3, 0.9].map((dz, i) => (
-        <Sp key={i} p={[0.06, 0.35 + (i % 2) * 0.4, dz]} rad={0.02} c="#fff" e="#9ec8ff" ei={3} />
-      ))}
-      <B p={[0, 0.85, 0]} s={[0.1, 0.04, 3.0]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.4} />
-    </group>
-  );
-}
-
 export function BridgeV2() {
   const cap = furnLocal('bridge', 'captain_seat');
   const altar = furnLocal('bridge', 'altar');
@@ -97,24 +64,10 @@ export function BridgeV2() {
   const navc = furnLocal('bridge', 'nav_console');
   const helmSeat = furnLocal('bridge', 'helm_seat');
   const navSeat = furnLocal('bridge', 'nav_seat');
-  const backZ = backLocal('bridge', [-3.5, 3.5], [0.5, 2.8]) + 0.02;
-
   return (
     <group>
       <Struct>
         <BoltedFloor />
-        <WallPanels z={backZ} />
-        <WallPanels z={-backZ} />
-        <Viewport />
-
-        {/* Flush wall relief + thin strips where large Screens used to sit (no freestanding panels) */}
-        {[-3.2, -0.5].map((x) => (
-          <group key={x}>
-            <B p={[x, 2.0, backZ]} s={[2.2, 1.0, 0.02]} c={V2.metalMid} metal={0.75} rough={0.35} />
-            <B p={[x, 2.55, backZ + 0.008]} s={[2.0, 0.03, 0.015]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.4} />
-            <B p={[x, 1.45, backZ + 0.008]} s={[2.0, 0.025, 0.015]} c={V2.amber} e={V2.amber} ei={0.9} />
-          </group>
-        ))}
 
         {/* Primary KF05 pilot seat at helm */}
         <PilotSeatV2 p={helmSeat.pos} />
@@ -150,9 +103,6 @@ export function BridgeV2() {
         <group position={helm.pos}>
           <Toggles p={[0, helm.size[1] + 0.02, 0.15]} n={4} step={0.14} lamp={V2.amber} />
         </group>
-        {[ -2.5, -1, 0.5, 2, 3.5 ].map((x) => (
-          <B key={x} p={[x, 2.4, backZ + 0.03]} s={[0.08, 0.5, 0.02]} c={V2.metalLight} metal={0.85} rough={0.3} />
-        ))}
         <mesh position={[altar.pos[0], 0.62, altar.pos[2]]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.5, 0.62, 8]} />
           <meshBasicMaterial color={V2.amber} toneMapped={false} />
