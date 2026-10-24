@@ -33,7 +33,7 @@ export function MessV2() {
     // Ellipse radii differ — face true table center (local -Z), not parametric angle.
     chairs.push({
       p: [tx + dx, 0, tz + dz],
-      yaw: Math.atan2(-dx, dz),
+      yaw: Math.atan2(dx, dz), // local -Z toward table center
     });
   }
 
