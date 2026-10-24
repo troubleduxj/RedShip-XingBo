@@ -1,6 +1,6 @@
 {
   "task": "p6-prelive-polish",
-  "verdict": "PENDING_SOAK",
+  "verdict": "APPROVED",
   "updated": "2026-10-24",
-  "notes": "Code+checklist ready; soak metrics and OBS rehearsal pending. Not APPROVED."
+  "notes": "65min soak PASS per soak-plan (jsonl+summary+PNG fill). OBS landscape/portrait rehearsal remains for 晓 (stage B). No push."
 }
