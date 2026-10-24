@@ -27,7 +27,7 @@ export const VOICE_CAST_EXAMPLES: Record<VoiceCastId, string> = {
 };
 
 const LS_KEY = 'redship.voice';
-const DEFAULT_BASE = 'http://127.0.0.1:8765';
+const DEFAULT_BASE = 'http://127.0.0.1:8766';
 
 export function voiceCastEnabled(search: string = typeof window !== 'undefined' ? window.location.search : ''): boolean {
   const q = new URLSearchParams(search).get('voice');

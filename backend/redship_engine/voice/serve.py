@@ -68,7 +68,7 @@ def make_handler():
     return Handler
 
 
-def run(host: str = "127.0.0.1", port: int = 8765) -> None:
+def run(host: str = "127.0.0.1", port: int = 8766) -> None:
     httpd = ThreadingHTTPServer((host, port), make_handler())
     print(f"voice-cast listening http://{host}:{port}/speak?id=&text=", flush=True)
     httpd.serve_forever()

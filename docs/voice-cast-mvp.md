@@ -39,6 +39,28 @@
 - 播报：`python -m redship_engine.voice speak --id <character_id> [--text ...]`
 - 六人例句验收：`python -m redship_engine.voice demo`
 
+## 本地 live 播报（端口）
+
+**8765 留给 `redship_engine serve`（WS）**；voice HTTP **默认 8766**，勿共用。
+
+另开终端（在 `backend/`，venv）：
+
+```text
+python -m redship_engine.voice serve --port 8766
+```
+
+（省略 `--port` 时默认也是 8766。）
+
+前端：`?voice=1`（或 `localStorage redship.voice=1`）只在有**台词事件**时按 `character_id` 请求  
+`http://127.0.0.1:8766/speak?id=&text=`。  
+`live=0` / 无对话时不会出声。
+
+快速自测（不依赖 live）：
+
+- `python -m redship_engine.voice demo`（本机播放例句）
+- 或浏览器直接打开：`http://127.0.0.1:8766/speak?id=lu_ye&text=确认。闸已锁死。`
+
 ## 修订
 
 - 2026-10-25：首版 MVP，产品采纳 6 条音色方向；薪/船长不做固定音色。
+- 2026-10-25：voice serve 默认端口改为 **8766**，避免与 live WS 8765 冲突。

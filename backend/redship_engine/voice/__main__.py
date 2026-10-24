@@ -5,7 +5,7 @@ Examples:
   python -m redship_engine.voice demo
   python -m redship_engine.voice demo --out-dir out/voice_cast --no-play
   python -m redship_engine.voice speak --id lu_ye --text "确认。闸已锁死。"
-  python -m redship_engine.voice serve --port 8765
+  python -m redship_engine.voice serve --port 8766
 """
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pv = sub.add_parser("serve", help="local HTTP /speak?id=&text= → audio/mpeg")
     pv.add_argument("--host", default="127.0.0.1")
-    pv.add_argument("--port", type=int, default=8765)
+    pv.add_argument("--port", type=int, default=8766)
     pv.set_defaults(func=_cmd_serve)
 
     args = p.parse_args(argv)
