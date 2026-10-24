@@ -20,8 +20,8 @@ describe('interior v2 switch', () => {
     expect(readStageParams('?page=ship&interior=v2').interior).toBe('v2');
   });
 
-  it('overrides all v2 rooms including nav hydro', () => {
-    expect([...V2_ROOM_IDS].sort()).toEqual(['bridge', 'cabin_zhou', 'dome', 'galley', 'hydro', 'medbay', 'mess', 'nav']);
-    expect(Object.keys(V2_ROOM_PROPS).sort()).toEqual(['bridge', 'cabin_zhou', 'dome', 'galley', 'hydro', 'medbay', 'mess', 'nav']);
+  it('overrides all v2 rooms including engine_control core', () => {
+    expect([...V2_ROOM_IDS].sort()).toEqual(['bridge', 'cabin_zhou', 'core', 'dome', 'engine_control', 'galley', 'hydro', 'medbay', 'mess', 'nav']);
+    expect(Object.keys(V2_ROOM_PROPS).sort()).toEqual(['bridge', 'cabin_zhou', 'core', 'dome', 'engine_control', 'galley', 'hydro', 'medbay', 'mess', 'nav']);
   });
 });
