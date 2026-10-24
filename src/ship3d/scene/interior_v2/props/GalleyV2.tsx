@@ -33,7 +33,7 @@ function InductionCooktop({ p, size }: { p: [number, number, number]; size: [num
       {([-0.7, 0.15] as const).map((x) => (
         <Cy key={`c${x}`} p={[x, size[1] + 0.05, 0]} rad={0.08} h={0.01} c="#111" e="#ff6a1f" ei={1.5} />
       ))}
-      <B p={[0.85, size[1] + 0.05, 0.2]} s={[0.35, 0.02, 0.2]} c="#111" e={V2.amber} ei={0.8} />
+      <B p={[0.85, size[1] + 0.05, 0.2]} s={[0.35, 0.02, 0.2]} c="#111" e={V2.amber} ei={1.6} />
     </group>
   );
 }
@@ -65,14 +65,14 @@ export function GalleyV2() {
         {/* Warm-lit cold storage */}
         <group position={fridge.pos}>
           <B p={[0, fridge.size[1] / 2, 0]} s={fridge.size} c={V2.metalMid} metal={0.55} rough={0.35} />
-          <B p={[0, fridge.size[1] / 2, fridge.size[2] / 2 + 0.01]} s={[fridge.size[0] - 0.1, fridge.size[1] - 0.2, 0.02]} c="#0a1210" e={V2.amberWarm} ei={0.7} />
+          <B p={[0, fridge.size[1] / 2, fridge.size[2] / 2 + 0.01]} s={[fridge.size[0] - 0.1, fridge.size[1] - 0.2, 0.02]} c="#0a1210" e={V2.amberWarm} ei={1.4} />
           <B p={[0.28, 1.1, fridge.size[2] / 2 + 0.03]} s={[0.04, 0.55, 0.04]} c="#111" e={PALETTE.medCyan} ei={1.3} />
-          <B p={[0, fridge.size[1] - 0.08, fridge.size[2] / 2 + 0.02]} s={[fridge.size[0] - 0.15, 0.04, 0.03]} c={V2.amber} e={V2.amberWarm} ei={2} />
+          <B p={[0, fridge.size[1] - 0.08, fridge.size[2] / 2 + 0.02]} s={[fridge.size[0] - 0.15, 0.04, 0.03]} c={V2.amber} e={V2.amberWarm} ei={3.0} />
         </group>
 
         {/* Hood + warm strip ? flush to wall, short depth */}
         <B p={[stove.pos[0], 1.95, wallZ + 0.12]} s={[1.2, 0.18, 0.28]} c={V2.metalLight} metal={0.85} rough={0.3} />
-        <B p={[stove.pos[0], 1.82, wallZ + 0.14]} s={[1.0, 0.03, 0.2]} c="#111" e={V2.amberWarm} ei={2.4} />
+        <B p={[stove.pos[0], 1.82, wallZ + 0.14]} s={[1.0, 0.03, 0.2]} c="#111" e={V2.amberWarm} ei={3.4} />
 
         {/* Magnetic utensil rail */}
         <B p={[0.9, 1.45, wallZ + 0.05]} s={[1.4, 0.04, 0.04]} c={V2.metalLight} metal={0.9} rough={0.2} />
@@ -86,11 +86,11 @@ export function GalleyV2() {
         <OctagonPorthole p={[-1.3, 1.7, wallZ + 0.06]} />
 
         {/* Flush status strip (no freestanding Screen panel) */}
-        <B p={[0.85, 1.55, wallZ + 0.01]} s={[0.4, 0.08, 0.02]} c="#111" e={PALETTE.amber} ei={1.2} />
+        <B p={[0.85, 1.55, wallZ + 0.01]} s={[0.4, 0.08, 0.02]} c="#111" e={PALETTE.amber} ei={2.0} />
 
         {/* Amber cove */}
-        <B p={[0, 2.85, 0]} s={[4.5, 0.04, 0.08]} c={V2.amber} e={V2.amberWarm} ei={1.8} />
-        <B p={[0, 2.6, wallZ + 0.02]} s={[3.8, 0.03, 0.04]} c={V2.amber} e={V2.amber} ei={1.5} />
+        <B p={[0, 2.85, 0]} s={[4.5, 0.04, 0.08]} c={V2.amber} e={V2.amberWarm} ei={3.0} />
+        <B p={[0, 2.6, wallZ + 0.02]} s={[3.8, 0.03, 0.04]} c={V2.amber} e={V2.amber} ei={2.4} />
 
       </Struct>
       <Detail>
@@ -105,7 +105,7 @@ export function GalleyV2() {
         {['#9a2a1a', '#c89a2a', '#5a3a1a', '#2a5a3a'].map((c, i) => (
           <Cy key={c} p={[-1.3 + i * 0.14, 1.42, wallZ + 0.1]} rad={0.03} h={0.1} c={c} metal={0.15} rough={0.6} />
         ))}
-        <Sp p={[fridge.pos[0], 0.35, fridge.pos[2] + fridge.size[2] / 2 + 0.05]} rad={0.025} c={V2.amber} e={V2.amberWarm} ei={2} />
+        <Sp p={[fridge.pos[0], 0.35, fridge.pos[2] + fridge.size[2] / 2 + 0.05]} rad={0.025} c={V2.amber} e={V2.amberWarm} ei={3.0} />
       </Detail>
     </group>
   );

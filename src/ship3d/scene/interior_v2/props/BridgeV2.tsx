@@ -50,9 +50,9 @@ function AngledConsole({ p }: { p: [number, number, number] }) {
         <B p={[0, 0, 0]} s={[0.7, 0.08, 0.95]} c={V2.metalDark} metal={0.8} rough={0.3} />
         <Crt p={[0.02, 0.12, 0]} size={[0.48, 0.32]} rot={[0, -Math.PI / 2, 0]} color={PALETTE.amber} intensity={1.4} />
         <Toggles p={[0, 0.06, 0.28]} n={5} step={0.12} lamp={V2.amber} />
-        <B p={[0, 0.06, -0.28]} s={[0.5, 0.02, 0.08]} c="#111" e={V2.emergencyRed} ei={1.6} />
+        <B p={[0, 0.06, -0.28]} s={[0.5, 0.02, 0.08]} c="#111" e={V2.emergencyRed} ei={2.8} />
       </group>
-      <Sp p={[-0.15, 1.0, 0.35]} rad={0.03} c={V2.emergencyRed} e={V2.emergencyRed} ei={2} />
+      <Sp p={[-0.15, 1.0, 0.35]} rad={0.03} c={V2.emergencyRed} e={V2.emergencyRed} ei={3.0} />
     </group>
   );
 }
@@ -85,7 +85,7 @@ export function BridgeV2() {
 
         <group position={altar.pos}>
           <Cy p={[0, 0.28, 0]} rad={altar.size[0] / 2} h={0.55} c={V2.metalDark} metal={0.75} rough={0.4} />
-          <Cy p={[0, 0.58, 0]} rad={altar.size[0] / 2 - 0.18} h={0.04} c="#111" e={V2.emergencyRed} ei={2} />
+          <Cy p={[0, 0.58, 0]} rad={altar.size[0] / 2 - 0.18} h={0.04} c="#111" e={V2.emergencyRed} ei={3.0} />
         </group>
 
         <group position={helm.pos}>
@@ -95,9 +95,9 @@ export function BridgeV2() {
         <AngledConsole p={navc.pos} />
 
         {/* Emergency cove strips */}
-        <B p={[0.5, 2.95, 0]} s={[8.5, 0.04, 0.08]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.6} />
-        <B p={[0.5, 0.08, 2.55]} s={[8.0, 0.03, 0.06]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.2} />
-        <B p={[0.5, 0.08, -2.55]} s={[8.0, 0.03, 0.06]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.2} />
+        <B p={[0.5, 2.95, 0]} s={[8.5, 0.04, 0.08]} c={V2.emergencyRed} e={V2.emergencyRed} ei={2.8} />
+        <B p={[0.5, 0.08, 2.55]} s={[8.0, 0.03, 0.06]} c={V2.emergencyRed} e={V2.emergencyRed} ei={2.2} />
+        <B p={[0.5, 0.08, -2.55]} s={[8.0, 0.03, 0.06]} c={V2.emergencyRed} e={V2.emergencyRed} ei={2.2} />
       </Struct>
       <Detail>
         <group position={helm.pos}>

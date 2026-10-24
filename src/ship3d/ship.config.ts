@@ -118,8 +118,8 @@ export const PALETTE = {
 
 /** 各功能区墙面 / 灯带配色 */
 export const ZONE_STYLE: Record<Zone, { wall: string; floor: string; strip: string; stripIntensity: number }> = {
-  command: { wall: '#2a3344', floor: '#1a2030', strip: '#9FD8FF', stripIntensity: 2.2 },
-  living: { wall: '#3a3128', floor: '#241d17', strip: '#FFB86B', stripIntensity: 2.4 },
+  command: { wall: '#323c50', floor: '#262e3c', strip: '#9FD8FF', stripIntensity: 2.8 },
+  living: { wall: '#44382e', floor: '#322820', strip: '#FFB86B', stripIntensity: 3.0 },
   guard: { wall: '#2c3038', floor: '#1b1e24', strip: '#d8e2f0', stripIntensity: 1.6 },
   dead: { wall: '#1a1d22', floor: '#121418', strip: '#C8102E', stripIntensity: 1.2 },
   power: { wall: '#2b2a2c', floor: '#18171a', strip: '#FF8A3D', stripIntensity: 2.0 },
@@ -1252,14 +1252,14 @@ export interface LightDef {
 }
 
 export const LIGHTS: LightDef[] = [
-  { id: 'ambient', type: 'ambient', color: '#8a9ab8', intensity: 0.55 },
-  { id: 'hemi', type: 'hemisphere', color: '#b8c8ff', groundColor: '#1a1410', intensity: 0.7 },
-  { id: 'star', type: 'directional', color: '#fff1dc', intensity: 2.2, pos: [60, 80, 50] },
-  { id: 'hydro', type: 'point', color: '#c8ff9a', intensity: 30, pos: [14.25, 4.4, -1.0], distance: 10, decay: 1.6 },
-  { id: 'mess', type: 'point', color: '#FFB86B', intensity: 30, pos: [32.0, 1.3, -1.0], distance: 10, decay: 1.6 },
-  { id: 'core', type: 'point', color: '#FF9A4D', intensity: 35, pos: [5.0, -1.0, -1.0], distance: 12, decay: 1.6 },
-  { id: 'bridge', type: 'point', color: '#9FD8FF', intensity: 30, pos: [39.5, 3.0, 0], distance: 12, decay: 1.6 },
-  { id: 'cabins', type: 'point', color: '#FFB86B', intensity: 30, pos: [23.0, -2.0, 3.0], distance: 16, decay: 1.6 },
+  { id: 'ambient', type: 'ambient', color: '#a8b8d0', intensity: 0.88 },
+  { id: 'hemi', type: 'hemisphere', color: '#c8d6ff', groundColor: '#2a241c', intensity: 1.05 },
+  { id: 'star', type: 'directional', color: '#fff4e6', intensity: 2.35, pos: [60, 80, 50] },
+  { id: 'hydro', type: 'point', color: '#d0ffb0', intensity: 38, pos: [14.25, 4.4, -1.0], distance: 12, decay: 1.5 },
+  { id: 'mess', type: 'point', color: '#FFC890', intensity: 48, pos: [32.0, 1.5, -1.0], distance: 14, decay: 1.45 },
+  { id: 'core', type: 'point', color: '#FFA860', intensity: 42, pos: [5.0, -1.0, -1.0], distance: 14, decay: 1.5 },
+  { id: 'bridge', type: 'point', color: '#B8E4FF', intensity: 52, pos: [39.5, 3.2, 0], distance: 16, decay: 1.4 },
+  { id: 'cabins', type: 'point', color: '#FFC890', intensity: 42, pos: [23.0, -1.6, 2.5], distance: 18, decay: 1.45 },
 ];
 
 /* ---------------- 落地大件家具（供 checkLayout 与道具渲染共用；FEAT-003 可续登记） ---------------- */

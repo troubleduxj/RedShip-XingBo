@@ -312,12 +312,12 @@ describe('fx.config', () => {
   it('FX 只由 fx.config 导出，fx.config 不 import 任何模块', () => {
     expect('FX' in cfg).toBe(false);
     expect(fxSrc).not.toMatch(/^\s*import\s/m);
-    expect(FX.bloom.intensity).toBe(0.95);
+    expect(FX.bloom.intensity).toBe(1.05);
     expect('radiator' in FX).toBe(false);
   });
 
   it('P3 新增字段（§4）', () => {
-    expect(FX.cutaway).toMatchObject({ revealTime: 1.2, innerShade: 0.22 });
+    expect(FX.cutaway).toMatchObject({ revealTime: 1.2, innerShade: 0.14 });
     expect(FX.sparks).toMatchObject({ burstInterval: [0.5, 2.4], burstDuration: 0.22, count: 48, speed: 2.5, spread: 0.9, color: '#bfe4ff' });
     expect(FX.glb).toMatchObject({ emissiveGain: 1, intake: 2.4 });
     expect(FX.gear).toEqual({ duration: 2.5 });

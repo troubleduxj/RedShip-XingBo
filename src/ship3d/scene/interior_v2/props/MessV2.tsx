@@ -52,13 +52,13 @@ export function MessV2() {
         ))}
 
         {/* Amber cove / floor strips only ? no wall boards */}
-        <B p={[0, 2.9, 0]} s={[5.5, 0.05, 0.1]} c={V2.amber} e={V2.amberWarm} ei={2.2} />
-        <B p={[0, 0.08, 0]} s={[5.0, 0.03, 0.06]} c={V2.amber} e={V2.amberWarm} ei={1.2} />
+        <B p={[0, 2.9, 0]} s={[5.5, 0.05, 0.1]} c={V2.amber} e={V2.amberWarm} ei={3.4} />
+        <B p={[0, 0.08, 0]} s={[5.0, 0.03, 0.06]} c={V2.amber} e={V2.amberWarm} ei={2.4} />
 
         {[-0.55, 0.55].map((dx) => (
           <group key={dx} position={[tx + dx, 0, tz]}>
             <Cy p={[0, Math.min(f.h - 0.12, 2.85), 0]} rad={0.14} h={0.06} c={V2.metalMid} metal={0.7} rough={0.4} />
-            <Sp p={[0, Math.min(f.h - 0.18, 2.78), 0]} rad={0.045} c="#fff" e={V2.amberWarm} ei={2.8} />
+            <Sp p={[0, Math.min(f.h - 0.18, 2.78), 0]} rad={0.045} c="#fff" e={V2.amberWarm} ei={3.8} />
           </group>
         ))}
       </Struct>

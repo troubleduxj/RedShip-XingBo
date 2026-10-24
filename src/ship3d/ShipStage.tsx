@@ -132,6 +132,7 @@ function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVari
               onCreated={({ gl }) => {
                 // 剖面裁切材质的 clippingPlanes 需要本地裁切（首帧编译前打开，避免重编译）
                 gl.localClippingEnabled = true;
+                gl.toneMappingExposure = 1.12;
                 unwatchGl.current?.();
                 unwatchGl.current = watchContextLoss(gl.domElement, remountGl, undefined, () => setGlLost(true));
               }}
