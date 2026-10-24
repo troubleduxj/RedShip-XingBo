@@ -1,5 +1,10 @@
 /* ============================================================
    《红船·星泊》船员静态配置（6 人；船长席空置，不建角色）
+
+   双轨命名（阶段 C）：
+   - 本文件 / ship.config CrewId 为 Canonical 轨（拼音）：zhou_shenxing …
+   - 英文 Mock 轨（kai / zhao / …）仅用于旧四页原型壳 src/data/mock.ts
+   - 勿把 Mock id 写入本配置或 WS 协议；详见根 README「双轨命名」
    ============================================================ */
 import { CABINS, CAPSULE, type AnchorKind, type CrewId, type RoomId } from './ship.config';
 

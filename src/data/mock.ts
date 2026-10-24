@@ -21,8 +21,14 @@ import type {
 } from '@/types';
 
 /* ============================================================
-   RED-01 深空探索舰 · Mock 世界数据（2.0）
+   RED-01 深空探索舰 · Mock 世界数据（2.0 原型壳专用）
    航行第 418 天 · 6 名 AI 船员自主生活
+
+   双轨命名（阶段 C）：
+   - 本文件船员 id 为英文 Mock 轨：kai / zhao / mira / sora / juna / elias
+   - 主路径 /?page=ship 与 WS 协议用中文拼音 CrewId（zhou_shenxing 等）
+   - 两套 ID 不可互换；仅 Live/Monitor/Director/Dev 原型壳消费本 Mock
+   - 详见根 README「双轨命名」
    ============================================================ */
 
 export const SHIP_META: ShipMeta = {
