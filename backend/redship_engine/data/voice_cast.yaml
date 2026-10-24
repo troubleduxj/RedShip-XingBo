@@ -40,19 +40,19 @@ presets:
 
   a_li:
     name: 阿荔
-    voice: zh-CN-XiaoxiaoNeural
+    voice: zh-CN-liaoning-XiaobeiNeural
     rate: "+15%"
     pitch: "+5Hz"
     volume: "+0%"
-    note: 明亮偏暖、中快起伏（同暖声线提速提调）
+    note: 明亮偏暖、更亮更活；独立于林的 Xiaoxiao
 
   chen_mo:
     name: 陈默
-    voice: zh-CN-YunyangNeural
+    voice: zh-CN-YunxiNeural
     rate: "-6%"
     pitch: "-4Hz"
     volume: "+0%"
-    note: 中低稳、语速平、少起伏
+    note: 中低稳、念账本；独立于周的 Yunyang
 
   lu_ye:
     name: 陆野
