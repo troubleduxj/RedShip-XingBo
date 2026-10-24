@@ -6,6 +6,7 @@
    - local：world.setMode('local')、perf.setMock(true)、清 directive、停掉交谈。
    - reconnecting：保持 remote 与最近一次 directive（短暂掉线不来回切）。
    - ?debug=1 时挂 window.__redshipLive = { store, client }。
+   - ?voice=1 时台词按 character_id 走 voiceCast（需本地 voice serve）。
    ============================================================ */
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { CREW } from '@/ship3d/crew.config';
@@ -17,6 +18,7 @@ import { readLiveParams, type LiveParams } from './live.config';
 import { LiveStore, type LiveState } from './liveStore';
 import type { ClientControl, DirectorBody, OptionId } from './protocol';
 import { StageClient } from './stageClient';
+import { playCrewVoice } from './voiceCast';
 
 export interface LiveContextValue {
   store: LiveStore;
@@ -136,7 +138,10 @@ export function LiveBridge({ debug, children }: { debug: boolean; children?: Rea
         if (d.replay || d.endAt <= now) continue;
         const id = d.speaker;
         const hs = [
-          setTimeout(() => setTalk(id, true), Math.max(0, d.startAt - now)),
+          setTimeout(() => {
+            setTalk(id, true);
+            void playCrewVoice(id, d.line);
+          }, Math.max(0, d.startAt - now)),
           setTimeout(() => {
             setTalk(id, false);
             talkTimers.delete(d.key);

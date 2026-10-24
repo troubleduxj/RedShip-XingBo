@@ -1,0 +1,63 @@
+# 船员语音音色 MVP — 同一 TTS 引擎（edge-tts），按 character_id 挂预设。
+# 依据 docs/voice-cast-mvp.md；「薪」/船长本轮不做固定音色。
+# rate: edge-tts --rate（如 -20%）；pitch: --pitch（如 -8Hz）；volume: --volume。
+
+engine: edge-tts
+
+# 文档例句（验收用）
+examples:
+  zhou_shenxing: 液压泄漏。先断那个阀。
+  lin_zhiwan: 先坐一下。我看看你的手。
+  su_yan: 偏航零点三，修正窗口还有四分钟。
+  a_li: 中庭还活着。别说放弃那两个字。
+  chen_mo: 够七天。第八天不行。
+  lu_ye: 确认。闸已锁死。
+
+presets:
+  zhou_shenxing:
+    name: 周慎行
+    voice: zh-CN-YunyangNeural
+    rate: "-22%"
+    pitch: "-10Hz"
+    volume: "+0%"
+    note: 低沉偏哑、偏慢、句末不扬
+
+  lin_zhiwan:
+    name: 林知晚
+    voice: zh-CN-XiaoxiaoNeural
+    rate: "-12%"
+    pitch: "-4Hz"
+    volume: "+0%"
+    note: 中偏柔、气声感（暖声线+放慢）、句尾轻落
+
+  su_yan:
+    name: 苏砚
+    voice: zh-CN-XiaoyiNeural
+    rate: "+12%"
+    pitch: "-2Hz"
+    volume: "+0%"
+    note: 清亮偏冷、稳偏快、数字咬清
+
+  a_li:
+    name: 阿荔
+    voice: zh-CN-XiaoxiaoNeural
+    rate: "+15%"
+    pitch: "+5Hz"
+    volume: "+0%"
+    note: 明亮偏暖、中快起伏（同暖声线提速提调）
+
+  chen_mo:
+    name: 陈默
+    voice: zh-CN-YunyangNeural
+    rate: "-6%"
+    pitch: "-4Hz"
+    volume: "+0%"
+    note: 中低稳、语速平、少起伏
+
+  lu_ye:
+    name: 陆野
+    voice: zh-CN-YunjianNeural
+    rate: "+4%"
+    pitch: "-8Hz"
+    volume: "+0%"
+    note: 中低偏硬、短促指令、情绪压平
