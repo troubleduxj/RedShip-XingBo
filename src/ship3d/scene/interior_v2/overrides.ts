@@ -1,15 +1,21 @@
 import type { ComponentType } from 'react';
 import type { RoomId } from '../../ship.config';
 import { BridgeV2 } from './props/BridgeV2';
+import { CabinZhouV2 } from './props/CabinZhouV2';
+import { DomeV2 } from './props/DomeV2';
 import { GalleyV2 } from './props/GalleyV2';
+import { MedbayV2 } from './props/MedbayV2';
 import { MessV2 } from './props/MessV2';
 
 /** Rooms upgraded in cabin-interior v2 (hard gate this sprint). */
-export const V2_ROOM_IDS = ['bridge', 'mess', 'galley'] as const satisfies readonly RoomId[];
+export const V2_ROOM_IDS = ['bridge', 'mess', 'galley', 'dome', 'medbay', 'cabin_zhou'] as const satisfies readonly RoomId[];
 
-/** Parallel prop overrides ? merge onto old ROOM_PROPS when interior=v2. */
+/** Parallel prop overrides - merge onto old ROOM_PROPS when interior=v2. */
 export const V2_ROOM_PROPS: Partial<Record<RoomId, ComponentType>> = {
   bridge: BridgeV2,
   mess: MessV2,
   galley: GalleyV2,
+  dome: DomeV2,
+  medbay: MedbayV2,
+  cabin_zhou: CabinZhouV2,
 };

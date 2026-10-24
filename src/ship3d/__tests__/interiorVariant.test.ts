@@ -20,8 +20,9 @@ describe('interior v2 switch', () => {
     expect(readStageParams('?page=ship&interior=v2').interior).toBe('v2');
   });
 
-  it('overrides only bridge mess galley', () => {
-    expect([...V2_ROOM_IDS].sort()).toEqual(['bridge', 'galley', 'mess']);
-    expect(Object.keys(V2_ROOM_PROPS).sort()).toEqual(['bridge', 'galley', 'mess']);
+  it('overrides bridge mess galley dome medbay cabin_zhou', () => {
+    expect([...V2_ROOM_IDS].sort()).toEqual(['bridge', 'cabin_zhou', 'dome', 'galley', 'medbay', 'mess']);
+    expect(Object.keys(V2_ROOM_PROPS).sort()).toEqual(['bridge', 'cabin_zhou', 'dome', 'galley', 'medbay', 'mess']);
   });
 });
+
