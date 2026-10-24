@@ -1,7 +1,6 @@
 /* Galley v2 ? KF12: L-counter, induction, warm fridge, mag rail, octagon porthole. */
 import { PALETTE } from '../../../ship.config';
 import { B, Cy, Sp } from '../../decks/primitives';
-import { Screen } from '../../decks/Screen';
 import { backLocal, furnLocal } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { V2 } from '../materials';
@@ -71,9 +70,9 @@ export function GalleyV2() {
           <B p={[0, fridge.size[1] - 0.08, fridge.size[2] / 2 + 0.02]} s={[fridge.size[0] - 0.15, 0.04, 0.03]} c={V2.amber} e={V2.amberWarm} ei={2} />
         </group>
 
-        {/* Hood + warm strip */}
-        <B p={[stove.pos[0], 1.95, wallZ + 0.28]} s={[1.2, 0.22, 0.55]} c={V2.metalLight} metal={0.85} rough={0.3} />
-        <B p={[stove.pos[0], 1.78, wallZ + 0.3]} s={[1.0, 0.03, 0.35]} c="#111" e={V2.amberWarm} ei={2.4} />
+        {/* Hood + warm strip ? flush to wall, short depth */}
+        <B p={[stove.pos[0], 1.95, wallZ + 0.12]} s={[1.2, 0.18, 0.28]} c={V2.metalLight} metal={0.85} rough={0.3} />
+        <B p={[stove.pos[0], 1.82, wallZ + 0.14]} s={[1.0, 0.03, 0.2]} c="#111" e={V2.amberWarm} ei={2.4} />
 
         {/* Magnetic utensil rail */}
         <B p={[0.9, 1.45, wallZ + 0.05]} s={[1.4, 0.04, 0.04]} c={V2.metalLight} metal={0.9} rough={0.2} />
@@ -86,15 +85,16 @@ export function GalleyV2() {
 
         <OctagonPorthole p={[-1.3, 1.7, wallZ + 0.06]} />
 
-        <Screen p={[0.85, 1.55, wallZ + 0.02]} size={[0.45, 0.28]} color={PALETTE.amber} intensity={1.1} />
+        {/* Flush status strip (no freestanding Screen panel) */}
+        <B p={[0.85, 1.55, wallZ + 0.01]} s={[0.4, 0.08, 0.02]} c="#111" e={PALETTE.amber} ei={1.2} />
 
         {/* Amber cove */}
         <B p={[0, 2.85, 0]} s={[4.5, 0.04, 0.08]} c={V2.amber} e={V2.amberWarm} ei={1.8} />
         <B p={[0, 2.6, wallZ + 0.02]} s={[3.8, 0.03, 0.04]} c={V2.amber} e={V2.amber} ei={1.5} />
 
-        {/* Wall panels */}
+        {/* Flush shallow wall relief */}
         {[-1.2, 0, 1.2].map((x) => (
-          <B key={x} p={[x, 1.4, wallZ]} s={[1.1, 2.4, 0.04]} c={V2.metalDark} metal={0.7} rough={0.4} />
+          <B key={x} p={[x, 1.25, wallZ]} s={[1.05, 1.4, 0.02]} c={V2.metalDark} metal={0.7} rough={0.4} />
         ))}
       </Struct>
       <Detail>

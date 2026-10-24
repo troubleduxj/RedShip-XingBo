@@ -1,7 +1,6 @@
 /* Bridge v2 ? KF05 used-future: dark-red strips, bolted floor, pilot seat, angled console. */
 import { PALETTE } from '../../../ship.config';
 import { B, Cy, Sp } from '../../decks/primitives';
-import { Screen } from '../../decks/Screen';
 import { backLocal, furnLocal } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { Crt, Toggles } from '../../interior/props/parts';
@@ -26,6 +25,7 @@ function BoltedFloor() {
   );
 }
 
+/** Shallow flush relief only ? no freestanding screens into the shot. */
 function WallPanels({ z, w = 7.2 }: { z: number; w?: number }) {
   const n = 6;
   const pw = w / n;
@@ -35,9 +35,9 @@ function WallPanels({ z, w = 7.2 }: { z: number; w?: number }) {
         const x = -w / 2 + pw / 2 + i * pw;
         return (
           <group key={i}>
-            <B p={[x, 1.55, z]} s={[pw - 0.04, 2.8, 0.04]} c={V2.metalDark} metal={0.7} rough={0.4} />
-            <B p={[x, 2.85, z + 0.01]} s={[pw - 0.08, 0.04, 0.02]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.8} />
-            <B p={[x, 0.35, z + 0.01]} s={[pw - 0.08, 0.03, 0.02]} c={V2.metalLight} metal={0.8} rough={0.3} />
+            <B p={[x, 1.4, z]} s={[pw - 0.06, 1.6, 0.02]} c={V2.metalDark} metal={0.7} rough={0.4} />
+            <B p={[x, 2.25, z + 0.005]} s={[pw - 0.1, 0.03, 0.015]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.8} />
+            <B p={[x, 0.55, z + 0.005]} s={[pw - 0.1, 0.025, 0.015]} c={V2.metalLight} metal={0.8} rough={0.3} />
           </group>
         );
       })}
@@ -97,7 +97,6 @@ export function BridgeV2() {
   const navc = furnLocal('bridge', 'nav_console');
   const helmSeat = furnLocal('bridge', 'helm_seat');
   const navSeat = furnLocal('bridge', 'nav_seat');
-  const screenZ = (x: number) => backLocal('bridge', [x - 1.4, x + 1.4], [1.6, 3.2]) + 0.12;
   const backZ = backLocal('bridge', [-3.5, 3.5], [0.5, 2.8]) + 0.02;
 
   return (
@@ -108,8 +107,14 @@ export function BridgeV2() {
         <WallPanels z={-backZ} />
         <Viewport />
 
-        <Screen p={[-3.2, 2.3, screenZ(-3.2)]} size={[2.4, 1.35]} color="#3a90b8" intensity={1.2} />
-        <Screen p={[-0.5, 2.3, screenZ(-0.5)]} size={[2.4, 1.35]} color="#3a90b8" intensity={1.2} />
+        {/* Flush wall relief + thin strips where large Screens used to sit (no freestanding panels) */}
+        {[-3.2, -0.5].map((x) => (
+          <group key={x}>
+            <B p={[x, 2.0, backZ]} s={[2.2, 1.0, 0.02]} c={V2.metalMid} metal={0.75} rough={0.35} />
+            <B p={[x, 2.55, backZ + 0.008]} s={[2.0, 0.03, 0.015]} c={V2.emergencyRed} e={V2.emergencyRed} ei={1.4} />
+            <B p={[x, 1.45, backZ + 0.008]} s={[2.0, 0.025, 0.015]} c={V2.amber} e={V2.amber} ei={0.9} />
+          </group>
+        ))}
 
         {/* Primary KF05 pilot seat at helm */}
         <PilotSeatV2 p={helmSeat.pos} />

@@ -23,10 +23,10 @@ function FlightChair({ p, yaw }: { p: [number, number, number]; yaw: number }) {
 function ShieldEmblem({ p }: { p: [number, number, number] }) {
   return (
     <group position={p}>
-      <B p={[0, 0, 0]} s={[0.9, 1.1, 0.06]} c={V2.metalDark} metal={0.7} rough={0.35} />
-      <B p={[0, 0.1, 0.04]} s={[0.55, 0.7, 0.04]} c={V2.emergencyRed} e={V2.emergencyRed} ei={0.5} />
-      <Cy p={[0, 0.15, 0.08]} rad={0.18} h={0.04} c={V2.amber} e={V2.amber} ei={1.2} r={[Math.PI / 2, 0, 0]} />
-      <B p={[0, -0.35, 0.05]} s={[0.7, 0.06, 0.04]} c={V2.metalLight} metal={0.85} rough={0.3} />
+      <B p={[0, 0, 0]} s={[0.7, 0.85, 0.025]} c={V2.metalDark} metal={0.7} rough={0.35} />
+      <B p={[0, 0.08, 0.015]} s={[0.42, 0.55, 0.02]} c={V2.emergencyRed} e={V2.emergencyRed} ei={0.5} />
+      <Cy p={[0, 0.12, 0.03]} rad={0.14} h={0.025} c={V2.amber} e={V2.amber} ei={1.2} r={[Math.PI / 2, 0, 0]} />
+      <B p={[0, -0.28, 0.015]} s={[0.55, 0.04, 0.02]} c={V2.metalLight} metal={0.85} rough={0.3} />
     </group>
   );
 }
@@ -62,20 +62,20 @@ export function MessV2() {
           <FlightChair key={i} p={c.p} yaw={c.yaw} />
         ))}
 
-        {/* Dark wall panels */}
+        {/* Flush shallow wall relief (not freestanding partitions) */}
         {[-1.8, -0.6, 0.6, 1.8].map((x) => (
-          <B key={x} p={[x, 1.5, wallZ]} s={[1.1, 2.6, 0.05]} c={V2.metalDark} metal={0.7} rough={0.4} />
+          <B key={x} p={[x, 1.35, wallZ]} s={[1.05, 1.5, 0.02]} c={V2.metalDark} metal={0.7} rough={0.4} />
         ))}
 
         <ShieldEmblem p={[0.2, 1.7, wallZ + 0.06]} />
 
-        {/* Curved panoramic viewport feel (segmented glass band) */}
-        <group position={[0, 1.8, -wallZ]}>
-          {[-1.6, -0.8, 0, 0.8, 1.6].map((x, i) => (
-            <group key={i} position={[x, 0, 0]} rotation={[0, x * 0.08, 0]}>
-              <B p={[0, 0, 0]} s={[0.72, 1.2, 0.06]} c={V2.metalLight} metal={0.85} rough={0.25} />
-              <B p={[0, 0, 0.04]} s={[0.62, 1.05, 0.02]} c={V2.glass} e={V2.glassEmissive} ei={0.85} metal={0.1} rough={0.12} />
-            </group>
+        {/* Panoramic viewport ? flush glass band + thin mullions (no standing screen frames) */}
+        <group position={[0, 1.85, -wallZ]}>
+          <B p={[0, 0, 0]} s={[4.2, 1.05, 0.02]} c={V2.glass} e={V2.glassEmissive} ei={0.85} metal={0.1} rough={0.12} />
+          <B p={[0, 0.55, 0.01]} s={[4.3, 0.04, 0.03]} c={V2.metalLight} metal={0.85} rough={0.25} />
+          <B p={[0, -0.55, 0.01]} s={[4.3, 0.04, 0.03]} c={V2.metalLight} metal={0.85} rough={0.25} />
+          {[-2.0, -1.0, 0, 1.0, 2.0].map((x) => (
+            <B key={x} p={[x, 0, 0.01]} s={[0.03, 1.05, 0.03]} c={V2.metalLight} metal={0.85} rough={0.25} />
           ))}
         </group>
 
@@ -84,12 +84,11 @@ export function MessV2() {
         <B p={[0, 2.7, wallZ + 0.02]} s={[4.8, 0.04, 0.06]} c={V2.amber} e={V2.amber} ei={1.8} />
         <B p={[0, 0.1, wallZ + 0.02]} s={[4.8, 0.03, 0.05]} c={V2.amber} e={V2.amberWarm} ei={1.2} />
 
-        {/* Pendant lamps over table */}
+        {/* Compact ceiling coves over table (raised ? clear sightline) */}
         {[-0.55, 0.55].map((dx) => (
           <group key={dx} position={[tx + dx, 0, tz]}>
-            <B p={[0, (f.h + 2.4) / 2, 0]} s={[0.02, f.h - 2.4, 0.02]} c="#111" metal={0.8} rough={0.3} />
-            <Cy p={[0, 2.35, 0]} rad={0.22} h={0.12} c={V2.metalMid} metal={0.7} rough={0.4} />
-            <Sp p={[0, 2.28, 0]} rad={0.07} c="#fff" e={V2.amberWarm} ei={3.2} />
+            <Cy p={[0, Math.min(f.h - 0.12, 2.85), 0]} rad={0.14} h={0.06} c={V2.metalMid} metal={0.7} rough={0.4} />
+            <Sp p={[0, Math.min(f.h - 0.18, 2.78), 0]} rad={0.045} c="#fff" e={V2.amberWarm} ei={2.8} />
           </group>
         ))}
 
