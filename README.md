@@ -14,6 +14,8 @@ AI 驱动的深空船员生活模拟直播。观众是**观察者（Observer）*
 | 横屏 | 1920×1080 | `http://localhost:5173/?page=ship&layout=landscape` |
 | 调试 | — | 同上追加 `&debug=1` |
 
+开播前置检查（真实 LLM、OBS、断线重连 / serve 不续档）见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。
+
 ### 一键联调（推荐）
 
 ```powershell
@@ -89,8 +91,8 @@ GitHub Actions：`.github/workflows/ci.yml`
 ?page=live|monitor|director|dev  →  原型壳 ← Mock / 旧 /api|/ws/live 探测
 ```
 
-更细的后端说明见 [`backend/README.md`](backend/README.md)；WS 协议见 [`docs/ws-protocol.md`](docs/ws-protocol.md)。
+更细的后端说明见 [`backend/README.md`](backend/README.md)；WS 协议见 [`backend/docs/ws-protocol.md`](backend/docs/ws-protocol.md)；开播清单见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。
 
 ## 许可证 / 密钥
 
-勿提交 `.env`、API key。本地 LLM key 走环境变量（见 backend README）。
+勿提交 `.env`、API key。本地 LLM key 走环境变量或 `backend/.env`（已 gitignore；模板见 `backend/.env.example`）。开播安全与断线说明见 [`docs/golive-checklist.md`](docs/golive-checklist.md) §5–§6。
