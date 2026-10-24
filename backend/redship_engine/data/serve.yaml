@@ -47,7 +47,7 @@ schedule:
   crew:
     zhou_shenxing: {work_rooms: [engine_control, workshop, core], duty_room: engine_control,
                     rest_rooms: [workshop, mess, cabin_zhou], cabin: cabin_zhou}
-    lin_zhiwan:    {work_rooms: [medbay, counsel], duty_room: medbay,
+    lin_zhiwan:    {work_rooms: [medbay], duty_room: medbay,
                     rest_rooms: [hydro, mess, cabin_lin], cabin: cabin_lin}
     su_yan:        {work_rooms: [nav, bridge, dome], duty_room: bridge,
                     rest_rooms: [dome, nav, cabin_su], cabin: cabin_su}

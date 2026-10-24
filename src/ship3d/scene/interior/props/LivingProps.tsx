@@ -5,7 +5,7 @@
    - galley：复古灶台 + 排风罩 + 吊柜 + 调料架 + 炊具、冷藏柜、备餐台
    - mess：长桌 + 长凳 ×2 + 吊灯 + 餐盘；誓约墙在左舷后墙（正对剖面镜头）：誓词 + 6 盏呼吸誓约灯 + 船员色签名条
    - medbay：诊疗床 + 扫描拱 + 输液架、心电监护屏（波形着色器）、药品柜、医护台
-   - counsel：两把对坐扶手椅 + 茶几台灯、书架、落地灯、地毯
+   - medbay：诊疗床/柜 + 右舷疏导角（对谈椅，原独立 counsel 并入）
    - washroom：2 个淋浴隔间（磨砂板）、洗手台 + 镜子、毛巾架、排风格栅
    ============================================================ */
 import { useFrame } from '@react-three/fiber';
@@ -338,75 +338,33 @@ export function MedbayProps() {
         {[0.55, 0.95, 1.35].map((y) => (
           <B key={y} p={[cabFace - 0.04, y, cab.pos[2]]} s={[0.08, 0.025, cab.size[2] - 0.1]} c={STEEL} metal={0.8} rough={0.3} />
         ))}
+
+        {/* 疏导角：对谈椅小间（原 counsel，并入医舱） */}
+        {(() => {
+          const tea = furnLocal('medbay', 'tea_table');
+          const chairs = [furnLocal('medbay', 'armchair_1'), furnLocal('medbay', 'armchair_2')];
+          const shelf = furnLocal('medbay', 'bookshelf');
+          return (
+            <group>
+              <Cy p={[tea.pos[0], 0.01, tea.pos[2]]} rad={1.05} h={0.02} c="#2a2f36" metal={0.7} rough={0.45} />
+              {chairs.map((c, k) => (
+                <group key={c.id} position={c.pos} rotation={[0, k ? -Math.PI / 2 : Math.PI / 2, 0]}>
+                  <B p={[0, 0.3, 0]} s={[0.7, 0.4, 0.6]} c="#5a6570" metal={0.45} rough={0.55} />
+                  <B p={[0, 0.72, -0.22]} s={[0.7, 0.55, 0.1]} c="#4a5560" metal={0.5} rough={0.5} />
+                </group>
+              ))}
+              <Cy p={[tea.pos[0], tea.size[1] / 2, tea.pos[2]]} rad={tea.size[0] / 2} h={tea.size[1]} c="#6a7380" metal={0.6} rough={0.4} />
+              <B p={[shelf.pos[0], shelf.size[1] / 2, shelf.pos[2]]} s={shelf.size} c="#3a424c" metal={0.55} rough={0.45} />
+            </group>
+          );
+        })()}
+
       </Detail>
     </group>
   );
 }
 
-/* ---------------- 心理疏导室 ---------------- */
-
-const BOOK_COLORS = ['#7a2a22', '#2a4a6a', '#6a5a2a', '#3a5a3a', '#5a3a5a', '#8a6a3a', '#2a2f38'];
-
-export function CounselProps() {
-  const tea = furnLocal('counsel', 'tea_table');
-  const shelf = furnLocal('counsel', 'bookshelf');
-  const chairs = [furnLocal('counsel', 'armchair_1'), furnLocal('counsel', 'armchair_2')];
-  const books = useMemo(() => {
-    const out: { x: number; y: number; w: number; h: number; c: string }[] = [];
-    const len = shelf.size[0] - 0.2;
-    [0.42, 1.12, 1.82].forEach((y, row) => {
-      let x = -len / 2;
-      let i = row * 7;
-      while (x < len / 2 - 0.12) {
-        const w = 0.05 + ((i * 37) % 7) * 0.012;
-        const h = 0.2 + ((i * 53) % 5) * 0.03;
-        if ((i * 13) % 11 !== 0) out.push({ x: x + w / 2, y: y + h / 2, w, h, c: BOOK_COLORS[(i * 5) % BOOK_COLORS.length] });
-        x += w + 0.008;
-        i++;
-      }
-    });
-    return out;
-  }, [shelf.size]);
-  const lampPos: [number, number] = [-0.95, -1.9];
-  return (
-    <group>
-      <Struct>
-        <Cy p={[tea.pos[0], 0.01, tea.pos[2]]} rad={1.15} h={0.02} c="#5a2e22" rough={1} metal={0} />
-        {chairs.map((c, k) => (
-          <group key={c.id} position={c.pos} rotation={[0, k ? -Math.PI / 2 : Math.PI / 2, 0]}>
-            <B p={[0, 0.3, 0]} s={[0.8, 0.45, 0.7]} c="#7a4a2a" rough={0.9} metal={0.1} />
-            <B p={[0, 0.78, -0.3]} s={[0.8, 0.65, 0.16]} c="#7a4a2a" rough={0.9} metal={0.1} />
-            <B p={[-0.4, 0.58, 0]} s={[0.12, 0.28, 0.7]} c="#6a3e22" rough={0.9} metal={0.1} />
-            <B p={[0.4, 0.58, 0]} s={[0.12, 0.28, 0.7]} c="#6a3e22" rough={0.9} metal={0.1} />
-          </group>
-        ))}
-        <Cy p={[tea.pos[0], tea.size[1] / 2, tea.pos[2]]} rad={tea.size[0] / 2} h={tea.size[1]} c={WARM} />
-        <B p={[shelf.pos[0], shelf.size[1] / 2, shelf.pos[2]]} s={shelf.size} c="#4a3828" />
-        <group position={[lampPos[0], 0, lampPos[1]]}>
-          <Cy p={[0, 0.03, 0]} rad={0.18} h={0.06} c="#2b2f36" metal={0.8} rough={0.3} />
-          <Cy p={[0, 0.8, 0]} rad={0.025} h={1.5} c="#b08a3e" metal={0.85} rough={0.3} />
-          <mesh position={[0, 1.55, 0]} material={mat('#3a2a18', PALETTE.tungsten, 1.2)}>
-            <cylinderGeometry args={[0.13, 0.2, 0.28, 12, 1, true]} />
-          </mesh>
-          <Sp p={[0, 1.5, 0]} rad={0.07} c="#fff" e={PALETTE.tungsten} ei={3} />
-        </group>
-      </Struct>
-      <Detail>
-        {books.map((b, i) => (
-          <B key={i} p={[shelf.pos[0] + b.x, b.y, shelf.pos[2] + 0.1]} s={[b.w, b.h, 0.16]} c={b.c} rough={0.9} metal={0.05} />
-        ))}
-        {[0.4, 1.1, 1.8].map((y) => (
-          <B key={y} p={[shelf.pos[0], y, shelf.pos[2] + 0.15]} s={[shelf.size[0], 0.03, 0.08]} c="#3a2818" />
-        ))}
-        <Cy p={[tea.pos[0], tea.size[1] + 0.12, tea.pos[2]]} rad={0.03} h={0.24} c={STEEL} />
-        <Sp p={[tea.pos[0], tea.size[1] + 0.3, tea.pos[2]]} rad={0.1} c="#fff" e={PALETTE.tungsten} ei={4} />
-        <Cy p={[tea.pos[0] + 0.12, tea.size[1] + 0.04, tea.pos[2]]} rad={0.04} h={0.08} c="#e8e4d8" metal={0.2} rough={0.5} />
-      </Detail>
-    </group>
-  );
-}
-
-/* ---------------- 公共卫浴 ---------------- */
+/* ---------------- 公共卫生间 ---------------- */
 
 export function WashroomProps() {
   const stalls = [furnLocal('washroom', 'stall_1'), furnLocal('washroom', 'stall_2')];

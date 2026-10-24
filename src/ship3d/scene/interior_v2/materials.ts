@@ -1,0 +1,21 @@
+/* Shared used-future palette for interior v2 (KF05/KF06/KF12). Lifted midtones for readability. */
+export const V2 = {
+  metalDark: '#3a4450',
+  metalMid: '#4c5864',
+  metalLight: '#6a7684',
+  panel: '#2e3640',
+  bolt: '#7a8490',
+  seatBody: '#e0e5ea',
+  seatAccent: '#C8102E',
+  seatDark: '#4a5058',
+  chairOrange: '#d06838',
+  chairGrey: '#7a828c',
+  amber: '#F0B429',
+  amberWarm: '#FFB86B',
+  emergencyRed: '#C8102E',
+  glass: '#102030',
+  glassEmissive: '#2a6088',
+  floor: '#3a424c',
+  woodAccent: '#5a4c40',
+  whiteSoft: '#eef2f6',
+} as const;

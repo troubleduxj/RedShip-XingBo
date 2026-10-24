@@ -395,7 +395,7 @@
       "type": "string",
       "enum": [
         "engine_control", "workshop", "hydro", "security", "armory", "dome", "nav", "bridge",
-        "core", "logistics", "medbay", "counsel", "galley", "mess",
+        "core", "logistics", "medbay", "galley", "mess",
         "cabin_zhou", "cabin_lu", "cabin_lin", "washroom", "cabin_ali", "cabin_su", "cabin_chen",
         "escape_bay", "vault"
       ]

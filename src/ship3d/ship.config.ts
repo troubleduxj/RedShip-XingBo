@@ -19,7 +19,7 @@ export const VIEW_DECKS: ViewDeck[] = ['A', 'B', 'C'];
 
 export type RoomId =
   | 'engine_control' | 'workshop' | 'hydro' | 'security' | 'armory' | 'dome' | 'nav'
-  | 'core' | 'logistics' | 'medbay' | 'counsel' | 'galley' | 'mess' | 'bridge'
+  | 'core' | 'logistics' | 'medbay' | 'galley' | 'mess' | 'bridge'
   | 'cabin_zhou' | 'cabin_lu' | 'cabin_lin' | 'washroom' | 'cabin_ali' | 'cabin_su' | 'cabin_chen' | 'escape_bay'
   | 'vault';
 
@@ -118,8 +118,8 @@ export const PALETTE = {
 
 /** 各功能区墙面 / 灯带配色 */
 export const ZONE_STYLE: Record<Zone, { wall: string; floor: string; strip: string; stripIntensity: number }> = {
-  command: { wall: '#2a3344', floor: '#1a2030', strip: '#9FD8FF', stripIntensity: 2.2 },
-  living: { wall: '#3a3128', floor: '#241d17', strip: '#FFB86B', stripIntensity: 2.4 },
+  command: { wall: '#323c50', floor: '#262e3c', strip: '#9FD8FF', stripIntensity: 2.8 },
+  living: { wall: '#44382e', floor: '#322820', strip: '#FFB86B', stripIntensity: 3.0 },
   guard: { wall: '#2c3038', floor: '#1b1e24', strip: '#d8e2f0', stripIntensity: 1.6 },
   dead: { wall: '#1a1d22', floor: '#121418', strip: '#C8102E', stripIntensity: 1.2 },
   power: { wall: '#2b2a2c', floor: '#18171a', strip: '#FF8A3D', stripIntensity: 2.0 },
@@ -399,15 +399,16 @@ const B_ROOMS: RoomDef[] = [
       cam('气闸门', 'wide', [16.9, 0.5, 5.8], [12.4, -0.4, -3.4], 58, [[14.25, -0.2, -5.6], [16.4, -0.3, -3.6]]),
       cam('陈默的货签架', 'detail', [12.2, 0.3, 5.8], [16.2, -0.3, -3.2], 34, [[16.4, -0.3, -3.2]]),
     ] }),
-  room({ id: 'medbay', zh: '医疗舱', deck: 'B', x: [17.5, 21], door: 19.4, access: 'open', owner: 'lin_zhiwan', zone: 'living',
-    anchors: [['medbay_bedside', 'stand', 18.6, -2.0], ['medbay_desk', 'console', 19.9, 1.0]],
+  room({ id: 'medbay', zh: '医疗舱', deck: 'B', x: [17.5, 23.5], door: 20.5, access: 'open', owner: 'lin_zhiwan', zone: 'living',
+    anchors: [
+      ['medbay_bedside', 'stand', 18.6, -2.0], ['medbay_desk', 'console', 19.6, 1.8],
+      ['counsel_chair_1', 'seat', 21.8, -2.5], ['counsel_chair_2', 'seat', 23.1, -2.5],
+    ],
     cams: [
-      cam('诊疗床', 'wide', [20.6, 0.5, 5.8], [18.2, -0.5, -2.6], 56, [[18.6, -1.0, -3.2], [20.7, -0.3, -3.0], [20.55, -1.0, 1.0]]),
-      cam('林知晚的诊台', 'detail', [18.0, 0.2, 5.8], [20.2, -0.3, 0.8], 38, [[20.4, -0.5, 1.0]]),
+      cam('诊疗床', 'wide', [22.0, 0.5, 5.8], [18.4, -0.4, -2.4], 56, [[18.6, -1.0, -3.2], [20.7, -0.3, -3.0], [18.8, -0.5, 1.5]]),
+      cam('林知晚的控制台', 'detail', [20.6, 0.2, 5.8], [18.8, -0.3, 1.6], 38, [[18.8, -0.5, 1.8]]),
+      cam('疏导隔间', 'detail', [23.1, 0.4, 5.8], [22.45, -0.9, -2.5], 52, [[21.8, -0.85, -2.5], [23.1, -0.85, -2.5], [22.25, -0.3, -3.6]]),
     ] }),
-  room({ id: 'counsel', zh: '心理疏导室', deck: 'B', x: [21, 23.5], door: 21.9, access: 'open', owner: 'lin_zhiwan', zone: 'living',
-    anchors: [['counsel_chair_1', 'seat', 21.7, -0.6], ['counsel_chair_2', 'seat', 22.9, -0.6]],
-    cams: [cam('对谈扶手椅', 'wide', [23.1, 0.4, 5.8], [21.7, -0.6, -1.4], 52, [[21.55, -0.85, -0.6], [23.05, -0.85, -0.6], [22.25, -0.3, -3.6]])] }),
   room({ id: 'galley', zh: '厨房', deck: 'B', x: [26, 29], door: 28.2, access: 'public', zone: 'living',
     anchors: [['galley_stove', 'console', 27.2, -2.4], ['galley_prep', 'stand', 28.0, 1.4]],
     cams: [cam('灶台', 'wide', [28.6, 0.5, 5.8], [26.8, -0.5, -2.6], 56, [[27.5, -0.95, -3.4], [26.4, -0.4, 1.6]])] }),
@@ -1252,14 +1253,14 @@ export interface LightDef {
 }
 
 export const LIGHTS: LightDef[] = [
-  { id: 'ambient', type: 'ambient', color: '#8a9ab8', intensity: 0.55 },
-  { id: 'hemi', type: 'hemisphere', color: '#b8c8ff', groundColor: '#1a1410', intensity: 0.7 },
-  { id: 'star', type: 'directional', color: '#fff1dc', intensity: 2.2, pos: [60, 80, 50] },
-  { id: 'hydro', type: 'point', color: '#c8ff9a', intensity: 30, pos: [14.25, 4.4, -1.0], distance: 10, decay: 1.6 },
-  { id: 'mess', type: 'point', color: '#FFB86B', intensity: 30, pos: [32.0, 1.3, -1.0], distance: 10, decay: 1.6 },
-  { id: 'core', type: 'point', color: '#FF9A4D', intensity: 35, pos: [5.0, -1.0, -1.0], distance: 12, decay: 1.6 },
-  { id: 'bridge', type: 'point', color: '#9FD8FF', intensity: 30, pos: [39.5, 3.0, 0], distance: 12, decay: 1.6 },
-  { id: 'cabins', type: 'point', color: '#FFB86B', intensity: 30, pos: [23.0, -2.0, 3.0], distance: 16, decay: 1.6 },
+  { id: 'ambient', type: 'ambient', color: '#a8b8d0', intensity: 0.88 },
+  { id: 'hemi', type: 'hemisphere', color: '#c8d6ff', groundColor: '#2a241c', intensity: 1.05 },
+  { id: 'star', type: 'directional', color: '#fff4e6', intensity: 2.35, pos: [60, 80, 50] },
+  { id: 'hydro', type: 'point', color: '#d0ffb0', intensity: 38, pos: [14.25, 4.4, -1.0], distance: 12, decay: 1.5 },
+  { id: 'mess', type: 'point', color: '#FFC890', intensity: 48, pos: [32.0, 1.5, -1.0], distance: 14, decay: 1.45 },
+  { id: 'core', type: 'point', color: '#FFA860', intensity: 42, pos: [5.0, -1.0, -1.0], distance: 14, decay: 1.5 },
+  { id: 'bridge', type: 'point', color: '#B8E4FF', intensity: 52, pos: [39.5, 3.2, 0], distance: 16, decay: 1.4 },
+  { id: 'cabins', type: 'point', color: '#FFC890', intensity: 42, pos: [23.0, -1.6, 2.5], distance: 18, decay: 1.45 },
 ];
 
 /* ---------------- 落地大件家具（供 checkLayout 与道具渲染共用；FEAT-003 可续登记） ---------------- */
@@ -1312,11 +1313,11 @@ export const FURNITURE: Partial<Record<RoomId, FurnDef[]>> = {
     fB('console_r', 8.0, 2.8, [1.2, 1.0, 0.6]),
   ],
   logistics: [fB('shelf', 16.4, -3.6, [1.8, 2.2, 0.8]), fB('terminal', 11.75, 1.6, [0.5, 1.2, 0.5]), fB('eva_rack', 11.6, -2.0, [0.6, 1.4, 1.3])],
-  medbay: [fB('bed', 18.6, -3.2, [2.0, 0.7, 1.0]), fB('cabinet', 20.7, -3.0, [0.5, 2.2, 1.4]), fB('desk', 20.55, 1.0, [0.7, 0.8, 0.8])],
-  counsel: [
-    fB('tea_table', 22.3, -0.6, [0.5, 0.5, 0.5]),
-    fB('armchair_1', 21.55, -0.6, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
-    fB('armchair_2', 23.05, -0.6, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
+  medbay: [
+    fB('bed', 18.6, -3.2, [2.0, 0.7, 1.0]), fB('cabinet', 20.0, -3.2, [0.5, 2.2, 1.4]), fB('desk', 18.8, 1.8, [0.7, 0.8, 0.8]),
+    fB('tea_table', 22.45, -2.5, [0.5, 0.5, 0.5], false),
+    fB('armchair_1', 21.8, -2.5, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
+    fB('armchair_2', 23.1, -2.5, [0.8, 1.1, 0.8], false, SEAT_H.armchair),
     fB('bookshelf', 22.25, -3.6, [2.0, 2.2, 0.4]),
   ],
   galley: [fB('stove', 27.5, -3.4, [2.6, 0.9, 0.8]), fB('fridge', 26.4, 1.6, [0.8, 2.0, 0.8]), fB('prep_counter', 28.6, 0.4, [0.7, 0.9, 1.0])],

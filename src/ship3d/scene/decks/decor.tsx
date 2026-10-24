@@ -24,7 +24,7 @@ export const CARGO_TAGS = ['A-01', 'A-02', 'B-07', 'B-11', 'C-03', 'O2'];
 /** 陈默的编号收纳箱 */
 export const CHEN_TAGS = ['N-01', 'N-02', 'N-03', 'N-04', 'N-05', 'N-06'];
 /** FEAT-003 舱内铭牌（武器库 / 火种库三区 / 档案柜 / 总控台 / 卫浴 / 逃生舱坞） */
-export const PLATE_LABELS = ['ARMORY', 'AMMO', 'R-01', 'R-02', 'GENE', 'EMBRYO', 'SEED', 'ARCHIVE', 'SEALED', 'THRUST', 'GRAV', 'DOCK', 'SHOWER', 'LOCKED', 'POD', '火种库'];
+export const PLATE_LABELS = ['ARMORY', 'AMMO', 'R-01', 'R-02', 'GENE', 'EMBRYO', 'SEED', 'ARCHIVE', 'SEALED', 'THRUST', 'GRAV', 'DOCK', 'SHOWER', 'LOCKED', 'POD', 'VAULT', '火种库'];
 
 /** 文字图集 label 全集（全部 RoomId 的舱号与舱名牌 + 船员名 + 货签 / 铭牌） */
 const LABELS: string[] = Array.from(

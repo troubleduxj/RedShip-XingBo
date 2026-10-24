@@ -24,11 +24,13 @@ import { CabinProps } from './props/CabinProps';
 import { BridgeProps, DomeProps, NavProps } from './props/CommandProps';
 import { PartCtx, RoomLocal, type Part } from './props/common';
 import { ArmoryProps, LogisticsProps, SecurityProps } from './props/GuardProps';
-import { CounselProps, GalleyProps, HydroProps, MedbayProps, MessProps, WashroomProps } from './props/LivingProps';
+import { GalleyProps, HydroProps, MedbayProps, MessProps, WashroomProps } from './props/LivingProps';
 import { CoreProps, EngineControlProps, WorkshopProps } from './props/PowerProps';
 import { EscapeBayProps, VaultProps } from './props/SealedProps';
 import { RoomShell } from './RoomShell';
 import { Slabs } from './Slabs';
+import { V2_ROOM_PROPS } from '../interior_v2/overrides';
+import type { InteriorVariant } from '../interior_v2/variant';
 
 const cabin = (id: RoomId) => () => <CabinProps id={id} />;
 
@@ -44,7 +46,6 @@ export const ROOM_PROPS: Record<RoomId, ComponentType> = {
   core: CoreProps,
   logistics: LogisticsProps,
   medbay: MedbayProps,
-  counsel: CounselProps,
   galley: GalleyProps,
   mess: MessProps,
   bridge: BridgeProps,
@@ -61,11 +62,11 @@ export const ROOM_PROPS: Record<RoomId, ComponentType> = {
 
 type PickFn = (id: RoomId) => ((e: ThreeEvent<MouseEvent>) => void) | undefined;
 
-function SegmentContent({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
+function SegmentContent({ seg, pick, roomProps }: { seg: SegmentDef; pick: PickFn; roomProps: Record<RoomId, ComponentType> }) {
   return (
     <>
       {seg.rooms.map((id) => {
-        const Props = ROOM_PROPS[id];
+        const Props = roomProps[id];
         return (
           <group key={id}>
             <RoomShell id={id} onPick={pick(id)} />
@@ -99,11 +100,11 @@ function NameContent({ seg }: { seg: SegmentDef }) {
   );
 }
 
-function Segment({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
+function Segment({ seg, pick, roomProps }: { seg: SegmentDef; pick: PickFn; roomProps: Record<RoomId, ComponentType> }) {
   const part = (p: Part, layer: number) => (
     <StaticBatch layer={layer}>
       <PartCtx.Provider value={p}>
-        {p === 'name' ? <NameContent seg={seg} /> : <SegmentContent seg={seg} pick={p === 'structure' ? pick : () => undefined} />}
+        {p === 'name' ? <NameContent seg={seg} /> : <SegmentContent seg={seg} pick={p === 'structure' ? pick : () => undefined} roomProps={roomProps} />}
       </PartCtx.Provider>
     </StaticBatch>
   );
@@ -116,8 +117,9 @@ function Segment({ seg, pick }: { seg: SegmentDef; pick: PickFn }) {
   );
 }
 
-export function Interior({ debug }: { debug: boolean }) {
+export function Interior({ debug, variant = 'v1' }: { debug: boolean; variant?: InteriorVariant }) {
   const { state, api } = useShipStage();
+  const roomProps = variant === 'v2' ? { ...ROOM_PROPS, ...V2_ROOM_PROPS } : ROOM_PROPS;
   // 监控墙时默认相机不渲染，按它做射线拾取会点到看不见的舱室 → 关闭
   const canPick = debug && !isMonitorWall(state);
   const pick: PickFn = (id) =>
@@ -130,7 +132,7 @@ export function Interior({ debug }: { debug: boolean }) {
   return (
     <group visible={state.mode === 'cutaway'}>
       {SEGMENTS.map((s) => (
-        <Segment key={s.id} seg={s} pick={pick} />
+        <Segment key={s.id} seg={s} pick={pick} roomProps={roomProps} />
       ))}
       <FrontFace />
       <Doors />

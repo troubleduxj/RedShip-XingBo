@@ -57,8 +57,8 @@ export const FX = {
     noiseOpacity: 0.035,
     glitch: { delay: [7, 16] as [number, number], duration: [0.04, 0.09] as [number, number], strength: [0.008, 0.02] as [number, number] },
   },
-  bloom: { intensity: 0.95, threshold: 0.78, smoothing: 0.25, radius: 0.65 },
-  vignette: { offset: 0.28, darkness: 0.72 },
+  bloom: { intensity: 1.05, threshold: 0.62, smoothing: 0.28, radius: 0.7 },
+  vignette: { offset: 0.34, darkness: 0.4 },
   /** 行走上下摆动 */
   walkBob: { amp: 0.05, freq: 8 },
   /* ---------- P3 新增 ---------- */
@@ -67,12 +67,12 @@ export const FX = {
    * stbdFade：右舷 03 / 04 引擎舱件（CUTAWAY.stbdEngines）在外观 ↔ 剖面切换时的抖动淡出 / 淡入时长 s
    */
   cutaway: {
-    revealTime: 1.2, innerShade: 0.22, edgeColor: '#C8102E', edgeIntensity: 2.2, stbdFade: 0.5,
+    revealTime: 1.2, innerShade: 0.14, edgeColor: '#C8102E', edgeIntensity: 2.2, stbdFade: 0.5,
     /**
      * 舱室镜头剖切面遮罩（RoomCutMask，与切口描边同材质语言）：贴边一条 band（画面高度比例）宽的亮钢条，
      * 中线誓约红自发光（line = 中线两侧 smoothstep 区间，与 SectionEdge 一致），其余为 shade 压暗的钢面 + grain 细噪
      */
-    roomMask: { band: 0.014, lit: 0.91, line: [0.18, 0.4] as [number, number], shade: 0.36, grain: 0.06 },
+    roomMask: { band: 0.014, lit: 0.97, line: [0.18, 0.4] as [number, number], shade: 0.26, grain: 0.05 },
   },
   /** 03 号引擎电火花：爆发间隔区间 s、单次时长、粒子数、速度、扩散、尺寸 */
   sparks: {

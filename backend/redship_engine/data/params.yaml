@@ -171,7 +171,7 @@ export:
 
 world:
   room_ids: [engine_control, workshop, hydro, security, armory, dome, nav, bridge,
-             core, logistics, medbay, counsel, galley, mess,
+             core, logistics, medbay, galley, mess,
              cabin_zhou, cabin_lu, cabin_lin, washroom, cabin_ali, cabin_su, cabin_chen, escape_bay, vault]
   activity_intents: [work, rest, meal, sleep, duty, event]   # P5 D6：live/schedule 的位置意图；状态里的 activity_intent 仍恒为 null
 
@@ -204,7 +204,7 @@ characters:                          # C 第二部分 + 8.7；6 人同构
     token_anchor: 无力、焦虑、目睹他人透支时，会握紧师父遗留的听诊器。
     forbidden_voice: [冷漠强硬, 刻薄指责, 彻底摆烂, 放弃救助]
     cabin: cabin_lin
-    home_rooms: [medbay, counsel]
+    home_rooms: [medbay]
   su_yan:
     name: 苏砚
     short: 苏砚
