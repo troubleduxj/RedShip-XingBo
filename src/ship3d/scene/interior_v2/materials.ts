@@ -1,0 +1,21 @@
+/* Shared used-future palette for interior v2 (KF05/KF06/KF12). */
+export const V2 = {
+  metalDark: '#2a3038',
+  metalMid: '#3a424c',
+  metalLight: '#5a6570',
+  panel: '#1e232a',
+  bolt: '#6a7280',
+  seatBody: '#d8dde3',
+  seatAccent: '#C8102E',
+  seatDark: '#3a4048',
+  chairOrange: '#c45a2a',
+  chairGrey: '#6a7078',
+  amber: '#F0B429',
+  amberWarm: '#FFB86B',
+  emergencyRed: '#C8102E',
+  glass: '#0a1520',
+  glassEmissive: '#1a4060',
+  floor: '#252a32',
+  woodAccent: '#4a4038',
+  whiteSoft: '#e8ecf0',
+} as const;

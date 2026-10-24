@@ -9,6 +9,7 @@ import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { CAMERAS, LANDSCAPE_MAP, LAYOUT_SIZE, MONITOR_WALL, PALETTE, cutawayShot, type StageLayout } from './ship.config';
+import { readInteriorVariant, type InteriorVariant } from './scene/interior_v2/variant';
 import { GlBoundary, watchContextLoss } from './contextGuard';
 import { useGlbReady } from './scene/hull/glbStatus';
 import { ShipScene } from './scene/ShipScene';
@@ -28,32 +29,39 @@ import { LiveDebugSection } from '@/live/ui/LiveDebugSection';
 import { renderXinCenter, renderXinClock } from '@/live/ui/LiveXin';
 import { VoteLayer } from '@/live/ui/VotePanel';
 
-export function readStageParams(search: string = window.location.search): { layout: StageLayout; debug: boolean } {
+export function readStageParams(search: string = window.location.search): { layout: StageLayout; debug: boolean; interior: InteriorVariant } {
   const p = new URLSearchParams(search);
-  return { layout: p.get('layout') === 'landscape' ? 'landscape' : 'portrait', debug: p.get('debug') === '1' };
+  return {
+    layout: p.get('layout') === 'landscape' ? 'landscape' : 'portrait',
+    debug: p.get('debug') === '1',
+    interior: readInteriorVariant(search),
+  };
 }
 
 export interface ShipStageProps {
   layout?: StageLayout;
   debug?: boolean;
+  /** Default v1 (OBS). Pass or use ?interior=v2 */
+  interior?: InteriorVariant;
 }
 
 export const ShipStage = forwardRef<ShipStageAPI, ShipStageProps>(function ShipStage(props, ref) {
   const [params] = useState(() => readStageParams());
   const layout = props.layout ?? params.layout;
   const debug = props.debug ?? params.debug;
+  const interior = props.interior ?? params.interior;
   const [seed] = useState(() => (Date.now() & 0x7fffffff) >>> 0);
   return (
     <ShipStageProvider initialLayout={layout} apiRef={ref}>
       <WorldProvider seed={seed}>
-        <Letterbox debug={debug} />
+        <Letterbox debug={debug} interior={interior} />
       </WorldProvider>
     </ShipStageProvider>
   );
 });
 
 /** 按布局固定宽高比，在父容器内居中 */
-function Letterbox({ debug }: { debug: boolean }) {
+function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVariant }) {
   const { state, api } = useShipStage();
   const glbReady = useGlbReady();
 
@@ -130,7 +138,7 @@ function Letterbox({ debug }: { debug: boolean }) {
               aria-label="红船·星泊 3D 舞台"
             >
               {/* 上下文丢失期间先卸下场景：后期链在无上下文时重建会抛错 */}
-              {!glLost && <ShipScene debug={debug} uiScale={Math.max(s, 0.45)} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />}
+              {!glLost && <ShipScene debug={debug} interior={interior} uiScale={Math.max(s, 0.45)} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />}
             </Canvas>
             </GlBoundary>
             {wall && <FeedTags s={s} />}
