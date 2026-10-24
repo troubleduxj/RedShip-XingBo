@@ -43,3 +43,7 @@
 ## 2026-10-24 ~17:22 Asia/Shanghai — A+B 关门
 
 晓在软件产品研发群确认「§3b 过了」；已勾选 §3b 横/竖/阶段 B 签字。本轮 A+B（浸泡+工程预检+真机 OBS）关门。
+
+## 2026-10-24 ~18:07 Asia/Shanghai — MVP P0 关门
+
+晓经狗蛋确认 OBS 真 LLM（DeepSeek）彩排看着没问题；已勾 §1 真 LLM key、§2 启动进 OBS、§4 真 LLM/token。MVP P0（工程预检 + 真机 OBS A+B + 真 LLM 彩排）关门。

@@ -8,7 +8,7 @@
 
 - [x] 项目根目录已执行 `npm install`；`backend\.venv` 已建好（见 backend\README.md）。（晓声明已完成；2026-10-24 复验：`node_modules` / `backend\.venv\Scripts\python.exe` 存在）
 - [x] 先跑一遍 `npm test`；在 `backend` 目录跑 `.\.venv\Scripts\python.exe -m pytest -q`，两项都要通过。（晓声明已完成；2026-10-24 复验：`npm test` 35 files / 1113 passed；pytest 971 passed + 2 skipped，exit 0；日志 `%TEMP%\redship-golive-smoke\`）
-- [ ] 用真实 LLM 时，在当前 PowerShell 里设置对应的 key 环境变量（第 4 节），或者把 `backend\.env.example` 复制成 `backend\.env` 再填写。（mock 开播可不做；真实 LLM 须晓本人配置，勿把 key 写入仓库）
+- [x] 用真实 LLM 时，在当前 PowerShell 里设置对应的 key 环境变量（第 4 节），或者把 `backend\.env.example` 复制成 `backend\.env` 再填写。（mock 开播可不做；真实 LLM 须晓本人配置，勿把 key 写入仓库）（2026-10-24 晓经狗蛋确认 OBS DeepSeek 彩排 OK → DeepSeek key 已配置）
 - [x] 5173 端口被其他程序占用时，前端改用 `-FrontPort 5180`。（2026-10-24 冒烟：5173 被占用，已用 5180 + 8765）
 
 ## 2. 启动 / 停止
@@ -22,7 +22,7 @@
 ```
 
 - [x] 工程冒烟：`dev.ps1` mock 启动成功，打印 backend / frontend / 竖屏 / 横屏 / debug URL；`-Stop` 后 5180、8765 已释放。（证据：`%TEMP%\redship-golive-smoke\dev.out`，2026-10-24 17:00 Asia/Shanghai）
-- [ ] 正式开播时由晓本人再执行一次启动（按需改 `-Llm` / 端口 / `-Danmaku`），并把打印的 URL 复制进 OBS。
+- [x] 正式开播时由晓本人再执行一次启动（按需改 `-Llm` / 端口 / `-Danmaku`），并把打印的 URL 复制进 OBS。（2026-10-24 晓经狗蛋确认 OBS DeepSeek 彩排 OK：真 LLM 启动进 OBS 看着没问题）
 - `custom` 的接口地址和模型 dev.ps1 里没有参数，需要写在 `backend\redship_engine\data\llm.yaml` 的 `providers.custom.base_url` / `model`。也可以不用 dev.ps1，直接运行 `serve --llm custom --model <名> --base-url <地址>`。
 - 任一端口被占用时，dev.ps1 会拒绝启动。这时换一个端口，不要去杀别人的进程。
 
@@ -59,7 +59,7 @@
 | `VITE_STAGE_WS_URL` | 可选；前端默认 WS 地址（优先级低于 URL 的 `ws=` 参数） |
 
 - [x] mock 冒烟无需真实 key。（本次 `-Llm mock`）
-- [ ] 真实 LLM / token：由晓本人配置环境变量或 `backend\.env`（已 gitignore）；勿写入 llm.yaml 或 OBS 场景。
+- [x] 真实 LLM / token：由晓本人配置环境变量或 `backend\.env`（已 gitignore）；勿写入 llm.yaml 或 OBS 场景。（2026-10-24 晓经狗蛋确认 OBS DeepSeek 彩排 OK）
 
 ## 5. 常见故障
 
