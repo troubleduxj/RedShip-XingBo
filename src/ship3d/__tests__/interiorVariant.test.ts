@@ -20,8 +20,8 @@ describe('interior v2 switch', () => {
     expect(readStageParams('?page=ship&interior=v2').interior).toBe('v2');
   });
 
-  it('overrides all v2 rooms including logistics counsel washroom', () => {
-    expect([...V2_ROOM_IDS].sort()).toEqual(['armory', 'bridge', 'cabin_ali', 'cabin_chen', 'cabin_lin', 'cabin_lu', 'cabin_su', 'cabin_zhou', 'core', 'counsel', 'dome', 'engine_control', 'escape_bay', 'galley', 'hydro', 'logistics', 'medbay', 'mess', 'nav', 'security', 'washroom', 'workshop']);
-    expect(Object.keys(V2_ROOM_PROPS).sort()).toEqual(['armory', 'bridge', 'cabin_ali', 'cabin_chen', 'cabin_lin', 'cabin_lu', 'cabin_su', 'cabin_zhou', 'core', 'counsel', 'dome', 'engine_control', 'escape_bay', 'galley', 'hydro', 'logistics', 'medbay', 'mess', 'nav', 'security', 'washroom', 'workshop']);
+  it('overrides all v2 rooms including vault (full ShipMap)', () => {
+    expect([...V2_ROOM_IDS].sort()).toEqual(['armory', 'bridge', 'cabin_ali', 'cabin_chen', 'cabin_lin', 'cabin_lu', 'cabin_su', 'cabin_zhou', 'core', 'counsel', 'dome', 'engine_control', 'escape_bay', 'galley', 'hydro', 'logistics', 'medbay', 'mess', 'nav', 'security', 'vault', 'washroom', 'workshop']);
+    expect(Object.keys(V2_ROOM_PROPS).sort()).toEqual(['armory', 'bridge', 'cabin_ali', 'cabin_chen', 'cabin_lin', 'cabin_lu', 'cabin_su', 'cabin_zhou', 'core', 'counsel', 'dome', 'engine_control', 'escape_bay', 'galley', 'hydro', 'logistics', 'medbay', 'mess', 'nav', 'security', 'vault', 'washroom', 'workshop']);
   });
 });

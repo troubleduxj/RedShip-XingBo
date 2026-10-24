@@ -16,6 +16,7 @@ import { MedbayV2 } from './props/MedbayV2';
 import { MessV2 } from './props/MessV2';
 import { NavV2 } from './props/NavV2';
 import { SecurityV2 } from './props/SecurityV2';
+import { VaultV2 } from './props/VaultV2';
 import { WashroomV2 } from './props/WashroomV2';
 import { WorkshopV2 } from './props/WorkshopV2';
 
@@ -43,6 +44,7 @@ export const V2_ROOM_IDS = [
   'logistics',
   'counsel',
   'washroom',
+  'vault',
 ] as const satisfies readonly RoomId[];
 
 /** Parallel prop overrides - merge onto old ROOM_PROPS when interior=v2. */
@@ -69,4 +71,5 @@ export const V2_ROOM_PROPS: Partial<Record<RoomId, ComponentType>> = {
   logistics: LogisticsV2,
   counsel: CounselV2,
   washroom: WashroomV2,
+  vault: VaultV2,
 };
