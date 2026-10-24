@@ -30,7 +30,7 @@ export function MessV2() {
     const a = (i * Math.PI) / 3 + Math.PI / 6;
     chairs.push({
       p: [tx + Math.sin(a) * 1.55, 0, tz + Math.cos(a) * 1.15],
-      yaw: a + Math.PI,
+      yaw: -a, // face table center (local -Z)
     });
   }
 
