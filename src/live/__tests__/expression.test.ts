@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CREW } from '@/ship3d/crew.config';
 import { expressionFor, type ExpressionCtx } from '../expression';
 import { CONFLICT_EVENTS, EXPRESSIONS, EXPRESSION_RULES, EXPRESSION_STYLE, WARM_EVENTS, WORK_EVENTS } from '../expression.config';
-import { portraitKnown, portraitUrl, probePortrait, resetPortraitCache } from '../portrait';
+import { PORTRAIT_RETRY_MS, portraitKnown, portraitUrl, probePortrait, resetPortraitCache } from '../portrait';
 
 const base: ExpressionCtx = { tier: 'calm', tokenEdge: false, eventId: null, isActor: false, intent: 'sleep' };
 const x = (p: Partial<ExpressionCtx>) => expressionFor({ ...base, ...p });
@@ -116,5 +116,44 @@ describe('portrait 命名与 art/portraits/portrait_prompts.md 一致', () => {
     expect(await probePortrait(url, make)).toBe(false);
     expect(made).toBe(1);
     expect(portraitKnown(url)).toBe(false);
+  });
+
+  /** 假 Image：按 results 依次返回成功 / 失败，记录创建次数 */
+  function fakeImages(results: boolean[]) {
+    const s = { made: 0 };
+    const make = () => {
+      const ok = results[Math.min(s.made, results.length - 1)];
+      s.made++;
+      const img = { onload: null as null | (() => void), onerror: null as null | (() => void), set src(_v: string) { queueMicrotask(() => (ok ? img.onload?.() : img.onerror?.())); } };
+      return img as unknown as HTMLImageElement;
+    };
+    return { s, make };
+  }
+
+  it('probePortrait：失败 PORTRAIT_RETRY_MS 内不重发，过期后重探，成功后永久缓存（P6 D4）', async () => {
+    resetPortraitCache();
+    const { s, make } = fakeImages([false, true]);
+    const url = portraitUrl('lin_zhiwan', 'stressed');
+    const t0 = 1_000_000;
+    expect(await probePortrait(url, make, t0)).toBe(false);
+    expect(await probePortrait(url, make, t0 + PORTRAIT_RETRY_MS - 1)).toBe(false);
+    expect(s.made).toBe(1);
+    expect(portraitKnown(url, t0 + PORTRAIT_RETRY_MS - 1)).toBe(false);
+    // 过期：同步取值先回 undefined（组件显示占位），再重探
+    expect(portraitKnown(url, t0 + PORTRAIT_RETRY_MS)).toBeUndefined();
+    expect(await probePortrait(url, make, t0 + PORTRAIT_RETRY_MS)).toBe(true);
+    expect(s.made).toBe(2);
+    expect(portraitKnown(url, t0 + 10 * PORTRAIT_RETRY_MS)).toBe(true);
+    expect(await probePortrait(url, make, t0 + 10 * PORTRAIT_RETRY_MS)).toBe(true);
+    expect(s.made).toBe(2);
+  });
+
+  it('probePortrait：成功结果不会重探', async () => {
+    resetPortraitCache();
+    const { s, make } = fakeImages([true]);
+    const url = portraitUrl('a_li', 'token');
+    expect(await probePortrait(url, make, 0)).toBe(true);
+    expect(await probePortrait(url, make, 24 * 3600 * 1000)).toBe(true);
+    expect(s.made).toBe(1);
   });
 });

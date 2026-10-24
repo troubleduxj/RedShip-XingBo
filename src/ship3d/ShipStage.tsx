@@ -9,6 +9,7 @@ import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { CAMERAS, LANDSCAPE_MAP, LAYOUT_SIZE, MONITOR_WALL, PALETTE, cutawayShot, type StageLayout } from './ship.config';
+import { GlBoundary, watchContextLoss } from './contextGuard';
 import { useGlbReady } from './scene/hull/glbStatus';
 import { ShipScene } from './scene/ShipScene';
 import { ShipStageProvider, useShipStage } from './stage/ShipStageContext';
@@ -89,6 +90,18 @@ function Letterbox({ debug }: { debug: boolean }) {
     return () => ro.disconnect();
   }, [aspect]);
 
+  // WebGL 上下文丢失：restore / 超时后递增 key 重挂 Canvas；画布内抛错由 GlBoundary 接住后同样重挂（contextGuard.ts）
+  const [glKey, setGlKey] = useState(0);
+  const [glLost, setGlLost] = useState(false);
+  const unwatchGl = useRef<(() => void) | null>(null);
+  useEffect(() => () => unwatchGl.current?.(), []);
+  const remountGl = () => {
+    unwatchGl.current?.();
+    unwatchGl.current = null;
+    setGlLost(false);
+    setGlKey((k) => k + 1);
+  };
+
   // 叠层按画幅基准宽度等比缩放
   const s = box.w / size.w;
   const initial = cutawayShot(aspect, state.layout === 'landscape' ? CAMERAS.safe.landscape : CAMERAS.safe.feed);
@@ -103,6 +116,7 @@ function Letterbox({ debug }: { debug: boolean }) {
             data-testid="ship-stage"
             data-layout={state.layout}
           >
+            <GlBoundary key={glKey} onRetry={remountGl}>
             <Canvas
               dpr={[1, 2]}
               gl={{ antialias: false, powerPreference: 'high-performance' }}
@@ -110,11 +124,15 @@ function Letterbox({ debug }: { debug: boolean }) {
               onCreated={({ gl }) => {
                 // 剖面裁切材质的 clippingPlanes 需要本地裁切（首帧编译前打开，避免重编译）
                 gl.localClippingEnabled = true;
+                unwatchGl.current?.();
+                unwatchGl.current = watchContextLoss(gl.domElement, remountGl, undefined, () => setGlLost(true));
               }}
               aria-label="红船·星泊 3D 舞台"
             >
-              <ShipScene debug={debug} uiScale={Math.max(s, 0.45)} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />
+              {/* 上下文丢失期间先卸下场景：后期链在无上下文时重建会抛错 */}
+              {!glLost && <ShipScene debug={debug} uiScale={Math.max(s, 0.45)} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />}
             </Canvas>
+            </GlBoundary>
             {wall && <FeedTags s={s} />}
             {/* 横屏：底部导航条；竖屏：顶部 134 → 384 横向全舰缩略导航（外观模式也保留）。
                 P5：VoteLayer 横屏加右栏投票面板，竖屏事件生命周期内用面板替换 ShipMap 区 */}

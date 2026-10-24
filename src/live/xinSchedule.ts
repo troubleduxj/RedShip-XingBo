@@ -9,6 +9,7 @@
      所以排在它前面还没播的条目（如上一回合的 system / alert）之后仍会按顺序播出。
    - 一条打完：final（或流式停滞 STALL_MS）后停留 TYPEWRITER.xinLingerMs 再出下一条。
    - 待播超过 TYPEWRITER.xinBacklog 条时跳到最近几条。
+   - run.played 超过 PLAYED_MAX 时剪掉已不在待播列表里的 id（store 的 xin 上限 LIVE.xinMax）。
    ============================================================ */
 import { TYPEWRITER } from './live.config';
 import type { LiveState } from './liveStore';
@@ -50,6 +51,9 @@ export type XinConfig = Pick<typeof TYPEWRITER, 'xinCps' | 'xinLingerMs' | 'xinB
 
 /** 流式条目打完后最多再等这么久没有新字就放弃（ms） */
 export const STALL_MS = 10000;
+
+/** run.played 超过这么多条时剪枝，只保留当前待播列表里的 id（长时间直播不无界增长） */
+export const PLAYED_MAX = 64;
 
 export function isLiveConn(c: LiveState['connection']): boolean {
   return c === 'live' || c === 'reconnecting';
@@ -127,6 +131,12 @@ export function xinTick(run: XinRun, st: XinSource, t: number, dt: number, cfg: 
       run.doneAt = 0;
       run.grewAt = t;
       run.played.add(next.id);
+      if (run.played.size > PLAYED_MAX) {
+        // 不在当前列表里的条目不可能再被选中，删掉不改变排期
+        const keep = new Set(list.map((x) => x.id));
+        keep.add(next.id);
+        for (const id of run.played) if (!keep.has(id)) run.played.delete(id);
+      }
       show({ id: next.id, kind: next.kind, spoken: '' });
     } else if (run.shownId) {
       show(null);

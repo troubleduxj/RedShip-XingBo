@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANDSCAPE_MAP, LAYOUT_SIZE } from '@/ship3d/ship.config';
+import { LANDSCAPE_MAP, LAYOUT_SIZE, MONITOR_WALL } from '@/ship3d/ship.config';
 import { dialogueGeometry, OVERLAY, SUBJECT_FRAC, type OverlayRect } from '../live.config';
 
 /** 两个矩形的相交面积 */
@@ -42,6 +42,43 @@ describe('叠层版面（plan §6.5）', () => {
     // 剖面图（preserveAspectRatio meet 居中）从 x ≈ 553 起
     expect(box.x + box.w).toBeLessThanOrEqual(550);
     expect(dialogueGeometry('landscape').textLeft).toBe(24);
+  });
+
+  it('竖屏投票面板不压画幅中心 60%、不压任何一路监控画面，正好替换 ShipMap 区（P6-R7）', () => {
+    const ps = LAYOUT_SIZE.portrait;
+    const pc: OverlayRect = { x: ps.w * m, y: ps.h * m, w: ps.w * SUBJECT_FRAC, h: ps.h * SUBJECT_FRAC };
+    const v = OVERLAY.portrait.vote;
+    expect(pc).toEqual({ x: 216, y: 384, w: 648, h: 1152 });
+    expect(overlap(v, pc)).toBe(0);
+    for (const f of MONITOR_WALL.feeds) expect(overlap(v, f)).toBe(0);
+    expect(v).toEqual(MONITOR_WALL.map);
+  });
+
+  it('两种版式：「薪」顶条（y 0–64）与对话框、立绘、投票面板都不相交（P6-R7）', () => {
+    for (const layout of ['landscape', 'portrait'] as const) {
+      const sz = LAYOUT_SIZE[layout];
+      const xin: OverlayRect = { x: 0, y: 0, w: sz.w, h: 64 };
+      const box = OVERLAY[layout].dialogue;
+      const g = dialogueGeometry(layout);
+      const portrait: OverlayRect = { ...g.portrait, x: box.x + g.portrait.x, y: box.y + g.portrait.y };
+      expect(overlap(xin, box)).toBe(0);
+      expect(overlap(xin, portrait)).toBe(0);
+      expect(overlap(xin, OVERLAY[layout].vote)).toBe(0);
+    }
+  });
+
+  it('横屏投票面板底边不压 ShipMap 底带（P6-R7）', () => {
+    const v = OVERLAY.landscape.vote;
+    expect(v.y + v.h).toBeLessThanOrEqual(LANDSCAPE_MAP.y);
+  });
+
+  it('竖屏对话框完全落在第 3 路画面内（plan §6.5 既定设计）', () => {
+    const r = OVERLAY.portrait.dialogue;
+    const f = MONITOR_WALL.feeds[2];
+    expect(r.x).toBeGreaterThanOrEqual(f.x);
+    expect(r.y).toBeGreaterThanOrEqual(f.y);
+    expect(r.x + r.w).toBeLessThanOrEqual(f.x + f.w);
+    expect(r.y + r.h).toBeLessThanOrEqual(f.y + f.h);
   });
 
   it('竖屏保持原样：立绘在框内左侧', () => {
