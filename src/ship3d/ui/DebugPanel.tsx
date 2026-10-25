@@ -81,6 +81,9 @@ export function DebugPanel({
             <button type="button" className={btn} onClick={() => api.resetView()}>
               重置
             </button>
+        <button type="button" className={btn} onClick={() => api.playCue('alarm')} title="ship SFX alarm one-shot">
+          alarm SFX
+        </button>
           </Row>
           <Row label="布局">
             {(['portrait', 'landscape'] as const).map((l) => (

@@ -64,3 +64,7 @@ python -m redship_engine.voice serve --port 8766
 
 - 2026-10-25：首版 MVP，产品采纳 6 条音色方向；薪/船长不做固定音色。
 - 2026-10-25：voice serve 默认端口改为 **8766**，避免与 live WS 8765 冲突。
+
+## 相关
+
+- Ship 页氛围底噪 / 告警：见 `docs/ship-sfx-mvp.md`（`?voice=1` 同门开启；告警不占 8766）。

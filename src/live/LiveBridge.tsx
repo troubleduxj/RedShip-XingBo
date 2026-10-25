@@ -6,7 +6,7 @@
    - local：world.setMode('local')、perf.setMock(true)、清 directive、停掉交谈。
    - reconnecting：保持 remote 与最近一次 directive（短暂掉线不来回切）。
    - ?debug=1 时挂 window.__redshipLive = { store, client }。
-   - ?voice=1 时台词按 character_id 走 voiceCast（需本地 voice serve）。
+   - ?voice=1 时台词按 character_id 走 voiceCast（需本地 voice serve）；同门开启船底噪，告警走 shipSfx。
    ============================================================ */
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { CREW } from '@/ship3d/crew.config';
@@ -19,6 +19,12 @@ import { LiveStore, type LiveState } from './liveStore';
 import type { ClientControl, DirectorBody, OptionId } from './protocol';
 import { StageClient } from './stageClient';
 import { playCrewVoice } from './voiceCast';
+import {
+  installShipSfxDebug,
+  playAlarmOnce,
+  startShipAmbient,
+  stopShipAmbient,
+} from './shipSfx';
 
 export interface LiveContextValue {
   store: LiveStore;
@@ -72,13 +78,24 @@ export function LiveBridge({ debug, children }: { debug: boolean; children?: Rea
   }, [store, params, debug]);
 
   // store → 舞台：模式、directive、压力、信物、交谈
+  
+  // Ship SFX：?voice=1 时循环底噪；debug 挂 __redshipSfx
   useEffect(() => {
+    startShipAmbient();
+    if (debug) installShipSfxDebug();
+    return () => {
+      stopShipAmbient();
+    };
+  }, [debug]);
+
+useEffect(() => {
     const played = new Set<string>();
     const talkTimers = new Map<number, ReturnType<typeof setTimeout>[]>();
     const talkCount = new Map<CrewId, number>();
     let remote = false;
     let crewRef: LiveState['crew'] | null = null;
     let lastDialogueKey = 0;
+    let lastXinAlarmKey = 0;
 
     const setTalk = (id: CrewId, on: boolean) => {
       const n = (talkCount.get(id) ?? 0) + (on ? 1 : -1);
@@ -148,6 +165,17 @@ export function LiveBridge({ debug, children }: { debug: boolean; children?: Rea
           }, Math.max(0, d.endAt - now)),
         ];
         talkTimers.set(d.key, hs);
+      }
+
+      // 紧急告警：xin.alert / major 事件 preview（one-shot，不打断 TTS）
+      for (const x of s.xin) {
+        if (x.kind !== 'alert') continue;
+        if (x.key <= lastXinAlarmKey) continue;
+        lastXinAlarmKey = Math.max(lastXinAlarmKey, x.key);
+        playAlarmOnce(`xin:${x.stream_id ?? x.key}`, 'xin-alert');
+      }
+      if (s.event && s.event.info.kind === 'major' && (s.event.stage === 'preview' || s.event.stage === 'voting')) {
+        playAlarmOnce(`event:${s.event.info.event_id}`, 'major-event');
       }
     };
 

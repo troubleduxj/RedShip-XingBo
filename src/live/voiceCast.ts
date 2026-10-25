@@ -4,6 +4,7 @@
  * 预设与 backend/redship_engine/data/voice_cast.yaml 对齐（引擎参数在服务端）。
  */
 import type { CrewId } from '../ship3d/crew.config';
+import { beginAmbientDuck, endAmbientDuck } from './shipSfx';
 
 export const VOICE_CAST_IDS = [
   'zhou_shenxing',
@@ -63,11 +64,20 @@ export async function playCrewVoice(characterId: string, text: string): Promise<
     if (current) {
       current.pause();
       current = null;
+      endAmbientDuck();
     }
     const audio = new Audio(url);
     current = audio;
+    const clearDuck = () => {
+      if (current === audio) current = null;
+      endAmbientDuck();
+    };
+    audio.addEventListener('ended', clearDuck);
+    audio.addEventListener('error', clearDuck);
+    beginAmbientDuck();
     await audio.play();
   } catch (err) {
+    endAmbientDuck();
     console.warn('[voiceCast] play failed', characterId, err);
   }
 }

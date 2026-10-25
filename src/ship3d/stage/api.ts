@@ -5,6 +5,7 @@
 import type { CrewPerfStore } from './crewPerf';
 import { deckShotState, exteriorShotState, followShotState, roomShotState, type StageAction } from './stageReducer';
 import type { ShipStageAPI } from './types';
+import { playAlarmCue } from '@/live/shipSfx';
 
 export function createShipStageApi(dispatch: (a: StageAction) => void, perf: CrewPerfStore): ShipStageAPI {
   return {
@@ -19,8 +20,11 @@ export function createShipStageApi(dispatch: (a: StageAction) => void, perf: Cre
     setGear: (deployed) => dispatch({ type: 'gear', deployed }),
     resetView: () => dispatch({ type: 'reset' }),
     playCue: (cue, target) => {
-      // 预留：触发事件演出（警报灯、断电、誓约仪式等），仅保留签名
-      if (import.meta.env.DEV) console.debug('[ship3d] playCue（未实现）', cue, target);
+      if (cue === 'alarm' || cue === 'alert' || cue === 'emergency') {
+        playAlarmCue(target ? `playCue:${cue}:${target}` : 'playCue');
+      } else if (import.meta.env.DEV) {
+        console.debug('[ship3d] playCue', cue, target);
+      }
     },
     setGravity: (g) => {
       // 预留：修改角色 / 道具重力表现（失重漂浮），仅保留签名
