@@ -8,7 +8,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "tsc -b && node scripts/dev.mjs build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "node scripts/test.mjs run"
   },
   "dependencies": {
     "@react-three/drei": "9.122.0",
