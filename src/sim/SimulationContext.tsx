@@ -7,8 +7,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type { DanmakuMessage, LegacyRoomId, WorldState } from '@/types';
-import { createInitialWorld, forceEvent, makeDanmaku, stepTick, castSupport } from '@/sim/engine';
+import type { DanmakuMessage, WorldState } from '@/types';
+import { createInitialWorld, forceEvent, stepTick } from '@/sim/engine';
 
 /* ============================================================
    原型壳模拟上下文（2.0）
@@ -27,16 +27,7 @@ export interface SimActions {
   setShipClock: (hhmm: string) => void;
   triggerEvent: () => void;
   reset: () => void;
-  sendDanmaku: (text: string) => void;
   selectCharacter: (id: string | null) => void;
-  /** 手动切机位（自动切 MANUAL） */
-  setActiveCam: (cam: string, room: LegacyRoomId) => void;
-  /** AUTO = AI 导演自动运镜 */
-  setCamMode: (mode: 'auto' | 'manual') => void;
-  /** 覆盖 AI 导演聚焦角色 */
-  setFocusCharacter: (id: string) => void;
-  /** 观众集体影响力：支持某角色 */
-  castSupport: (charId: string) => void;
 }
 
 interface SimContextValue {
@@ -103,23 +94,7 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
       setDanmaku([]);
       setSpeedState(1);
     },
-    sendDanmaku: (text) => {
-      const t = text.trim();
-      if (!t) return;
-      pushDanmaku([makeDanmaku({ text: t, user: 'you', self: true })]);
-    },
     selectCharacter: (id) => setSelectedCharacterId(id),
-    setActiveCam: (cam, room) => setWorld((prev) => ({ ...prev, activeCam: cam, activeRoom: room, camMode: 'manual' })),
-    setCamMode: (mode) => setWorld((prev) => ({ ...prev, camMode: mode })),
-    setFocusCharacter: (id) => setWorld((prev) => ({ ...prev, focusCharacterId: id })),
-    castSupport: (charId) => {
-      pushDanmaku([makeDanmaku({ text: 'Observer support +1', user: 'you', self: true })]);
-      setWorld((prev) => {
-        const next = { ...prev, influence: { ...prev.influence, supports: { ...prev.influence.supports } } };
-        castSupport(next, charId);
-        return next;
-      });
-    },
   }), [applyTickOutcome, pushDanmaku]);
 
   const value = useMemo<SimContextValue>(

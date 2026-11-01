@@ -462,11 +462,6 @@ export function stepTick(prev: WorldState): TickOutcome {
 }
 
 /** 观众支持投票（Live 页 Influence 面板） */
-export function castSupport(state: WorldState, charId: string): void {
-  state.influence.supports[charId] = (state.influence.supports[charId] ?? 0) + 1;
-  state.influence.participants += 1;
-}
-
 /** 开发者模式：手动触发一次高戏剧事件 */
 export function forceEvent(state: WorldState): TickOutcome {
   const outcome = stepTick(state);
@@ -481,31 +476,6 @@ export function forceEvent(state: WorldState): TickOutcome {
     outcome.event = ev;
   }
   return outcome;
-}
-
-/* ---------- 导演快照 ---------- */
-
-export function deriveDirector(state: WorldState) {
-  const focusChar = state.characters.find((c) => c.id === state.focusCharacterId);
-  const shot = SHOTS.find((s) => s.camId === state.activeCam);
-  return {
-    focus: {
-      ...DIRECTOR_INIT.focus,
-      characterId: state.focusCharacterId,
-      roomId: state.activeRoom,
-      dramaScore: state.dramaScore,
-      recommendedCam: state.activeCam,
-      reason: DIRECTOR_INIT.focus.characterId === state.focusCharacterId
-        ? DIRECTOR_INIT.focus.reason
-        : shot?.reason ?? DIRECTOR_INIT.focus.reason,
-    },
-    focusName: focusChar?.name ?? '—',
-    dramaScore: state.dramaScore,
-    dramaHistory: state.dramaHistory,
-    storylines: DIRECTOR_INIT.storylines,
-    shots: SHOTS,
-    narratives: DIRECTOR_INIT.narratives,
-  };
 }
 
 export { createInitialWorld };

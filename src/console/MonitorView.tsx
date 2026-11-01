@@ -2,7 +2,7 @@
    船员监测（替代原型壳 World Monitor）：船员状态表 · 压力走势 · 亲和矩阵。
    只读：全部数据来自 LiveStore；未连接时显示占位，不回退任何 Mock。
    ============================================================ */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { CREW_ANIM, CREW_BY_ID } from '@/ship3d/crew.config';
 import { ROOMS, type RoomId } from '@/ship3d/ship.config';
 import type { LiveState } from '@/live/liveStore';
@@ -16,29 +16,11 @@ import {
   type AffinityCell,
   type StressHistory,
 } from './model';
+import { Empty, Panel } from './Panel';
 
 const ORDER = ENUMS.crew_id;
 const roomZh = (r: string) => ROOMS[r as RoomId]?.zh ?? r;
 const shortName = (id: CrewIdP) => CREW_BY_ID[id]?.name ?? id;
-
-export function Panel({ title, en, right, children }: { title: string; en: string; right?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section className="panel panel-corners panel-glow flex min-w-0 flex-col">
-      <header className="flex h-9 shrink-0 items-center justify-between border-b border-line px-3">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="truncate text-[13px] font-medium text-ash-100">{title}</h2>
-          <span className="micro-label hidden truncate sm:inline">{en}</span>
-        </div>
-        {right}
-      </header>
-      <div className="min-w-0 flex-1 p-3">{children}</div>
-    </section>
-  );
-}
-
-function Empty({ text }: { text: string }) {
-  return <div className="micro-label py-6 text-center">{text}</div>;
-}
 
 /* ---------------- 船员状态 ---------------- */
 

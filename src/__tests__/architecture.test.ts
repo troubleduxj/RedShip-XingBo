@@ -11,7 +11,7 @@ const SRC = path.resolve(process.cwd(), 'src');
 const STAGE_ROOTS = ['ship3d', 'live', 'console', 'pages/ShipStagePage.tsx'];
 
 /** 原型壳模块（相对 src，不含扩展名；目录以 / 结尾） */
-const PROTOTYPE_MODULES = ['PrototypeApp', 'components/Shell', 'components/ui', 'data/', 'sim/', 'types', 'pages/DirectorPage', 'pages/DeveloperPage'];
+const PROTOTYPE_MODULES = ['PrototypeApp', 'components/Shell', 'components/ui', 'data/', 'sim/', 'types', 'pages/DeveloperPage'];
 
 function sourceFiles(rel: string): string[] {
   const abs = path.join(SRC, rel);

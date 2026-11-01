@@ -4,7 +4,7 @@ import { entryFromSearch } from '@/pageParam';
 export type { PageId } from '@/pageParam';
 
 /* 入口分发：默认（含无 ?page= / 非法值）为 3D 舞台（OBS 源）；?page=console 为导播控制台（WS）；
-   ?page=director|dev 进 Mock 原型壳。三者都按需加载，互不打包进对方的首屏 */
+   ?page=dev 进 Mock 原型壳。三者都按需加载，互不打包进对方的首屏 */
 const ShipStagePage = React.lazy(() => import('@/pages/ShipStagePage'));
 const ConsoleApp = React.lazy(() => import('@/console/ConsoleApp'));
 const PrototypeApp = React.lazy(() => import('@/PrototypeApp'));
