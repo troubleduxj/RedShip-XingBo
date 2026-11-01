@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Redship AI Live — AI 驱动的人类社会模拟直播平台（前端原型）",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc -b && node scripts/dev.mjs build",
     "preview": "vite preview",
     "test": "vitest run"
   },
@@ -25,6 +25,7 @@
     "@types/react-dom": "^18.3.1",
     "@types/three": "0.170.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright": "^1.48.0",
     "tailwindcss": "^4.1.4",
     "typescript": "~5.7.2",
     "vite": "^6.0.7",
