@@ -1,17 +1,12 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/* 架构边界：主路径（3D 舞台 + 实时协议层 + 控制台）不得依赖 Mock 原型壳。
-   原型壳模块会在阶段 2 逐页删除；这里保证删除时主路径不受牵连，也防止新代码重新耦合。 */
+/* 架构边界：
+   1. 舞台（OBS 源）的依赖里不能有控制台代码——控制台出问题不得影响开播页，也不进舞台 bundle。
+   2. 已删除的 2.0 Mock 原型壳不得回来：只有一套数据源（WS /ws/stage），只有一套船员 ID（拼音 CrewId）。 */
 
 const SRC = path.resolve(process.cwd(), 'src');
-
-/** 主路径目录 / 文件（相对 src） */
-const STAGE_ROOTS = ['ship3d', 'live', 'console', 'pages/ShipStagePage.tsx'];
-
-/** 原型壳模块（相对 src，不含扩展名；目录以 / 结尾） */
-const PROTOTYPE_MODULES = ['PrototypeApp', 'components/Shell', 'components/ui', 'data/', 'sim/', 'types', 'pages/DeveloperPage'];
 
 function sourceFiles(rel: string): string[] {
   const abs = path.join(SRC, rel);
@@ -32,37 +27,66 @@ function resolveSpecifier(file: string, spec: string): string | null {
   return path.relative(SRC, abs).split(path.sep).join('/').replace(/\.tsx?$/, '');
 }
 
-function isPrototype(mod: string): boolean {
-  return PROTOTYPE_MODULES.some((p) => (p.endsWith('/') ? mod.startsWith(p) : mod === p));
+function importsOf(file: string): { spec: string; mod: string | null }[] {
+  return [...readFileSync(file, 'utf8').matchAll(IMPORT_RE)].map((m) => {
+    const spec = m[1] ?? m[2];
+    return { spec, mod: resolveSpecifier(file, spec) };
+  });
 }
 
-describe('架构边界：主路径不依赖原型壳', () => {
-  const files = STAGE_ROOTS.flatMap(sourceFiles);
+/** 已删除的原型壳模块（相对 src，不含扩展名；目录以 / 结尾） */
+const REMOVED = ['PrototypeApp', 'components/', 'data/', 'sim/', 'types', 'pages/LivePage', 'pages/WorldMonitorPage', 'pages/DirectorPage', 'pages/DeveloperPage'];
+const isRemoved = (mod: string) => REMOVED.some((p) => (p.endsWith('/') ? mod.startsWith(p) : mod === p));
 
-  it('扫描到主路径源码', () => {
-    expect(files.length).toBeGreaterThan(50);
+/** 英文 Mock 轨船员 ID（已删除），出现在源码里说明有人把 Mock 写回来了 */
+const MOCK_CREW_IDS = ['kai', 'zhao', 'mira', 'sora', 'juna', 'elias'];
+
+const notTest = (f: string) => !f.includes(`${path.sep}__tests__${path.sep}`);
+const ALL = sourceFiles('.').filter(notTest);
+const STAGE = [...sourceFiles('ship3d'), ...sourceFiles('live'), path.join(SRC, 'pages', 'ShipStagePage.tsx')].filter(notTest);
+
+describe('架构边界', () => {
+  it('扫描到源码', () => {
+    expect(STAGE.length).toBeGreaterThan(50);
+    expect(ALL.length).toBeGreaterThan(STAGE.length);
   });
 
-  it('ship3d / live / console / ShipStagePage 不 import 原型壳模块', () => {
-    const violations: string[] = [];
-    for (const file of files) {
-      const text = readFileSync(file, 'utf8');
-      for (const m of text.matchAll(IMPORT_RE)) {
-        const spec = m[1] ?? m[2];
-        const mod = resolveSpecifier(file, spec);
-        if (mod && isPrototype(mod)) violations.push(`${path.relative(SRC, file)} → ${spec}`);
-      }
-    }
+  it('舞台（ship3d / live / ShipStagePage）不 import 控制台', () => {
+    const violations = STAGE.flatMap((f) =>
+      importsOf(f)
+        .filter((i) => i.mod?.startsWith('console/'))
+        .map((i) => `${path.relative(SRC, f)} → ${i.spec}`),
+    );
     expect(violations).toEqual([]);
+  });
+
+  it('没有源码 import 已删除的原型壳模块', () => {
+    const violations = ALL.flatMap((f) =>
+      importsOf(f)
+        .filter((i) => i.mod && isRemoved(i.mod))
+        .map((i) => `${path.relative(SRC, f)} → ${i.spec}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('已删除的原型壳文件没有被加回来', () => {
+    const back = REMOVED.filter((p) => (p.endsWith('/') ? existsSync(path.join(SRC, p)) : ['.ts', '.tsx'].some((x) => existsSync(path.join(SRC, p + x)))));
+    expect(back).toEqual([]);
+  });
+
+  it('源码不含英文 Mock 船员 ID 字面量', () => {
+    const re = new RegExp(`['"\`](${MOCK_CREW_IDS.join('|')})['"\`]`);
+    const hits = ALL.filter((f) => re.test(readFileSync(f, 'utf8'))).map((f) => path.relative(SRC, f));
+    expect(hits).toEqual([]);
   });
 
   it('检测器能识别违规（自检）', () => {
     const fake = path.join(SRC, 'ship3d', 'fake.ts');
-    expect(isPrototype(resolveSpecifier(fake, '@/sim/engine')!)).toBe(true);
-    expect(isPrototype(resolveSpecifier(fake, '../types')!)).toBe(true);
-    expect(isPrototype(resolveSpecifier(fake, '../components/ui')!)).toBe(true);
-    expect(isPrototype(resolveSpecifier(fake, './stage/types')!)).toBe(false);
-    expect(isPrototype(resolveSpecifier(fake, '@/live/protocol')!)).toBe(false);
+    expect(isRemoved(resolveSpecifier(fake, '@/sim/engine')!)).toBe(true);
+    expect(isRemoved(resolveSpecifier(fake, '../types')!)).toBe(true);
+    expect(isRemoved(resolveSpecifier(fake, '../components/ui')!)).toBe(true);
+    expect(isRemoved(resolveSpecifier(fake, './stage/types')!)).toBe(false);
+    expect(resolveSpecifier(fake, '../console/model')).toBe('console/model');
     expect(resolveSpecifier(fake, 'three')).toBeNull();
   });
 });

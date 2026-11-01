@@ -1,13 +1,9 @@
 /* URL ?page= 解析：只接受 table 的自有键，拒绝 toString / __proto__ 等原型链上的键 */
 
-/** 原型壳页面（Mock 引擎） */
-export type PageId = 'dev' | 'ship';
-export type PrototypePageId = Exclude<PageId, 'ship'>;
+/** 入口：stage = 默认 3D 舞台（OBS 源）；console = 导播控制台 */
+export type Entry = 'stage' | 'console';
 
-/** 入口：stage = 默认 3D 舞台；console = 导播控制台（WS）；其余为原型壳初始页 */
-export type Entry = { kind: 'stage' } | { kind: 'console' } | { kind: 'prototype'; page: PrototypePageId };
-
-const ENTRY_PAGES = { ship: true, console: true, dev: true } as const;
+const ENTRY_PAGES = { ship: 'stage', console: 'console' } as const satisfies Record<string, Entry>;
 
 export function parsePageParam<T extends object>(search: string, table: T): keyof T | null {
   const v = new URLSearchParams(search).get('page');
@@ -15,10 +11,8 @@ export function parsePageParam<T extends object>(search: string, table: T): keyo
   return v as keyof T;
 }
 
-/** 入口分发：无参数 / 非法值 / ship → 舞台；console → 控制台；dev → 原型壳 */
+/** 入口分发：?page=console → 控制台；其余（无参数 / ship / 非法值 / 已删除的旧页面）→ 舞台 */
 export function entryFromSearch(search: string): Entry {
   const page = parsePageParam(search, ENTRY_PAGES);
-  if (page === 'console') return { kind: 'console' };
-  if (page === 'dev') return { kind: 'prototype', page };
-  return { kind: 'stage' };
+  return page ? ENTRY_PAGES[page] : 'stage';
 }

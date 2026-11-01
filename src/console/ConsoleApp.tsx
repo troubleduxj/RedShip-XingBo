@@ -1,23 +1,28 @@
 /* ============================================================
-   导播 / 运营控制台（替代原型壳）：自持一条 WS /ws/stage 连接（role = debug，client_name = console），
-   与舞台页互不影响。数据只来自 LiveStore；后端不可达时显示占位，不回退 Mock。
-   视图：导播台（事件 / 计票 / 暂停 · 单步 / 导播指令）、船员监测。Dev 迁入前仍在原型壳（?page=dev）。
-   URL：?page=console[&view=director|monitor][&ws=ws://…][&token=…]
+   导播 / 运营控制台：自持一条 WS /ws/stage 连接（role = debug，client_name = console），
+   与舞台页互不影响。数据只来自 LiveStore；后端不可达时显示占位，没有本地模拟兜底。
+   视图：导播台（事件 / 计票 / 暂停 · 单步 / 导播指令）、船员监测、开发者（连接 / 状态 JSON / 原始消息 / 播报与台词日志）。
+   URL：?page=console[&view=director|monitor|dev][&ws=ws://…][&token=…]
    ============================================================ */
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { readLiveParams } from '@/live/live.config';
 import { LiveStore } from '@/live/liveStore';
 import { StageClient } from '@/live/stageClient';
+import { DevView } from './DevView';
+import { EMPTY_LOG, appendMsg, connInfo, type MsgLog } from './devModel';
 import { DirectorView, type ConsoleSend } from './DirectorView';
 import { MonitorView } from './MonitorView';
 import { CONN_ZH, EMPTY_HISTORY, PHASE_ZH, appendStressHistory, remainingS, type StressHistory } from './model';
 
 /** 压力走势保留的回合数 */
 const HISTORY_ROUNDS = 40;
+/** 原始消息日志保留条数 */
+const MSG_LOG_MAX = 300;
 
 const VIEWS = [
   { id: 'director', zh: '导播台', en: 'DIRECTOR' },
   { id: 'monitor', zh: '船员监测', en: 'MONITOR' },
+  { id: 'dev', zh: '开发者', en: 'DEV' },
 ] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 
@@ -40,13 +45,17 @@ function useConsoleLive() {
   const [params] = useState(() => readLiveParams(window.location.search, import.meta.env.VITE_STAGE_WS_URL as string | undefined, true));
   const [history, setHistory] = useState<StressHistory>(EMPTY_HISTORY);
   const clientRef = useRef<StageClient | null>(null);
+  const [log, setLog] = useState<MsgLog>(EMPTY_LOG);
 
   useEffect(() => {
     const client = new StageClient({ ...params, clientName: 'console' });
     clientRef.current = client;
     store.setConnection(client.state);
     const offState = client.onState((st) => store.setConnection(st));
-    const offMsg = client.onMessage((m) => store.receive(m));
+    const offMsg = client.onMessage((m) => {
+      store.receive(m);
+      setLog((l) => appendMsg(l, m, Date.now(), MSG_LOG_MAX));
+    });
     client.start();
     return () => {
       offState();
@@ -70,7 +79,7 @@ function useConsoleLive() {
     setHistory((h) => appendStressHistory(h, s.crewRound, s.crew, HISTORY_ROUNDS));
   }, [s.crewRound, s.crew]);
 
-  return { s, params, history, send };
+  return { s, params, history, send, log, client: () => clientRef.current };
 }
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
@@ -83,7 +92,7 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
 }
 
 export default function ConsoleApp() {
-  const { s, params, history, send } = useConsoleLive();
+  const { s, params, history, send, log, client } = useConsoleLive();
   const now = useNow(500);
   const [view, setView] = useState<ViewId>(() => initialView(window.location.search));
   const selectView = (v: ViewId) => {
@@ -161,7 +170,9 @@ export default function ConsoleApp() {
             {s.snapshots > 0 && ' 下方为断线前的最后数据。'}
           </div>
         )}
-        {view === 'director' ? <DirectorView s={s} send={send} now={now} /> : <MonitorView s={s} history={history} />}
+        {view === 'director' && <DirectorView s={s} send={send} now={now} />}
+        {view === 'monitor' && <MonitorView s={s} history={history} />}
+        {view === 'dev' && <DevView s={s} conn={connInfo(client(), params.url, now)} log={log} />}
       </main>
     </div>
   );

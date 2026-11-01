@@ -1,7 +1,7 @@
 /* ============================================================
    控制台 · 船员监测的纯逻辑（无 React / DOM，便于单测）：
    亲和矩阵、心境档位、压力历史、阶段剩余时间、中文标签。
-   数据全部来自 LiveStore（WS /ws/stage），不依赖原型壳 Mock。
+   数据全部来自 LiveStore（WS /ws/stage）。
    ============================================================ */
 import type { Affinity, CrewIdP, CrewState, Intent, PhaseName } from '@/live/protocol';
 import type { StageConnState } from '@/live/stageClient';
