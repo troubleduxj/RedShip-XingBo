@@ -3,7 +3,7 @@ import { useSim } from '@/sim/SimulationContext';
 import type { PageId } from '@/App';
 
 /* ============================================================
-   全局框架：顶栏（时钟/LIVE 状态）+ 侧边导航 + 底部遥测条
+   原型壳框架：顶栏（时钟 / MOCK 标记）+ 侧边导航 + 底部遥测条
    ============================================================ */
 
 export const PAGES: { id: PageId; num: string; zh: string; en: string; icon: React.ReactNode }[] = [
@@ -76,7 +76,7 @@ function ShipLogo() {
 }
 
 export function TopBar() {
-  const { world, source, speed } = useSim();
+  const { world, speed } = useSim();
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-hull-950/80 px-4 backdrop-blur">
       <ShipLogo />
@@ -103,9 +103,12 @@ export function TopBar() {
 
       {/* 右侧：直播状态 */}
       <div className="flex items-center gap-2.5">
-        <span className="chip border-signal/40 bg-signal-soft text-signal">
-          <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-signal" />
-          LIVE
+        <span
+          className="chip border-caution/60 bg-caution-soft font-semibold text-caution"
+          title="原型壳：本地 Mock 引擎驱动，未连接后端。开播请用默认 3D 舞台（不带 ?page=）"
+        >
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-caution" />
+          MOCK · 非直播
         </span>
         <span className="chip hidden sm:inline-flex">
           <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
@@ -115,10 +118,6 @@ export function TopBar() {
         </span>
         <span className={`chip hidden md:inline-flex ${speed === 0 ? 'border-caution/40 text-caution' : ''}`}>
           SIM {speed === 0 ? 'PAUSED' : `${speed}x`}
-        </span>
-        <span className={`chip ${source === 'live' ? 'border-telemetry/40 bg-telemetry-soft text-telemetry' : ''}`}>
-          <span className={`inline-block h-1.5 w-1.5 rounded-full ${source === 'live' ? 'bg-telemetry' : 'bg-caution'}`} />
-          {source === 'live' ? 'WS LIVE' : 'MOCK ENGINE'}
         </span>
       </div>
     </header>

@@ -6,7 +6,7 @@ AI 驱动的深空船员生活模拟直播。观众是**观察者（Observer）*
 
 ## 主路径（开播 / OBS）
 
-**唯一推荐入口**：3D 舞台页 `/?page=ship`（全屏，无旧四页壳）。
+**唯一推荐入口**：3D 舞台（全屏，无旧四页壳）。根路径 `/` 默认即舞台；`?page=ship` 仍可用，等价于默认，已有 OBS 源无需改。
 
 | 布局 | 分辨率 | URL |
 |------|--------|-----|
@@ -51,7 +51,7 @@ npm run build      # tsc -b && vite build
 
 ## 原型壳（旧四页，勿当主路径）
 
-下列页面是 **2.0 原型壳**，保留供对照与 Mock 演示；**本期不移入 legacy**（移 legacy 属阶段 D）。默认无 `?page=` 时仍落在原型壳 `live`；开播请显式用 `?page=ship`。
+下列页面是 **2.0 原型壳**，保留供对照与 Mock 演示；**本期不移入 legacy**（移 legacy 属阶段 D）。只有显式带下表 `?page=` 才进入原型壳，顶栏有琥珀色 `MOCK · 非直播` 标记。原型壳是纯本地 Mock 引擎，**不连接后端**；原型代码按需加载，不会打进舞台 bundle。
 
 | `?page=` | 壳 | 说明 |
 |----------|----|------|
@@ -60,7 +60,7 @@ npm run build      # tsc -b && vite build
 | `director` | AI Director | Drama / 事件队列 / 剧情线 |
 | `dev` | Developer Mode | Tick 调试 / World JSON |
 
-导航栏仍可切到这四页；`ship` 为全屏独立渲染，不走 Shell 导航。
+壳内导航栏仍可切到这四页和 05 3D Stage（壳内嵌入，仅对照用）；开播用的全屏舞台不走 Shell。
 
 ## 双轨命名：英文 Mock vs 中文 CrewId
 
@@ -87,8 +87,8 @@ GitHub Actions：`.github/workflows/ci.yml`
 ## 架构速览
 
 ```
-/?page=ship  →  ShipStagePage（R3F 3D）← WS /ws/stage ← backend redship_engine serve
-?page=live|monitor|director|dev  →  原型壳 ← Mock / 旧 /api|/ws/live 探测
+/（默认，或 ?page=ship）  →  ShipStagePage（R3F 3D）← WS /ws/stage ← backend redship_engine serve
+?page=live|monitor|director|dev  →  PrototypeApp 原型壳 ← 本地 Mock 引擎（不连后端）
 ```
 
 更细的后端说明见 [`backend/README.md`](backend/README.md)；WS 协议见 [`backend/docs/ws-protocol.md`](backend/docs/ws-protocol.md)；开播清单见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。

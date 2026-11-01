@@ -7,21 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type {
-  AgentDecision,
-  DanmakuMessage,
-  FeedSource,
-  LiveMessage,
-  LegacyRoomId,
-  WorldState,
-} from '@/types';
+import type { DanmakuMessage, LegacyRoomId, WorldState } from '@/types';
 import { createInitialWorld, forceEvent, makeDanmaku, stepTick, castSupport } from '@/sim/engine';
-import { connectLiveFeed } from '@/api/ws';
 
 /* ============================================================
-   全站模拟上下文（2.0）
-   - 优先连接真实 WS /ws/live，失败自动回退本地 Mock 引擎
-   - 分发 world / danmaku / decisions / 连接状态
+   原型壳模拟上下文（2.0）
+   - 纯本地 Mock 引擎，不连接后端（真实数据只走 3D 舞台的 WS /ws/stage）
+   - 分发 world / danmaku / decisions
    ============================================================ */
 
 export type SimSpeed = 0 | 1 | 2 | 4;
@@ -51,7 +43,6 @@ interface SimContextValue {
   world: WorldState;
   danmaku: DanmakuMessage[];
   speed: SimSpeed;
-  source: FeedSource;
   selectedCharacterId: string | null;
   actions: SimActions;
 }
@@ -68,7 +59,6 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
   const [world, setWorld] = useState<WorldState>(() => createInitialWorld());
   const [danmaku, setDanmaku] = useState<DanmakuMessage[]>([]);
   const [speed, setSpeedState] = useState<SimSpeed>(1);
-  const [source, setSource] = useState<FeedSource>('mock');
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
 
   const worldRef = useRef(world);
@@ -87,60 +77,15 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
     [pushDanmaku],
   );
 
-  /* ---------- 数据源：先试 WS，失败则 Mock 引擎 ---------- */
-
-  useEffect(() => {
-    let cancelled = false;
-    const feed = connectLiveFeed({
-      onOpen: () => { if (!cancelled) setSource('live'); },
-      onClose: () => { if (!cancelled) setSource('mock'); },
-      onMessage: (msg: LiveMessage) => {
-        if (cancelled) return;
-        switch (msg.type) {
-          case 'snapshot':
-          case 'tick':
-            setWorld(msg.payload);
-            break;
-          case 'danmaku':
-            pushDanmaku([msg.payload]);
-            break;
-          case 'decision':
-            setWorld((prev) => ({ ...prev, decisions: [msg.payload as AgentDecision, ...prev.decisions].slice(0, 40) }));
-            break;
-          case 'dialogue': {
-            const { entry, speaking } = msg.payload;
-            setWorld((prev) => ({
-              ...prev,
-              transcript: [entry, ...prev.transcript].slice(0, 40),
-              characters: prev.characters.map((c) =>
-                c.id === speaking.characterId
-                  ? { ...c, speaking: { text: speaking.text, inner: speaking.inner, duration: speaking.duration, at: speaking.at } }
-                  : c,
-              ),
-            }));
-            break;
-          }
-          case 'event':
-            setWorld((prev) => ({ ...prev, events: [msg.payload, ...prev.events].slice(0, 60) }));
-            break;
-          case 'story':
-            setSource('live');
-            break;
-        }
-      },
-    });
-    return () => { cancelled = true; feed.close(); };
-  }, [pushDanmaku]);
-
   /* ---------- Mock 引擎 tick 循环 ---------- */
 
   useEffect(() => {
-    if (source !== 'mock' || speed === 0) return;
+    if (speed === 0) return;
     const id = window.setInterval(() => {
       applyTickOutcome(stepTick(worldRef.current));
     }, SPEED_INTERVAL[speed as Exclude<SimSpeed, 0>]);
     return () => window.clearInterval(id);
-  }, [source, speed, applyTickOutcome]);
+  }, [speed, applyTickOutcome]);
 
   const actions = useMemo<SimActions>(() => ({
     setSpeed: (s) => setSpeedState(s),
@@ -178,8 +123,8 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
   }), [applyTickOutcome, pushDanmaku]);
 
   const value = useMemo<SimContextValue>(
-    () => ({ world, danmaku, speed, source, selectedCharacterId, actions }),
-    [world, danmaku, speed, source, selectedCharacterId, actions],
+    () => ({ world, danmaku, speed, selectedCharacterId, actions }),
+    [world, danmaku, speed, selectedCharacterId, actions],
   );
 
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;

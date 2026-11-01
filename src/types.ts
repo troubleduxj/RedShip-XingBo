@@ -313,17 +313,3 @@ export interface WorldState {
   influence: ObserverInfluence;
   transcript: TranscriptEntry[];
 }
-
-/** 数据来源：真实后端 or 本地 Mock 引擎 */
-export type FeedSource = 'live' | 'mock';
-
-/* ---------- WebSocket /ws/live 消息协议 ---------- */
-
-export type LiveMessage =
-  | { type: 'snapshot'; payload: WorldState }
-  | { type: 'tick'; payload: WorldState }
-  | { type: 'dialogue'; payload: { entry: TranscriptEntry; speaking: { characterId: string; text: string; inner: boolean; duration: number; at: number } } }
-  | { type: 'event'; payload: SimEvent }
-  | { type: 'danmaku'; payload: DanmakuMessage }
-  | { type: 'decision'; payload: AgentDecision }
-  | { type: 'story'; payload: DirectorSnapshot };
