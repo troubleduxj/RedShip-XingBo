@@ -439,15 +439,6 @@ export const THOUGHTS: Record<string, string[]> = {
   ],
 };
 
-export const AMBIENT_CAPTIONS = [
-  'AMBIENT · reactor hum, 40.2 Hz — steady',
-  'AMBIENT · habitat irrigation cycle — 03:00 local',
-  'AMBIENT · hull tick, thermal expansion, sector C',
-  'AMBIENT · mess hall kettle, synthetic coffee',
-  'SHIPNET · Observation stream archived — Day 418',
-  'SHIPNET · 61,204 watchers connected',
-];
-
 /* ---------- 弹幕池 ---------- */
 
 export const DANMAKU_USERS = [

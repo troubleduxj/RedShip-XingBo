@@ -1,6 +1,5 @@
 import React, { Suspense, useState } from 'react';
 import { MobileNav, NavRail, StatusStrip, TopBar } from '@/components/Shell';
-import { LivePage } from '@/pages/LivePage';
 import { WorldMonitorPage } from '@/pages/WorldMonitorPage';
 import { DirectorPage } from '@/pages/DirectorPage';
 import { DeveloperPage } from '@/pages/DeveloperPage';
@@ -8,15 +7,14 @@ import { SimulationProvider } from '@/sim/SimulationContext';
 import type { PageId } from '@/pageParam';
 
 /* ============================================================
-   2.0 原型壳（旧四页，纯本地 Mock 引擎，不接后端）
-   仅通过 ?page=live|monitor|director|dev 进入；开播走默认 3D 舞台
+   2.0 原型壳（Monitor / Director / Dev，纯本地 Mock 引擎，不接后端）
+   仅通过 ?page=monitor|director|dev 进入；开播走默认 3D 舞台
    ============================================================ */
 
-/** 壳内第 05 页：three.js 只在切到该页时下载 */
+/** 壳内第 04 页：three.js 只在切到该页时下载 */
 const ShipStagePage = React.lazy(() => import('@/pages/ShipStagePage'));
 
 const PAGE_COMPONENTS: Record<PageId, React.ComponentType> = {
-  live: LivePage,
   monitor: WorldMonitorPage,
   director: DirectorPage,
   dev: DeveloperPage,

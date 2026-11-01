@@ -1,6 +1,5 @@
 import {
   ACTIVITIES,
-  AMBIENT_CAPTIONS,
   DANMAKU_POOL,
   DANMAKU_USERS,
   DIALOGUES,
@@ -384,11 +383,6 @@ function updateInfluence(state: WorldState, outcome: { danmaku: DanmakuMessage[]
   if (topChar && topPct > 0.4) topChar.stress = Math.round(clamp(topChar.stress - 0.5, 0, 100));
 }
 
-export function influencePct(inf: { supports: Record<string, number> }, id: string): number {
-  const total = Object.values(inf.supports).reduce((s, n) => s + n, 0) || 1;
-  return Math.round(((inf.supports[id] ?? 0) / total) * 100);
-}
-
 /* ---------- Drama Score ---------- */
 
 function updateDrama(state: WorldState): void {
@@ -513,10 +507,6 @@ export function deriveDirector(state: WorldState) {
     shots: SHOTS,
     narratives: DIRECTOR_INIT.narratives,
   };
-}
-
-export function randomAmbient(): string {
-  return pick(AMBIENT_CAPTIONS);
 }
 
 /** 关系综合评价：positive / conflict / unresolved（关系图着色） */

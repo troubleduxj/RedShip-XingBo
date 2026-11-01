@@ -3,7 +3,7 @@ import { prototypePageParam } from '@/pageParam';
 
 export type { PageId } from '@/pageParam';
 
-/* 入口分发：默认（含无 ?page= / 非法值）为 3D 舞台（OBS 源）；?page=live|monitor|director|dev 进 Mock 原型壳。
+/* 入口分发：默认（含无 ?page= / 非法值）为 3D 舞台（OBS 源）；?page=monitor|director|dev 进 Mock 原型壳。
    两者都按需加载：舞台不下载原型壳，原型壳不在打开时下载 three.js */
 const ShipStagePage = React.lazy(() => import('@/pages/ShipStagePage'));
 const PrototypeApp = React.lazy(() => import('@/PrototypeApp'));

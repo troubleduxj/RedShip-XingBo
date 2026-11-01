@@ -8,16 +8,7 @@ import type { PageId } from '@/App';
 
 export const PAGES: { id: PageId; num: string; zh: string; en: string; icon: React.ReactNode }[] = [
   {
-    id: 'live', num: '01', zh: 'Live Broadcast', en: '直播',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="1.5" y="3" width="13" height="9.5" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M6.5 5.8 L10.5 7.75 L6.5 9.7 Z" fill="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    id: 'monitor', num: '02', zh: 'World Monitor', en: '世界监测',
+    id: 'monitor', num: '01', zh: 'World Monitor', en: '世界监测',
     icon: (
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
         <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
@@ -26,7 +17,7 @@ export const PAGES: { id: PageId; num: string; zh: string; en: string; icon: Rea
     ),
   },
   {
-    id: 'director', num: '03', zh: 'AI Director', en: 'AI 导演',
+    id: 'director', num: '02', zh: 'AI Director', en: 'AI 导演',
     icon: (
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
         <path d="M2 11 L2 4 L10 4 L14 2 L14 12 L10 10 L5 10" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
@@ -35,7 +26,7 @@ export const PAGES: { id: PageId; num: string; zh: string; en: string; icon: Rea
     ),
   },
   {
-    id: 'dev', num: '04', zh: 'Developer Mode', en: '开发者',
+    id: 'dev', num: '03', zh: 'Developer Mode', en: '开发者',
     icon: (
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
         <path d="M5.5 4.5 L2 8 L5.5 11.5 M10.5 4.5 L14 8 L10.5 11.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -43,7 +34,7 @@ export const PAGES: { id: PageId; num: string; zh: string; en: string; icon: Rea
     ),
   },
   {
-    id: 'ship', num: '05', zh: '3D Stage', en: '3D 舞台',
+    id: 'ship', num: '04', zh: '3D Stage', en: '3D 舞台',
     icon: (
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
         <path d="M8 1.5 L10.5 4 V12.5 L8 14.5 L5.5 12.5 V4 Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
