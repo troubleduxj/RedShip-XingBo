@@ -2,16 +2,16 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/* 架构边界：主路径（3D 舞台 + 实时协议层）不得依赖 Mock 原型壳。
+/* 架构边界：主路径（3D 舞台 + 实时协议层 + 控制台）不得依赖 Mock 原型壳。
    原型壳模块会在阶段 2 逐页删除；这里保证删除时主路径不受牵连，也防止新代码重新耦合。 */
 
 const SRC = path.resolve(process.cwd(), 'src');
 
 /** 主路径目录 / 文件（相对 src） */
-const STAGE_ROOTS = ['ship3d', 'live', 'pages/ShipStagePage.tsx'];
+const STAGE_ROOTS = ['ship3d', 'live', 'console', 'pages/ShipStagePage.tsx'];
 
 /** 原型壳模块（相对 src，不含扩展名；目录以 / 结尾） */
-const PROTOTYPE_MODULES = ['PrototypeApp', 'components/Shell', 'components/ui', 'data/', 'sim/', 'types', 'pages/WorldMonitorPage', 'pages/DirectorPage', 'pages/DeveloperPage'];
+const PROTOTYPE_MODULES = ['PrototypeApp', 'components/Shell', 'components/ui', 'data/', 'sim/', 'types', 'pages/DirectorPage', 'pages/DeveloperPage'];
 
 function sourceFiles(rel: string): string[] {
   const abs = path.join(SRC, rel);
@@ -43,7 +43,7 @@ describe('架构边界：主路径不依赖原型壳', () => {
     expect(files.length).toBeGreaterThan(50);
   });
 
-  it('ship3d / live / ShipStagePage 不 import 原型壳模块', () => {
+  it('ship3d / live / console / ShipStagePage 不 import 原型壳模块', () => {
     const violations: string[] = [];
     for (const file of files) {
       const text = readFileSync(file, 'utf8');

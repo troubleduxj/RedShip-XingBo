@@ -39,55 +39,6 @@ export function MicroLabel({ children, className = '' }: { children: React.React
   return <span className={`micro-label ${className}`}>{children}</span>;
 }
 
-/** 分段进度条（10 段，工业仪表感） */
-export function SegBar({
-  value,
-  segments = 10,
-  color = 'telemetry',
-  className = '',
-}: {
-  value: number; // 0-100
-  segments?: number;
-  color?: 'telemetry' | 'signal' | 'caution' | 'auto';
-  className?: string;
-}) {
-  const filled = Math.round((Math.max(0, Math.min(100, value)) / 100) * segments);
-  let cls = 'bg-telemetry';
-  if (color === 'signal') cls = 'bg-signal';
-  else if (color === 'caution') cls = 'bg-caution';
-  else if (color === 'auto') cls = value >= 70 ? 'bg-telemetry' : value >= 40 ? 'bg-caution' : 'bg-signal';
-  return (
-    <div className={`flex h-[7px] gap-[2px] ${className}`}>
-      {Array.from({ length: segments }).map((_, i) => (
-        <div
-          key={i}
-          className={`h-full flex-1 rounded-[1px] transition-colors duration-500 ${i < filled ? cls : 'bg-hull-700/60'}`}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** 细进度条 */
-export function Bar({
-  value,
-  className = '',
-  barClass = 'bg-telemetry',
-}: {
-  value: number;
-  className?: string;
-  barClass?: string;
-}) {
-  return (
-    <div className={`h-1 w-full overflow-hidden rounded-full bg-hull-700/70 ${className}`}>
-      <div
-        className={`h-full rounded-full transition-all duration-700 ${barClass}`}
-        style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-      />
-    </div>
-  );
-}
-
 /** 迷你折线（sparkline） */
 export function Sparkline({
   data,
@@ -175,65 +126,6 @@ export function DialGauge({
         {sub && <span className="mt-0.5 text-[10px] text-ash-500">{sub}</span>}
       </div>
     </div>
-  );
-}
-
-/** OCEAN 五维雷达图 */
-export function RadarChart({
-  axes,
-  values,
-  compare,
-  size = 180,
-  color = '#35d0ba',
-}: {
-  axes: string[];
-  values: number[];
-  compare?: number[];
-  size?: number;
-  color?: string;
-}) {
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = size / 2 - 22;
-  const n = axes.length;
-  const pt = (i: number, v: number) => {
-    const ang = (Math.PI * 2 * i) / n - Math.PI / 2;
-    const rr = (v / 100) * r;
-    return [cx + rr * Math.cos(ang), cy + rr * Math.sin(ang)] as const;
-  };
-  const poly = (vals: number[]) => vals.map((v, i) => pt(i, v).join(',')).join(' ');
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {[0.25, 0.5, 0.75, 1].map((g) => (
-        <polygon
-          key={g}
-          points={axes.map((_, i) => pt(i, g * 100).join(',')).join(' ')}
-          fill="none"
-          stroke="#1f2836"
-          strokeWidth="1"
-        />
-      ))}
-      {axes.map((_, i) => {
-        const [x, y] = pt(i, 100);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#1f2836" strokeWidth="1" />;
-      })}
-      {compare && (
-        <polygon points={poly(compare)} fill="rgba(148,163,184,0.08)" stroke="#56657c" strokeWidth="1" strokeDasharray="3 3" />
-      )}
-      <polygon points={poly(values)} fill={`${color}22`} stroke={color} strokeWidth="1.5" />
-      {values.map((v, i) => {
-        const [x, y] = pt(i, v);
-        return <circle key={i} cx={x} cy={y} r="2.4" fill={color} />;
-      })}
-      {axes.map((a, i) => {
-        const [x, y] = pt(i, 126);
-        return (
-          <text key={a} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize="10" fill="#74839a" fontFamily="var(--font-mono)">
-            {a}
-          </text>
-        );
-      })}
-    </svg>
   );
 }
 

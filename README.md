@@ -14,6 +14,10 @@ AI 驱动的深空船员生活模拟直播。观众是**观察者（Observer）*
 | 横屏 | 1920×1080 | `http://localhost:5173/?page=ship&layout=landscape` |
 | 调试 | — | 同上追加 `&debug=1` |
 
+### 导播控制台
+
+`http://localhost:5173/?page=console` —— 自持一条 WS `/ws/stage` 连接（`role=debug`），与舞台页互不影响；后端不可达时只显示占位，不回退 Mock。当前视图：**船员监测**（船员压力 / 位置 / 意图表、近 40 回合压力走势、6×6 有向亲和矩阵与本回合变化）。非默认端口同样追加 `&ws=…`，需 token 时追加 `&token=…`。代码在 `src/console/`。
+
 开播前置检查（真实 LLM、OBS、断线重连 / serve 不续档）见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。
 
 ### 一键联调（推荐）
@@ -51,17 +55,16 @@ npm run build      # tsc -b && vite build
 
 ## 原型壳（旧页面，勿当主路径）
 
-下列页面是 **2.0 原型壳**，保留供对照与 Mock 演示，将按页迁到实时协议层后删除（原 Live Broadcast 页已删，被 3D 舞台取代）。只有显式带下表 `?page=` 才进入原型壳，顶栏有琥珀色 `MOCK · 非直播` 标记。原型壳是纯本地 Mock 引擎，**不连接后端**；原型代码按需加载，不会打进舞台 bundle。
+下列页面是 **2.0 原型壳**，保留供对照与 Mock 演示，将按页迁到实时协议层后删除。已迁走：Live Broadcast（被 3D 舞台取代）、World Monitor（迁到 `?page=console`）。只有显式带下表 `?page=` 才进入原型壳，顶栏有琥珀色 `MOCK · 非直播` 标记。原型壳是纯本地 Mock 引擎，**不连接后端**；原型代码按需加载，不会打进舞台 bundle。
 
 | `?page=` | 壳 | 说明 |
 |----------|----|------|
-| `monitor` | World Monitor | 船况 / 心理 / 关系图 |
 | `director` | AI Director | Drama / 事件队列 / 剧情线 |
 | `dev` | Developer Mode | Tick 调试 / World JSON |
 
-壳内导航栏可切到这三页和 04 3D Stage（壳内嵌入，仅对照用）；开播用的全屏舞台不走 Shell。`?page=live` 现在回落到默认舞台。
+壳内导航栏可切到这两页和 03 3D Stage（壳内嵌入，仅对照用）；开播用的全屏舞台不走 Shell。`?page=live`、`?page=monitor` 现在回落到默认舞台。
 
-边界由 `src/__tests__/architecture.test.ts` 守护：`src/ship3d`、`src/live`、`ShipStagePage` 不得 import 任何原型壳模块。
+边界由 `src/__tests__/architecture.test.ts` 守护：`src/ship3d`、`src/live`、`src/console`、`ShipStagePage` 不得 import 任何原型壳模块。
 
 ## 双轨命名：英文 Mock vs 中文 CrewId
 
@@ -69,8 +72,8 @@ npm run build      # tsc -b && vite build
 
 | 轨道 | 用途 | ID | 显示名示例 |
 |------|------|-----|------------|
-| **Canonical（主）** | `/?page=ship`、WS `/ws/stage`、`src/ship3d/*`、`src/live/protocol.ts`、backend 规则引擎 | `zhou_shenxing` `lin_zhiwan` `su_yan` `a_li` `chen_mo` `lu_ye` | 周慎行 / 林知晚 / 苏砚 / 阿荔 / 陈默 / 陆野 |
-| **Mock 原型壳** | Monitor / Director / Dev + `src/data/mock.ts` + `src/sim/engine.ts` | `kai` `zhao` `mira` `sora` `juna` `elias` | Kai Thorne / Wei Zhao / Mira Vale / Sora Ito / Juna Park / Elias Ward |
+| **Canonical（主）** | `/?page=ship`、`?page=console`、WS `/ws/stage`、`src/ship3d/*`、`src/console/*`、`src/live/protocol.ts`、backend 规则引擎 | `zhou_shenxing` `lin_zhiwan` `su_yan` `a_li` `chen_mo` `lu_ye` | 周慎行 / 林知晚 / 苏砚 / 阿荔 / 陈默 / 陆野 |
+| **Mock 原型壳** | Director / Dev + `src/data/mock.ts` + `src/sim/engine.ts` | `kai` `zhao` `mira` `sora` `juna` `elias` | Kai Thorne / Wei Zhao / Mira Vale / Sora Ito / Juna Park / Elias Ward |
 
 - **不要**把 Mock 英文 id 塞进 WS / ship 协议，也**不要**把拼音 CrewId 写进 Mock 引擎状态。
 - 两套剧情与岗位仅「角色职能上可对照」，**不是**同一批角色的别名映射；船长席在 Canonical 轨空置（无 Commander 角色）。
@@ -89,7 +92,8 @@ GitHub Actions：`.github/workflows/ci.yml`
 
 ```
 /（默认，或 ?page=ship）  →  ShipStagePage（R3F 3D）← WS /ws/stage ← backend redship_engine serve
-?page=monitor|director|dev  →  PrototypeApp 原型壳 ← 本地 Mock 引擎（不连后端）
+?page=console               →  ConsoleApp 控制台（船员监测）← WS /ws/stage（role=debug）
+?page=director|dev  →  PrototypeApp 原型壳 ← 本地 Mock 引擎（不连后端）
 ```
 
 更细的后端说明见 [`backend/README.md`](backend/README.md)；WS 协议见 [`backend/docs/ws-protocol.md`](backend/docs/ws-protocol.md)；开播清单见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。

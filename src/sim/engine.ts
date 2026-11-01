@@ -24,7 +24,6 @@ import type {
   DecisionFactor,
   Emotion,
   QueuedEvent,
-  Relation,
   LegacyRoomId,
   SimEvent,
   TranscriptEntry,
@@ -507,14 +506,6 @@ export function deriveDirector(state: WorldState) {
     shots: SHOTS,
     narratives: DIRECTOR_INIT.narratives,
   };
-}
-
-/** 关系综合评价：positive / conflict / unresolved（关系图着色） */
-export function relationTone(r: Relation): 'positive' | 'conflict' | 'unresolved' {
-  if (r.unresolved) return 'unresolved';
-  const negative = (r.tension + r.resentment) / 2;
-  const positive = (r.trust + r.respect + r.memoryBond) / 3;
-  return negative >= 45 || r.resentment >= 55 ? 'conflict' : positive >= 55 ? 'positive' : 'conflict';
 }
 
 export { createInitialWorld };
