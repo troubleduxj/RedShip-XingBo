@@ -1,5 +1,5 @@
 /* ============================================================
-   廊道（世界坐标）：地面防滑带（门线上）、顶灯、门号地面贴片、门槛警示条（只铺地面）、
+   廊道（世界坐标）：齐平导向带（门线上）、顶灯、门号地面贴片、门槛警示条（只铺地面）、
    廊道端墙、A 层尽头俯瞰舰桥的挑台 + 栏杆、B 层尽头的舰桥门隔墙。
    A 层廊道顶是船壳：顶灯挂在前脸端头包边的廊道侧（细件，与包边同一 x 带）；
    B / C 层顶灯挂在上层楼板底面、门线外侧（舱室机位近裁面之前，不入镜）。
@@ -47,13 +47,14 @@ export function Corridor() {
           const y0 = deckFloorY(deck);
           return (
             <group key={deck}>
-              {/* 防滑带（沿门线） */}
-              <B p={[(x0 + x1) / 2, y0 + 0.005, DOOR_LINE_Z[deck]]} s={[x1 - x0 - 0.3, 0.01, L.stripW]} c="#20242b" metal={0.2} rough={0.9} />
+              {/* Flush navigation band follows the doorway line without exposed grate flooring. */}
+              <B p={[(x0 + x1) / 2, y0 + 0.005, DOOR_LINE_Z[deck]]} s={[x1 - x0 - 0.3, 0.012, L.stripW]} c="#303b42" metal={0.08} rough={0.88} />
+              <B p={[(x0 + x1) / 2, y0 + 0.013, DOOR_LINE_Z[deck]]} s={[x1 - x0 - 0.45, 0.008, 0.035]} c="#8298a1" metal={0.05} rough={0.6} />
               {deck !== 'A' &&
                 lampSpots(deck).map((p) => (
                   <group key={p[0]}>
                     <B p={[p[0], p[1] + 0.035, p[2]]} s={[L.lamp[0] + 0.08, 0.02, L.lamp[2] + 0.06]} c={FRAME_C} metal={0.8} rough={0.3} />
-                    <B p={p} s={L.lamp} c="#fff2d8" e={PALETTE.tungsten} ei={2.2} />
+                    <B p={p} s={L.lamp} c="#edf5f5" e="#d8eff2" ei={1.35} />
                   </group>
                 ))}
             </group>
@@ -61,7 +62,7 @@ export function Corridor() {
         })}
         {/* A 层顶灯：挂在端头包边廊道侧 */}
         {aCaps.map((c) => (
-          <B key={c.id} p={[(c.min[0] + c.max[0]) / 2, c.max[1] - 0.25, ROOM_FRONT_Z + 0.05]} s={[0.14, 0.06, 0.08]} c="#fff2d8" e={PALETTE.tungsten} ei={2.2} />
+          <B key={c.id} p={[(c.min[0] + c.max[0]) / 2, c.max[1] - 0.25, ROOM_FRONT_Z + 0.05]} s={[0.14, 0.06, 0.08]} c="#edf5f5" e="#d8eff2" ei={1.35} />
         ))}
         {/* 门槛警示条（地面） */}
         {SIGNS.filter((s) => s.kind === 'threshold').map((s) => (

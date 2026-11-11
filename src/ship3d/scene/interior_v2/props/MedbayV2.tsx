@@ -1,4 +1,4 @@
-/* Medbay v2 - KF08 pod spirit + cabin_zhou/nav industrial bar: bolted deck, bulkheads, mess-tier cove. */
+/* Medbay v2 - integrated diagnostic bed, ceramic surfaces and restrained clinical status lighting. */
 import { PALETTE } from '../../../ship.config';
 import { B, Cy, Sp } from '../../decks/primitives';
 import { backLocal, furnLocal, roomFrame } from '../../interior/layout';
@@ -7,48 +7,24 @@ import { Crt, Toggles } from '../../interior/props/parts';
 import { V2 } from '../materials';
 import { CounselNook } from './CounselNook';
 
-function BoltedDeck({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) {
-  const tiles: Array<[number, number]> = [];
-  for (let x = x0 + 0.55; x <= x1 - 0.55; x += 1.1) {
-    for (let z = z0 + 0.55; z <= z1 - 0.45; z += 1.1) tiles.push([x, z]);
-  }
-  return (
-    <group>
-      {tiles.map(([x, z], i) => (
-        <group key={i} position={[x, 0.012, z]}>
-          <B p={[0, 0, 0]} s={[1.02, 0.02, 1.02]} c={V2.floor} metal={0.75} rough={0.42} />
-          {([-0.42, 0.42] as const).flatMap((dx) =>
-            ([-0.42, 0.42] as const).map((dz) => (
-              <Cy key={`${dx}${dz}`} p={[dx, 0.02, dz]} rad={0.032} h={0.018} c={V2.bolt} metal={0.9} rough={0.25} />
-            )),
-          )}
-        </group>
-      ))}
-    </group>
-  );
-}
-
-/** KF08 central bay - industrial metal + amber/cyan, not glossy white clinic. */
+/** Integrated diagnostics bed: dark chassis, ceramic mattress and a slim cyan scan frame. */
 function MedPod({ p, size }: { p: [number, number, number]; size: [number, number, number] }) {
   return (
     <group position={p}>
-      <Cy p={[0, 0.03, 0]} rad={1.15} h={0.06} c={V2.metalDark} metal={0.85} rough={0.3} />
-      <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.95, 1.12, 32]} />
-        <meshBasicMaterial color={PALETTE.medCyan} toneMapped={false} />
-      </mesh>
-      <B p={[0, size[1] / 2 + 0.08, 0]} s={[size[0], size[1] - 0.15, size[2]]} c={V2.metalDark} metal={0.7} rough={0.35} />
-      <B p={[0, 0.72, 0]} s={[size[0] - 0.1, 0.05, size[2] - 0.1]} c={V2.metalLight} metal={0.85} rough={0.28} />
-      <B p={[0, 0.76, 0]} s={[size[0] - 0.2, 0.04, size[2] - 0.2]} c="#0a1418" e={PALETTE.medCyan} ei={1.5} />
+      <B p={[0, 0.08, 0]} s={[size[0] + 0.22, 0.16, size[2] + 0.22]} c={V2.metalDark} metal={0.55} rough={0.46} />
+      <B p={[0, 0.42, 0]} s={[size[0], 0.58, size[2]]} c={V2.metalMid} metal={0.38} rough={0.48} />
+      <B p={[0, 0.7, 0]} s={[size[0] + 0.08, 0.055, size[2] + 0.08]} c={V2.metalLight} metal={0.24} rough={0.48} />
+      <B p={[0, 0.77, 0]} s={[size[0] - 0.12, 0.12, size[2] - 0.12]} c={V2.whiteSoft} metal={0.03} rough={0.82} />
+      <B p={[0, 0.835, -size[2] * 0.29]} s={[0.5, 0.06, 0.32]} c="#d4dada" metal={0.02} rough={0.88} />
+      <B p={[0, 0.71, size[2] / 2 + 0.045]} s={[size[0] - 0.24, 0.018, 0.016]} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={0.9} />
+      <B p={[0, 0.71, -size[2] / 2 - 0.045]} s={[size[0] - 0.24, 0.018, 0.016]} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={0.9} />
       <mesh position={[0.05, 0.95, 0]} rotation={[0, Math.PI / 2, 0]}>
         <torusGeometry args={[0.72, 0.05, 8, 24, Math.PI]} />
-        <meshStandardMaterial color={V2.metalLight} metalness={0.85} roughness={0.28} emissive={PALETTE.medCyan} emissiveIntensity={0.8} toneMapped={false} />
+        <meshStandardMaterial color={V2.metalLight} metalness={0.62} roughness={0.34} />
       </mesh>
-      <B p={[0.05, 1.15, 0]} s={[0.04, 0.55, size[2] - 0.25]} c={V2.glass} e={PALETTE.medCyan} ei={1.1} metal={0.1} rough={0.15} />
-      <B p={[0, 0.55, size[2] / 2 + 0.02]} s={[size[0] - 0.2, 0.06, 0.04]} c={V2.amber} e={V2.amberWarm} ei={2.2} />
-      <B p={[0, 0.55, -size[2] / 2 - 0.02]} s={[size[0] - 0.2, 0.06, 0.04]} c={V2.amber} e={V2.amberWarm} ei={2.2} />
+      <B p={[0.05, 1.15, 0]} s={[0.035, 0.45, size[2] - 0.32]} c={V2.glass} e={PALETTE.medCyan} ei={0.65} metal={0.12} rough={0.2} />
       {([-0.75, 0.75] as const).map((z) => (
-        <B key={z} p={[0.15, 0.35, z]} s={[0.1, 0.7, 0.1]} c={V2.metalMid} metal={0.85} rough={0.28} />
+        <B key={z} p={[0.15, 0.55, z]} s={[0.06, 0.48, 0.06]} c={V2.metalMid} metal={0.62} rough={0.38} />
       ))}
       {/* Under-bay equipment drawers */}
       {([-0.55, 0.55] as const).map((ox) => (
@@ -75,27 +51,22 @@ export function MedbayV2() {
   return (
     <group>
       <Struct>
-        <BoltedDeck x0={f.x[0]} x1={f.x[1]} z0={f.z[0]} z1={Math.min(f.z[1], 3.6)} />
-
-        {/* Bulkhead liner + ribs + conduit */}
+        {/* Flush service fascia and inset monitor rail replace exposed conduit. */}
         <B p={[0, 1.35, wallZ + 0.03]} s={[spanX, 2.5, 0.04]} c={V2.metalMid} metal={0.65} rough={0.38} />
-        <B p={[0, 0.08, wallZ + 0.05]} s={[spanX - 0.2, 0.14, 0.05]} c={V2.metalLight} metal={0.8} rough={0.3} />
-        {[-spanX / 2 + 0.2, -0.6, 0.6, spanX / 2 - 0.2].map((x) => (
-          <B key={x} p={[x, 1.4, wallZ + 0.06]} s={[0.06, 2.55, 0.05]} c={V2.metalLight} metal={0.85} rough={0.28} />
-        ))}
-        <Cy p={[0, Math.min(f.h - 0.4, 2.55), wallZ + 0.16]} rad={0.04} h={spanX - 0.5} c={V2.metalLight} metal={0.9} rough={0.25} r={[0, 0, Math.PI / 2]} />
-        <Cy p={[0, Math.min(f.h - 0.48, 2.47), wallZ + 0.26]} rad={0.028} h={spanX - 0.7} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={0.4} metal={0.7} rough={0.3} r={[0, 0, Math.PI / 2]} />
+        <B p={[0, 0.08, wallZ + 0.05]} s={[spanX - 0.2, 0.08, 0.05]} c={V2.metalDark} metal={0.34} rough={0.58} />
+        <B p={[0, Math.min(f.h - 0.34, 2.55), wallZ + 0.08]} s={[spanX - 0.5, 0.04, 0.025]} c={V2.metalLight} metal={0.18} rough={0.6} />
+        <B p={[0, Math.min(f.h - 0.39, 2.55), wallZ + 0.085]} s={[spanX - 0.8, 0.014, 0.012]} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={0.55} />
 
         <MedPod p={bed.pos} size={bed.size} />
 
         {/* Clinical console desk */}
         <group position={desk.pos}>
           <B p={[0, desk.size[1] / 2, 0]} s={desk.size} c={V2.metalDark} metal={0.75} rough={0.35} />
-          <B p={[0, desk.size[1] + 0.02, 0]} s={[desk.size[0] + 0.06, 0.04, desk.size[2] + 0.06]} c={V2.metalLight} metal={0.85} rough={0.28} />
+          <B p={[0, desk.size[1] + 0.02, 0]} s={[desk.size[0] + 0.06, 0.04, desk.size[2] + 0.06]} c={V2.metalLight} metal={0.28} rough={0.5} />
           <B p={[0, desk.size[1] / 2, desk.size[2] / 2 + 0.01]} s={[desk.size[0] - 0.1, desk.size[1] - 0.15, 0.02]} c={V2.panel} metal={0.5} rough={0.4} />
           <Crt p={[-0.05, desk.size[1] + 0.28, 0]} size={[0.42, 0.28]} rot={[0, -Math.PI / 2, 0]} color={PALETTE.medCyan} intensity={1.5} />
           <Toggles p={[0.05, desk.size[1] + 0.04, 0.15]} n={4} step={0.1} lamp={PALETTE.medCyan} />
-          <B p={[0, desk.size[1] + 0.04, -0.22]} s={[desk.size[0] - 0.15, 0.02, 0.06]} c="#111" e={V2.amberWarm} ei={2.8} />
+          <B p={[0, desk.size[1] + 0.04, -0.22]} s={[desk.size[0] - 0.15, 0.012, 0.035]} c="#111" e={V2.light} ei={0.65} />
         </group>
 
         <group position={stool} rotation={[0, stoolYaw, 0]}>
@@ -122,13 +93,14 @@ export function MedbayV2() {
         </group>
 
         {/* Mess-tier cove + pendants */}
-        <B p={[0, Math.min(f.h - 0.08, 2.9), 0]} s={[spanX, 0.05, 0.1]} c={V2.amber} e={V2.amberWarm} ei={3.4} />
-        <B p={[0, 0.08, 0]} s={[spanX - 0.3, 0.03, 0.06]} c={V2.amber} e={V2.amberWarm} ei={2.4} />
-        <B p={[0, Math.min(f.h - 0.22, 2.72), wallZ + 0.03]} s={[spanX - 0.5, 0.03, 0.04]} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={2.6} />
+        <B p={[0, Math.min(f.h - 0.08, 2.9), 0]} s={[spanX, 0.045, 0.08]} c={V2.metalMid} metal={0.18} rough={0.72} />
+        <B p={[0, Math.min(f.h - 0.07, 2.9), 0]} s={[spanX - 0.3, 0.018, 0.035]} c={V2.light} e={V2.light} ei={0.78} />
+        <B p={[0, 0.08, 0]} s={[spanX - 0.3, 0.02, 0.035]} c="#718085" metal={0.08} rough={0.76} />
+        <B p={[0, Math.min(f.h - 0.22, 2.72), wallZ + 0.03]} s={[spanX - 0.5, 0.018, 0.02]} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={0.75} />
         {[-0.85, 0.85].map((lx) => (
           <group key={lx} position={[bed.pos[0] + lx * 0.3, 0, bed.pos[2]]}>
-            <Cy p={[lx, Math.min(f.h - 0.15, 2.82), 0]} rad={0.12} h={0.05} c={V2.metalMid} metal={0.75} rough={0.35} />
-            <Sp p={[lx, Math.min(f.h - 0.22, 2.75), 0]} rad={0.04} c="#fff" e={V2.amberWarm} ei={3.8} />
+            <Cy p={[lx, Math.min(f.h - 0.15, 2.82), 0]} rad={0.08} h={0.035} c={V2.metalMid} metal={0.42} rough={0.45} />
+            <Sp p={[lx, Math.min(f.h - 0.22, 2.75), 0]} rad={0.027} c="#fff" e={V2.light} ei={1.1} />
           </group>
         ))}
       </Struct>

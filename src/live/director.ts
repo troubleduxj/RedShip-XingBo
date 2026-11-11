@@ -37,6 +37,8 @@ export interface DirectorMemory {
 
 export interface DirectorInput {
   mem: DirectorMemory;
+  /** Observer view follows event actors until they reach the event room. */
+  approachActors?: boolean;
   /** 当前事件阶段（无事件为 null） */
   stage: EventStage | null;
   eventRoom: RoomId | null;
@@ -172,6 +174,13 @@ function firstActorShot(room: RoomId, actors: CrewId[], rooms: CrewRooms): ShotS
   return crewShot(a, rooms);
 }
 
+function firstUnarrivedActor(room: RoomId, actors: CrewId[], rooms: CrewRooms): CrewId | null {
+  return actors.find((actor) => {
+    const currentRoom = rooms[actor];
+    return !isRoom(currentRoom) || currentRoom !== room;
+  }) ?? null;
+}
+
 interface Want {
   mode: DirectorMode;
   single: ShotState;
@@ -199,7 +208,17 @@ function want(input: DirectorInput, mem: DirectorMemory, now: number): Want {
   if (em && eventRoom) {
     const room0 = roomShotState(eventRoom, 0);
     const alts = altShots(eventRoom);
-    const actor = firstActorShot(eventRoom, actors, crewRooms) ?? alts[0] ?? CUTAWAY_SHOT;
+    const actorShot = firstActorShot(eventRoom, actors, crewRooms);
+    const approachingActor = firstUnarrivedActor(eventRoom, actors, crewRooms);
+    const actor = actorShot ?? alts[0] ?? CUTAWAY_SHOT;
+    if (em === 'result' && speaker) {
+      const spoken = crewShot(speaker, crewRooms);
+      return { mode: em, single: spoken, feeds: [spoken, room0, actor], order: [0, 1, 2], fillers: alts };
+    }
+    if (input.approachActors && (em === 'preview' || em === 'result') && approachingActor) {
+      const follow = followShotState(approachingActor);
+      return { mode: em, single: follow, feeds: [follow, room0, BRIDGE_SHOT], order: [0, 1, 2], fillers: alts };
+    }
     if (em === 'voting') return { mode: em, single: BRIDGE_SHOT, feeds: [room0, BRIDGE_SHOT, actor], order: [1, 0, 2], fillers: alts };
     return { mode: em, single: room0, feeds: [room0, actor, BRIDGE_SHOT], order: [0, 2, 1], fillers: alts };
   }

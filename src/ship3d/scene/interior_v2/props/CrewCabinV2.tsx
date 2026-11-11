@@ -1,4 +1,4 @@
-/* Shared crew-cabin berth v2 - CabinZhouV2 bar: bolted deck, metal bunk/desk, bulkhead, conduit, mess-tier cove.
+/* Shared crew-cabin berth v2 - inset sleep niche, quiet residential lighting and personal keepsakes.
    Character diffs = accent trim + keepsake only (not residential furniture). */
 import { useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -21,27 +21,6 @@ const STETHO_TUBE = (() => {
   return new THREE.TubeGeometry(c, 16, 0.012, 6, false);
 })();
 
-function BoltedDeck({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) {
-  const tiles: Array<[number, number]> = [];
-  for (let x = x0 + 0.55; x <= x1 - 0.55; x += 1.05) {
-    for (let z = z0 + 0.55; z <= z1 - 0.4; z += 1.05) tiles.push([x, z]);
-  }
-  return (
-    <group>
-      {tiles.map(([x, z], i) => (
-        <group key={i} position={[x, 0.012, z]}>
-          <B p={[0, 0, 0]} s={[0.98, 0.02, 0.98]} c={V2.floor} metal={0.75} rough={0.42} />
-          {([-0.4, 0.4] as const).flatMap((dx) =>
-            ([-0.4, 0.4] as const).map((dz) => (
-              <Cy key={`${dx}${dz}`} p={[dx, 0.02, dz]} rad={0.03} h={0.018} c={V2.bolt} metal={0.9} rough={0.25} />
-            )),
-          )}
-        </group>
-      ))}
-    </group>
-  );
-}
-
 function MetalBunk({
   p,
   size,
@@ -54,17 +33,17 @@ function MetalBunk({
   const [bx, , bz] = p;
   return (
     <group>
-      <B p={[bx, 0.18, bz]} s={[size[0], 0.36, size[2]]} c={V2.metalDark} metal={0.8} rough={0.32} />
-      <B p={[bx, 0.38, bz]} s={[size[0] + 0.04, 0.04, size[2] + 0.04]} c={V2.metalMid} metal={0.85} rough={0.28} />
-      <B p={[bx, 0.48, bz]} s={[size[0] - 0.1, 0.1, size[2] - 0.1]} c={V2.chairGrey} metal={0.15} rough={0.7} />
-      <B p={[bx + 0.15, 0.54, bz]} s={[1.35, 0.03, size[2] - 0.12]} c={accent} e={accent} ei={0.45} rough={0.7} metal={0.1} />
-      <B p={[bx - size[0] / 2 + 0.04, 0.7, bz]} s={[0.06, 0.7, size[2] - 0.08]} c={V2.metalMid} metal={0.8} rough={0.3} />
-      <B p={[bx - size[0] / 2 + 0.06, 0.95, bz]} s={[0.03, 0.08, size[2] - 0.2]} c="#111" e={V2.amberWarm} ei={2.6} />
-      <B p={[bx + size[0] / 2 - 0.04, 0.55, bz]} s={[0.05, 0.35, size[2] - 0.1]} c={V2.metalLight} metal={0.85} rough={0.28} />
+      <B p={[bx, 0.18, bz]} s={[size[0] + 0.08, 0.36, size[2] + 0.12]} c={V2.metalDark} metal={0.48} rough={0.48} />
+      <B p={[bx, 0.38, bz]} s={[size[0] + 0.04, 0.04, size[2] + 0.08]} c={V2.metalLight} metal={0.22} rough={0.55} />
+      <B p={[bx, 0.48, bz]} s={[size[0] - 0.1, 0.12, size[2] - 0.1]} c={V2.whiteSoft} metal={0.02} rough={0.86} />
+      <B p={[bx + 0.63, 0.56, bz]} s={[0.46, 0.05, size[2] - 0.2]} c="#d3d9d9" metal={0.02} rough={0.9} />
+      <B p={[bx - size[0] / 2 + 0.04, 0.68, bz]} s={[0.06, 0.66, size[2] - 0.08]} c={V2.metalMid} metal={0.42} rough={0.42} />
+      <B p={[bx - size[0] / 2 + 0.06, 0.94, bz]} s={[0.022, 0.045, size[2] - 0.24]} c="#111" e={V2.light} ei={0.68} />
+      <B p={[bx + size[0] / 2 - 0.04, 0.54, bz]} s={[0.04, 0.28, size[2] - 0.14]} c={V2.metalLight} metal={0.24} rough={0.52} />
       {([-0.55, 0.55] as const).map((ox) => (
         <B key={ox} p={[bx + ox, 0.12, bz + size[2] / 2 + 0.01]} s={[0.7, 0.18, 0.04]} c={V2.metalDark} metal={0.75} rough={0.35} />
       ))}
-      <B p={[bx - 0.7, 0.55, bz]} s={[0.28, 0.06, 0.42]} c={V2.panel} metal={0.4} rough={0.55} />
+      <B p={[bx - 0.7, 0.55, bz]} s={[0.28, 0.06, 0.42]} c={V2.panel} metal={0.24} rough={0.64} />
     </group>
   );
 }
@@ -285,26 +264,21 @@ function CrewCabinBerth({
   return (
     <group>
       <Struct>
-        <BoltedDeck x0={f.x[0]} x1={f.x[1]} z0={f.z[0]} z1={Math.min(f.z[1], 3.6)} />
-
         <B p={[0, 1.35, wall + 0.04]} s={[spanX, 2.4, 0.04]} c={V2.metalMid} metal={0.65} rough={0.38} />
-        <B p={[0, 0.08, wall + 0.05]} s={[spanX - 0.2, 0.14, 0.05]} c={V2.metalLight} metal={0.8} rough={0.3} />
+        <B p={[0, 0.08, wall + 0.05]} s={[spanX - 0.2, 0.1, 0.05]} c={V2.metalLight} metal={0.24} rough={0.55} />
         {/* Accent kick strip - character color, thin */}
         <B p={[0, 0.18, wall + 0.06]} s={[spanX - 0.4, 0.03, 0.03]} c={accent} e={accent} ei={1.2} />
         {[-spanX / 2 + 0.15, -0.55, 0.55, spanX / 2 - 0.15].map((x) => (
-          <B key={x} p={[x, 1.4, wall + 0.07]} s={[0.06, 2.5, 0.05]} c={V2.metalLight} metal={0.85} rough={0.28} />
+          <B key={x} p={[x, 1.4, wall + 0.07]} s={[0.035, 2.5, 0.025]} c={V2.metalLight} metal={0.22} rough={0.58} />
         ))}
-        <Cy p={[0, Math.min(f.h - 0.35, 2.55), wall + 0.18]} rad={0.045} h={spanX - 0.4} c={V2.metalLight} metal={0.9} rough={0.25} r={[0, 0, Math.PI / 2]} />
-        <Cy p={[0, Math.min(f.h - 0.42, 2.48), wall + 0.28]} rad={0.03} h={spanX - 0.6} c={V2.bolt} metal={0.9} rough={0.25} r={[0, 0, Math.PI / 2]} />
-        {[-1.0, 0, 1.0].map((x) => (
-          <B key={`c${x}`} p={[x, Math.min(f.h - 0.38, 2.52), wall + 0.22]} s={[0.08, 0.1, 0.14]} c={V2.metalDark} metal={0.8} rough={0.3} />
-        ))}
+        <B p={[0, Math.min(f.h - 0.35, 2.55), wall + 0.09]} s={[spanX - 0.4, 0.035, 0.025]} c={V2.metalDark} metal={0.28} rough={0.58} />
+        <B p={[0, Math.min(f.h - 0.38, 2.55), wall + 0.1]} s={[spanX - 0.7, 0.012, 0.01]} c={V2.light} e={V2.light} ei={0.7} />
 
         <MetalBunk p={bed.pos} size={bed.size} accent={accent} />
 
         <group position={desk.pos}>
           <B p={[0, desk.size[1] / 2, 0]} s={desk.size} c={V2.metalDark} metal={0.75} rough={0.35} />
-          <B p={[0, desk.size[1] + 0.02, 0]} s={[desk.size[0] + 0.06, 0.04, desk.size[2] + 0.06]} c={V2.metalLight} metal={0.85} rough={0.28} />
+          <B p={[0, desk.size[1] + 0.02, 0]} s={[desk.size[0] + 0.06, 0.04, desk.size[2] + 0.06]} c={V2.metalLight} metal={0.28} rough={0.52} />
           <B p={[0, desk.size[1] / 2, desk.size[2] / 2 + 0.01]} s={[desk.size[0] - 0.1, desk.size[1] - 0.15, 0.02]} c={V2.panel} metal={0.5} rough={0.4} />
           <Crt
             p={[0, desk.size[1] + 0.24, 0]}
@@ -314,7 +288,7 @@ function CrewCabinBerth({
             intensity={1.5}
           />
           <Toggles p={[0.02, desk.size[1] + 0.05, 0.28]} n={3} step={0.1} lamp={accent} />
-          <B p={[0, desk.size[1] + 0.05, -0.28]} s={[desk.size[0] - 0.12, 0.02, 0.05]} c="#111" e={V2.amberWarm} ei={2.8} />
+          <B p={[0, desk.size[1] + 0.05, -0.28]} s={[desk.size[0] - 0.12, 0.012, 0.035]} c="#111" e={V2.light} ei={0.7} />
         </group>
 
         <group position={stool.pos} rotation={[0, stoolYaw, 0]}>
@@ -340,14 +314,15 @@ function CrewCabinBerth({
           })}
         </group>
 
-        <B p={[0, Math.min(f.h - 0.08, 2.9), 0]} s={[spanX, 0.05, 0.1]} c={V2.amber} e={V2.amberWarm} ei={3.4} />
-        <B p={[0, 0.08, 0]} s={[spanX - 0.3, 0.03, 0.06]} c={V2.amber} e={V2.amberWarm} ei={2.4} />
+        <B p={[0, Math.min(f.h - 0.08, 2.9), 0]} s={[spanX, 0.045, 0.08]} c={V2.metalMid} metal={0.18} rough={0.72} />
+        <B p={[0, Math.min(f.h - 0.07, 2.9), 0]} s={[spanX - 0.3, 0.016, 0.03]} c={V2.light} e={V2.light} ei={0.72} />
+        <B p={[0, 0.08, 0]} s={[spanX - 0.3, 0.02, 0.035]} c="#718085" metal={0.08} rough={0.76} />
         <B p={[0, Math.min(f.h - 0.2, 2.7), wall + 0.03]} s={[spanX - 0.4, 0.03, 0.04]} c={accent} e={accent} ei={2.4} />
         <B p={[0, 0.08, wall + 0.1]} s={[spanX - 0.5, 0.03, 0.05]} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={1.8} />
         {[-0.7, 0.7].map((dxLamp) => (
           <group key={dxLamp} position={[bx + dxLamp, 0, bz]}>
-            <Cy p={[0, Math.min(f.h - 0.15, 2.82), 0]} rad={0.12} h={0.05} c={V2.metalMid} metal={0.75} rough={0.35} />
-            <Sp p={[0, Math.min(f.h - 0.22, 2.75), 0]} rad={0.04} c="#fff" e={V2.amberWarm} ei={3.8} />
+            <Cy p={[0, Math.min(f.h - 0.15, 2.82), 0]} rad={0.08} h={0.035} c={V2.metalMid} metal={0.42} rough={0.45} />
+            <Sp p={[0, Math.min(f.h - 0.22, 2.75), 0]} rad={0.027} c="#fff" e={V2.light} ei={1.0} />
           </group>
         ))}
       </Struct>

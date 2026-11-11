@@ -118,11 +118,11 @@ export const PALETTE = {
 
 /** 各功能区墙面 / 灯带配色 */
 export const ZONE_STYLE: Record<Zone, { wall: string; floor: string; strip: string; stripIntensity: number }> = {
-  command: { wall: '#323c50', floor: '#262e3c', strip: '#9FD8FF', stripIntensity: 2.8 },
-  living: { wall: '#44382e', floor: '#322820', strip: '#FFB86B', stripIntensity: 3.0 },
-  guard: { wall: '#2c3038', floor: '#1b1e24', strip: '#d8e2f0', stripIntensity: 1.6 },
-  dead: { wall: '#1a1d22', floor: '#121418', strip: '#C8102E', stripIntensity: 1.2 },
-  power: { wall: '#2b2a2c', floor: '#18171a', strip: '#FF8A3D', stripIntensity: 2.0 },
+  command: { wall: '#68747d', floor: '#3d474f', strip: '#c4e4eb', stripIntensity: 1.45 },
+  living: { wall: '#777775', floor: '#45494b', strip: '#dce7e7', stripIntensity: 1.2 },
+  guard: { wall: '#5d6972', floor: '#343d43', strip: '#b9d4df', stripIntensity: 1.1 },
+  dead: { wall: '#262d33', floor: '#171d22', strip: '#c8102e', stripIntensity: 0.9 },
+  power: { wall: '#555f66', floor: '#30383d', strip: '#e4b978', stripIntensity: 1.1 },
 };
 
 /* ---------------- 甲板（§3） ---------------- */

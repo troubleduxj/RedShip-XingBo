@@ -21,9 +21,15 @@ export interface EffectsProps {
   camera?: THREE.Camera;
   /** 缺省 1；监控墙为 2（各路 FBO 在 priority 1 先渲染） */
   renderPriority?: number;
+  monitorFilter?: boolean;
 }
 
-export function Effects({ scene, camera, renderPriority = 1 }: EffectsProps = {}) {
+export function Effects({
+  scene,
+  camera,
+  renderPriority = 1,
+  monitorFilter = true,
+}: EffectsProps = {}) {
   const b = FX.bloom;
   const m = FX.monitor;
   const glitch = useMemo(
@@ -36,7 +42,7 @@ export function Effects({ scene, camera, renderPriority = 1 }: EffectsProps = {}
   );
 
   const chain = [<Bloom key="bloom" mipmapBlur intensity={b.intensity} luminanceThreshold={b.threshold} luminanceSmoothing={b.smoothing} radius={b.radius} />];
-  if (m.enabled) {
+  if (m.enabled && monitorFilter) {
     chain.push(
       <Scanline key="scan" density={m.scanlineDensity} opacity={m.scanlineOpacity} blendFunction={BlendFunction.OVERLAY} />,
       <Noise key="noise" premultiply opacity={m.noiseOpacity} />,

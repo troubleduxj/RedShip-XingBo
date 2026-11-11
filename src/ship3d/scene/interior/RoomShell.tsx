@@ -2,9 +2,8 @@
    舱室外壳（P3，取代 P2 的 decks/RoomShell）：世界坐标，全部从 ship.config + layout 生成。
    - 贴船壳内衬：左舷后墙 + 天花 / 地角（roomSection 左舷与顶部边界沿 x 放样），panelMaterial(zone) 按弧长铺 uv
    - 横隔墙：舱室两端截面形状挤出（每舱各 0.1，相邻两舱合计 0.2）
-   - 前脸 z = 4.9 只做门框（0.1 立柱 + 门楣）与 0.12 横隔墙端头包边——不挂门牌 / 警示条；
-     这两样在 FrontFace.tsx（LAYERS.FRONT，舱室镜头不画），这里只留舰桥门门框
-   - 地板格栅贴片（贴船壳收窄）；顶部外露管道 + 托架、钨丝壁灯、灯带（P2 做法）
+   - 前脸 z = 4.9 只做门框与横隔墙端头包边；前脸门框在 FrontFace.tsx（LAYERS.FRONT，舱室镜头不画）
+   - 地板贴片贴船壳收窄；顶角与踢脚采用齐平灯槽，舱室维护设备不再外露
    - 舱名牌挂在左舷后墙（按内衬倾角贴合，P4 起只在 part = 'name'，即 LAYERS.NAME：全景 / 楼层）；
      舱号牌贴横隔墙舱内侧面（detail 层，舱室 / 跟随镜头）；门号 / 门槛警示条是廊道地面贴片（Corridor）
    调试拾取：点内衬 → onPick（原 mesh 合批后隐藏但仍可被射线命中）。
@@ -12,11 +11,11 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import { useMemo } from 'react';
 import { INTERIOR, ROOMS, SLAB_T, ZONE_STYLE, type RoomId, type Vec3 } from '../../ship.config';
-import { Label, WallLamp, gratingGeometry, gratingMaterial, labelWidth, panelMaterial } from '../decks/decor';
-import { B, Cy } from '../decks/primitives';
+import { Label, gratingGeometry, gratingMaterial, labelWidth, panelMaterial } from '../decks/decor';
+import { B } from '../decks/primitives';
 import { bulkheadGeometry, shellGeometry } from './geometry';
 import { backWallZ, backWallZMax, bulkheads, doorFrames, isFrontDoor, shellOfRoom, signDefs } from './layout';
-import { Detail, FRAME_C, NamePart, PIPE_A, PIPE_B, Struct } from './props/common';
+import { Detail, FRAME_C, NamePart, Struct } from './props/common';
 
 type Pick = ((e: ThreeEvent<MouseEvent>) => void) | undefined;
 
@@ -41,13 +40,8 @@ export function RoomShell({ id, onPick }: { id: RoomId; onPick?: Pick }) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   const ceil = s.y[1];
-  const P = INTERIOR.pipes;
-  const pipeY = ceil - P.drop;
-  // 管道 / 灯带贴着整段后墙离舱内最近的位置（船壳在舱段两端收窄）
-  const pipeBack = backWallZMax(s, [x0 + 0.1, x1 - 0.1], [pipeY - 0.1, pipeY + 0.1]);
-  const lampY = ceil - INTERIOR.lampDrop;
-  const lampXs = w > 2.6 ? [x0 + w * 0.25, x0 + w * 0.75] : [cx];
-  const nBrk = Math.max(1, Math.floor((w - 0.4) / P.bracketEvery));
+  const ceilingBack = backWallZMax(s, [x0 + 0.1, x1 - 0.1], [ceil - 0.25, ceil - 0.05]);
+  const coveZ = ceilingBack + 0.4;
   const vault = r.deck === 'V';
   const kickZ = backWallZ(s, cx, r.y[0] + 0.06);
   const codeW = labelWidth(code.label!, code.h);
@@ -72,29 +66,13 @@ export function RoomShell({ id, onPick }: { id: RoomId; onPick?: Pick }) {
         )}
         {/* 地板格栅 */}
         <mesh geometry={gratingGeometry(id)} material={gratingMaterial(zone)} />
-        {/* 踢脚线 + 顶部灯带 */}
-        <B p={[cx, r.y[0] + 0.06, kickZ + 0.03]} s={[w - 0.3, 0.12, 0.04]} c="#0c0f14" />
-        <B p={[cx, ceil - 0.1, pipeBack + 0.45]} s={[Math.max(0.4, w - 0.7), 0.05, 0.16]} c="#111" e={style.strip} ei={style.stripIntensity} />
-        {/* 顶部外露管道 2 根 */}
-        <Cy p={[cx, pipeY, pipeBack + P.off[0]]} rad={P.r[0]} h={w - 0.25} c={PIPE_A} r={[0, 0, Math.PI / 2]} metal={0.8} rough={0.3} />
-        <Cy p={[cx, pipeY + 0.02, pipeBack + P.off[1]]} rad={P.r[1]} h={w - 0.25} c={PIPE_B} r={[0, 0, Math.PI / 2]} metal={0.8} rough={0.3} />
-        {/* 钨丝壁灯（挂后墙） */}
-        {lampXs.map((x) => (
-          <WallLamp key={x} p={[x, lampY, backWallZMax(s, [x - 0.2, x + 0.2], [lampY - 0.2, lampY + 0.2])]} facing="z+" e={style.strip} ei={style.stripIntensity} />
-        ))}
+        {/* Flush cove lighting and a narrow service reveal replace exposed pipework and cage lamps. */}
+        <B p={[cx, r.y[0] + 0.06, kickZ + 0.03]} s={[w - 0.3, 0.1, 0.04]} c="#30393f" metal={0.2} rough={0.8} />
+        <B p={[cx, ceil - 0.12, coveZ]} s={[Math.max(0.4, w - 0.6), 0.1, 0.34]} c="#465158" metal={0.18} rough={0.72} />
+        <B p={[cx, ceil - 0.11, coveZ + 0.01]} s={[Math.max(0.4, w - 0.85), 0.035, 0.035]} c={style.strip} e={style.strip} ei={style.stripIntensity} metal={0.05} rough={0.5} />
+        <B p={[cx, r.y[0] + 0.16, kickZ + 0.055]} s={[Math.max(0.4, w - 0.6), 0.025, 0.035]} c={style.strip} e={style.strip} ei={0.55} metal={0.05} rough={0.55} />
       </Struct>
       <Detail>
-        {/* 管道托架 / 管箍 */}
-        {Array.from({ length: nBrk }, (_, i) => {
-          const x = x0 + (w - (nBrk - 1) * P.bracketEvery) / 2 + i * P.bracketEvery;
-          return (
-            <group key={i}>
-              <B p={[x, pipeY - 0.09, pipeBack + (P.off[0] + P.off[1]) / 2]} s={[0.06, 0.035, 0.5]} c={FRAME_C} metal={0.8} rough={0.3} />
-              <B p={[x, (pipeY - 0.09 + ceil) / 2, pipeBack + P.off[0] - 0.2]} s={[0.03, ceil - pipeY + 0.09, 0.03]} c={FRAME_C} metal={0.8} rough={0.3} />
-              <B p={[x, pipeY, pipeBack + P.off[0]]} s={[0.05, 0.17, 0.17]} c={FRAME_C} metal={0.8} rough={0.3} />
-            </group>
-          );
-        })}
         {/* 舱号牌（「B·06」）：贴离 cams[0] 较远那片横隔墙的舱内侧面，底板 + 文字 */}
         <group position={plate.pos} rotation={plate.rot}>
           <B p={[0, 0, -0.012]} s={[plateW + 2 * PL.border, PL.h + 2 * PL.border, 0.02]} c="#14171c" metal={0.8} rough={0.3} />

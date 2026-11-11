@@ -4,9 +4,20 @@ AI 驱动的深空船员生活模拟直播。观众是**观察者（Observer）*
 
 ![stack](https://img.shields.io/badge/React_18-TypeScript-blue) ![tailwind](https://img.shields.io/badge/Tailwind_v4-darkblue) ![vite](https://img.shields.io/badge/Vite_6-green) ![python](https://img.shields.io/badge/Python_3.12-pytest-yellow)
 
-## 主路径（开播 / OBS）
+## 网页体验
 
-**唯一推荐入口**：3D 舞台（全屏）。根路径 `/` 默认即舞台；`?page=ship` 仍可用，等价于默认，已有 OBS 源无需改。
+根路径 `/` 现在默认打开互动序章，也可使用明确入口 `http://localhost:5173/?page=experience`。只需启动前端即可体验：
+
+```bash
+npm install
+npm run dev
+```
+
+序章提供登船介绍、船员档案、事件对话、选择、分支结果与回顾，复用项目中的飞船和人物模型。进度保存在当前浏览器；选择与结果按预设叙事分支计算。该体验不连接实时后端，不展示虚构的在线人数或观众投票，后续可在此基础上接入实时世界。
+
+## 开播 / OBS
+
+**推荐使用明确入口**：`?page=ship` 打开全屏 3D 舞台。此前省略 `page`、但带有 `layout` / `debug` / `ws` / `token` / `live` / `director` / `interior` / `voice` 参数的舞台地址继续兼容；原本只使用裸根路径 `/` 的 OBS 源需改为 `/?page=ship`。
 
 | 布局 | 分辨率 | URL |
 |------|--------|-----|
@@ -77,8 +88,9 @@ GitHub Actions：`.github/workflows/ci.yml`
 ## 架构速览
 
 ```
-/（默认，或 ?page=ship）  →  ShipStagePage（R3F 3D）← WS /ws/stage ← backend redship_engine serve
-?page=console               →  ConsoleApp 控制台（导播台 / 船员监测 / 开发者）⇄ WS /ws/stage（role=debug，可发 control / director）
+/（默认，或 ?page=experience） → ExperienceApp（预设互动序章，本地浏览器存档）
+?page=ship                    → ShipStagePage（R3F 3D）← WS /ws/stage ← backend redship_engine serve
+?page=console                 → ConsoleApp 控制台（导播台 / 船员监测 / 开发者）⇄ WS /ws/stage（role=debug，可发 control / director）
 ```
 
 更细的后端说明见 [`backend/README.md`](backend/README.md)；WS 协议见 [`backend/docs/ws-protocol.md`](backend/docs/ws-protocol.md)；开播清单见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。

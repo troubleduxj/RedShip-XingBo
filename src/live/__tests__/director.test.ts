@@ -16,10 +16,11 @@ interface Ev {
   actors?: CrewId[];
   speaker?: CrewId | null;
   crewRooms?: CrewRooms;
+  approachActors?: boolean;
 }
 
 function inp(mem: DirectorMemory, e: Ev = {}): DirectorInput {
-  return { mem, stage: e.stage ?? null, eventRoom: e.eventRoom ?? null, actors: e.actors ?? [], speaker: e.speaker ?? null, crewRooms: e.crewRooms ?? ROOMS_A };
+  return { mem, stage: e.stage ?? null, eventRoom: e.eventRoom ?? null, actors: e.actors ?? [], speaker: e.speaker ?? null, crewRooms: e.crewRooms ?? ROOMS_A, approachActors: e.approachActors };
 }
 
 const mem0 = (now = 0) => initialDirectorMemory(CUTAWAY_SHOT, defaultFeeds(), now);
@@ -53,6 +54,34 @@ describe('directorStep 优先级', () => {
     expect(ids(b)[1]).toBe(followShotState('lin_zhiwan').id);
   });
 
+  it('观众模式跟拍所有尚未抵达的涉事者，全员进入事件舱后切入现场', () => {
+    for (const stage of ['preview', 'result'] as const) {
+      const enRoute = directorStep(inp(mem0(), {
+        stage, eventRoom: 'medbay', actors: ['lin_zhiwan'], approachActors: true,
+        crewRooms: { ...ROOMS_A, lin_zhiwan: 'elevator' },
+      }), 1000);
+      expect(enRoute.single.id).toBe(followShotState('lin_zhiwan').id);
+
+      const stillInCabin = directorStep(inp(mem0(), {
+        stage, eventRoom: 'medbay', actors: ['lin_zhiwan'], approachActors: true,
+        crewRooms: { ...ROOMS_A, lin_zhiwan: 'security' },
+      }), 1000);
+      expect(stillInCabin.single.id).toBe(followShotState('lin_zhiwan').id);
+
+      const nextActor = directorStep(inp(mem0(), {
+        stage, eventRoom: 'medbay', actors: ['lin_zhiwan', 'a_li'], approachActors: true,
+        crewRooms: { ...ROOMS_A, lin_zhiwan: 'medbay', a_li: 'elevator' },
+      }), 1000);
+      expect(nextActor.single.id).toBe(followShotState('a_li').id);
+
+      const arrived = directorStep(inp(mem0(), {
+        stage, eventRoom: 'medbay', actors: ['lin_zhiwan', 'a_li'], approachActors: true,
+        crewRooms: { ...ROOMS_A, lin_zhiwan: 'medbay', a_li: 'medbay' },
+      }), 1000);
+      expect(arrived.single.id).toBe(roomCamId('medbay', 0));
+    }
+  });
+
   it('投票中 / 缓冲 / 结算中：单视图 = 舰桥 B-11 + 角标；墙 = [事件舱, B-11（高亮）, 涉事舱]，highlightSlot = 1', () => {
     for (const stage of ['voting', 'buffer', 'resolving'] as EventStage[]) {
       const o = directorStep(inp(mem0(), { stage, eventRoom: 'mess', actors: ['a_li'] }), 1000);
@@ -79,6 +108,11 @@ describe('directorStep 优先级', () => {
     expect(ids(o)).toEqual([roomCamId('mess', 0), roomCamId('hydro', 0), 'CAM-B-11']);
     expect(o.badge).toBe(false);
     expect(o.highlightSlot).toBeNull();
+  });
+
+  it('事件结果播放台词时切到说话者所在舱', () => {
+    const o = directorStep(inp(mem0(), { stage: 'result', eventRoom: 'mess', actors: ['a_li'], speaker: 'lu_ye' }), 1000);
+    expect(o.single.id).toBe(roomCamId('security', 0));
   });
 
   it('台词：单视图 = 说话者所在舱，墙第 1 路 = 说话者舱、其余保留；在廊道 / 电梯就跟随', () => {

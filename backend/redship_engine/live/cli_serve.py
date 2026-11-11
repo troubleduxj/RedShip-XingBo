@@ -56,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--tick-seconds", type=float, help="seconds per round (>= 1)")
     run.add_argument("--time-scale", type=float, help="divide every duration by this (0.1 - 20)")
     run.add_argument("--start-paused", action="store_true", help="start paused (resume from a debug client)")
+    run.add_argument("--watch-only", action="store_true",
+                     help="narrate every event and let the rules-based captain decide without audience voting")
     run.add_argument("--max-rounds", type=_positive_int, metavar="N",
                      help="stop advancing after N rounds; the service keeps running")
     run.add_argument("--danmaku", choices=DANMAKU_CHOICES, default="off", help="live-comment votes source")
@@ -168,7 +170,8 @@ async def _serve(args, cfg, llm_cfg, client, scfg, engine, out_dir: Path) -> int
     if args.danmaku == "mock":
         mock = scfg.raw["danmaku"]["mock"]
         danmaku = MockDanmakuSource(cfg.seed, mock["votes_per_second"], mock["distribution"], clock)
-    session = LiveSession(engine, cfg, llm_cfg, client, scfg, clock, out_dir, danmaku=danmaku)
+    session = LiveSession(engine, cfg, llm_cfg, client, scfg, clock, out_dir, danmaku=danmaku,
+                          watch_only=args.watch_only)
     if args.start_paused:
         session.control(ACTION_PAUSE)
     server = StageServer(session, scfg)
@@ -180,6 +183,7 @@ async def _serve(args, cfg, llm_cfg, client, scfg, engine, out_dir: Path) -> int
             return _error(f"cannot bind {scfg.raw['server']['host']}:{scfg.raw['server']['port']}: {exc}")
         print(f"serving ws://{host}:{port}{scfg.raw['server']['path']} "
               f"(llm {llm_cfg.provider}, tick {scfg.tick_seconds:g}s, time scale {scfg.time_scale:g}, "
+              f"mode {'watch-only' if args.watch_only else 'audience-vote'}, "
               f"auth {'token' if scfg.token else 'none'}, out {out_dir})", flush=True)
         runner = asyncio.ensure_future(session.run(args.max_rounds))
         await runner

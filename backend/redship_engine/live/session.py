@@ -75,7 +75,8 @@ def _jsonl(obj) -> str:
 
 class LiveSession:
     def __init__(self, engine, cfg: Config, llm_cfg: LlmConfig, client, serve_cfg: ServeConfig,
-                 clock: Clock, out_dir: str | Path, *, danmaku: DanmakuSource | None = None) -> None:
+                 clock: Clock, out_dir: str | Path, *, danmaku: DanmakuSource | None = None,
+                 watch_only: bool = False) -> None:
         self._engine = engine
         self._cfg = cfg
         self._llm_cfg = llm_cfg
@@ -84,6 +85,7 @@ class LiveSession:
         self._clock = clock
         self._out_dir = Path(out_dir)
         self._danmaku = danmaku
+        self._watch_only = watch_only
         self._scale = serve_cfg.time_scale
         self._box = votes.VoteBox()
         self._subs: list[Subscription] = []
@@ -332,12 +334,24 @@ class LiveSession:
         self._round = preview.round
         self._changes = []
         self._plan(preview.view, preview.round, event)
-        if event is None or not self._votable(event):
+        if event is None:
             self._event_view = None
             self._phase = PHASE_RESOLVING
             outcome = votes.no_vote()
             ok = self._commit(preview, outcome, None)
-            return None if not ok else event is not None
+            return None if not ok else False
+        if self._watch_only:
+            narrated = await self._preview_phase(preview)
+            self._phase = PHASE_RESOLVING
+            outcome = votes.no_vote()
+            ok = self._commit(preview, outcome, narrated)
+            return None if not ok else True
+        if not self._votable(event):
+            self._event_view = None
+            self._phase = PHASE_RESOLVING
+            outcome = votes.no_vote()
+            ok = self._commit(preview, outcome, None)
+            return None if not ok else True
         narrated = await self._preview_phase(preview)
         options = self._vote_options(preview, narrated)
         self._box.open(event.event_id, ((o["option_id"], o["enabled"]) for o in options))

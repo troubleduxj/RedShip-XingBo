@@ -119,11 +119,11 @@ export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, 
 }
 
 /** 主视图镜头 */
-export function CameraRig() {
+export function CameraRig({ instantCuts = false }: { instantCuts?: boolean }) {
   const { state } = useShipStage();
   const { world } = useShipWorld();
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
-  useShotCamera(camera, state.shot, size.width / Math.max(1, size.height), world, state.layout);
+  useShotCamera(camera, state.shot, size.width / Math.max(1, size.height), world, state.layout, instantCuts);
   return null;
 }

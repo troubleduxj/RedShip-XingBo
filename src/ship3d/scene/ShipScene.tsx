@@ -52,19 +52,29 @@ export interface ShipSceneProps {
   debug: boolean;
   interior?: InteriorVariant;
   uiScale: number;
+  webExperience?: boolean;
+  instantCuts?: boolean;
   onStats?: (calls: number, tris: number) => void;
   /** 监控墙各路 draw call（仅竖屏剖面模式） */
   onFeedStats?: (calls: number[]) => void;
 }
 
 /** 单视图 / 监控墙切换（单独订阅导播状态，避免整棵场景随机位变化重渲染） */
-function ViewRig({ onFeedStats }: { onFeedStats?: (calls: number[]) => void }) {
+function ViewRig({
+  onFeedStats,
+  webExperience,
+  instantCuts,
+}: {
+  onFeedStats?: (calls: number[]) => void;
+  webExperience?: boolean;
+  instantCuts?: boolean;
+}) {
   const { state } = useShipStage();
   if (isMonitorWall(state)) return <MonitorWall onFeedStats={onFeedStats} />;
   return (
     <>
-      <CameraRig />
-      <Effects />
+      <CameraRig instantCuts={instantCuts} />
+      <Effects monitorFilter={!webExperience} />
     </>
   );
 }
@@ -75,7 +85,7 @@ function AltarMount() {
   return state.mode === 'cutaway' ? <AltarHologram /> : null;
 }
 
-export function ShipScene({ debug, interior = 'v1', uiScale, onStats, onFeedStats }: ShipSceneProps) {
+export function ShipScene({ debug, interior = 'v1', uiScale, webExperience = false, instantCuts = false, onStats, onFeedStats }: ShipSceneProps) {
   return (
     <>
       <color attach="background" args={[PALETTE.background]} />
@@ -97,8 +107,8 @@ export function ShipScene({ debug, interior = 'v1', uiScale, onStats, onFeedStat
       {/* 监控墙时默认相机不渲染：Interior / Crew 自己关掉调试拾取（按默认相机射线）与 Html 名牌 */}
       <Interior debug={debug} variant={interior} />
       <AltarMount />
-      <Crew debug={debug} uiScale={uiScale} />
-      <ViewRig onFeedStats={debug ? onFeedStats : undefined} />
+      <Crew debug={debug} uiScale={uiScale} webExperience={webExperience} />
+      <ViewRig onFeedStats={debug ? onFeedStats : undefined} webExperience={webExperience} instantCuts={instantCuts} />
       {debug && onStats && <RenderStats onStats={onStats} />}
       {debug && <Probe />}
     </>

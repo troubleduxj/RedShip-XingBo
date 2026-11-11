@@ -1,6 +1,6 @@
 /* ============================================================
    程序化贴图（canvas → CanvasTexture），按 key 全局缓存，不要 dispose。
-   - panelTexture()：船壳 / 墙板面板分割线 + 铆钉点（灰度，RepeatWrapping，作 map 与底色相乘）
+   - panelTexture()：船壳 / 墙板齐平模块接缝（灰度，RepeatWrapping，作 map 与底色相乘）
    - hazardTexture()：黄黑 45° 警示条（RepeatWrapping）
    - gratingTexture()：舱室地板格栅（1 张 = 1 m，RepeatWrapping）
    - textAtlas(labels)：等宽白字、透明底的文字图集 + 每个 label 的 uv 矩形
@@ -52,8 +52,8 @@ export const PANEL_TILE = {
 };
 
 /**
- * 面板贴图：cols × rows 块面板，块间深色分割线 + 沿边铆钉点 + 轻微色差。
- * 底色接近白（作 map 与材质 color 相乘，整体只轻微压暗），分割线约 55%。
+ * 面板贴图：低对比齐平陶瓷/合金模块、细接缝与少量检修盖板，不使用外露铆钉。
+ * 底色接近白，供分区墙色控制整体冷暖与明度。
  */
 export function panelTexture(): THREE.CanvasTexture {
   return cached('panel', () => {
@@ -62,110 +62,58 @@ export function panelTexture(): THREE.CanvasTexture {
     const rand = rng(7);
     const pw = S / PANEL_TILE.cols;
     const ph = S / PANEL_TILE.rows;
-    g.fillStyle = 'rgb(232,232,232)';
+    g.fillStyle = 'rgb(244,244,242)';
     g.fillRect(0, 0, S, S);
     for (let i = 0; i < PANEL_TILE.cols; i++) {
       for (let j = 0; j < PANEL_TILE.rows; j++) {
-        // 每块面板轻微明暗差 + 少量划痕
-        const v = 214 + Math.floor(rand() * 30);
+        const v = 232 + Math.floor(rand() * 12);
         g.fillStyle = `rgb(${v},${v},${v})`;
-        g.fillRect(i * pw + 3, j * ph + 3, pw - 6, ph - 6);
-        g.strokeStyle = 'rgba(150,150,150,0.35)';
+        g.fillRect(i * pw + 2, j * ph + 2, pw - 4, ph - 4);
+        g.strokeStyle = 'rgba(255,255,255,0.25)';
         g.lineWidth = 1;
-        for (let k = 0; k < 3; k++) {
-          const x = i * pw + 10 + rand() * (pw - 20);
-          const y = j * ph + 10 + rand() * (ph - 20);
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + (rand() - 0.5) * 40, y + (rand() - 0.5) * 8);
-          g.stroke();
-        }
-        // 检修小盖板（部分面板）
-        if (rand() > 0.55) {
-          g.strokeStyle = 'rgb(165,165,165)';
-          g.lineWidth = 2;
-          g.strokeRect(i * pw + pw * 0.62, j * ph + ph * 0.2, pw * 0.24, ph * 0.18);
+        g.strokeRect(i * pw + 6, j * ph + 6, pw - 12, ph - 12);
+        if ((i + j) % 3 === 0) {
+          g.strokeStyle = 'rgba(95,108,118,0.14)';
+          g.lineWidth = 1;
+          g.strokeRect(i * pw + pw * 0.66, j * ph + ph * 0.2, pw * 0.2, ph * 0.58);
         }
       }
     }
-    // 分割线（贴图边缘各画半宽，平铺后拼成完整线）
-    g.fillStyle = 'rgb(130,130,130)';
-    for (let i = 0; i <= PANEL_TILE.cols; i++) g.fillRect(i * pw - 3, 0, 6, S);
-    for (let j = 0; j <= PANEL_TILE.rows; j++) g.fillRect(0, j * ph - 3, S, 6);
-    // 铆钉：沿每块面板四边
-    for (let i = 0; i < PANEL_TILE.cols; i++) {
-      for (let j = 0; j < PANEL_TILE.rows; j++) {
-        const x0 = i * pw + 10;
-        const y0 = j * ph + 10;
-        const x1 = (i + 1) * pw - 10;
-        const y1 = (j + 1) * ph - 10;
-        const dots: [number, number][] = [];
-        for (let k = 0; k <= 6; k++) {
-          const t = k / 6;
-          dots.push([x0 + (x1 - x0) * t, y0], [x0 + (x1 - x0) * t, y1]);
-        }
-        for (let k = 1; k < 6; k++) {
-          const t = k / 6;
-          dots.push([x0, y0 + (y1 - y0) * t], [x1, y0 + (y1 - y0) * t]);
-        }
-        for (const [x, y] of dots) {
-          g.fillStyle = 'rgb(150,150,150)';
-          g.beginPath();
-          g.arc(x, y, 2.6, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = 'rgb(250,250,250)';
-          g.beginPath();
-          g.arc(x - 0.8, y - 0.8, 1.1, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-    }
+    // Fine shadow seams stay visible in cutaway shots without reading as a bolted grid.
+    g.fillStyle = 'rgba(93,105,115,0.2)';
+    for (let i = 0; i <= PANEL_TILE.cols; i++) g.fillRect(i * pw - 1, 0, 2, S);
+    for (let j = 0; j <= PANEL_TILE.rows; j++) g.fillRect(0, j * ph - 1, S, 2);
     return toTexture(c, true);
   });
 }
 
 /**
- * 地板格栅（FEAT-004 C1）：一张 = 1 m × 1 m，4 块格栅板（2 × 2），每块 6 道长条孔 + 板缝 + 角部螺栓。
- * 灰度，作 map 与材质底色相乘；RepeatWrapping，uv 以米为单位直接平铺。
+ * 舱内地板：一张 = 1 m × 1 m，哑光复合板上只有细微的齐平检修缝与防滑纹理。
+ * 灰度贴图与分区底色相乘；RepeatWrapping，uv 以米为单位直接平铺。
  */
 export function gratingTexture(): THREE.CanvasTexture {
   return cached('grating', () => {
     const S = 256;
     const [c, g] = canvas(S, S);
-    g.fillStyle = 'rgb(200,200,200)';
+    g.fillStyle = 'rgb(238,238,236)';
     g.fillRect(0, 0, S, S);
     const half = S / 2;
     for (let i = 0; i < 2; i++) {
       for (let j = 0; j < 2; j++) {
         const x0 = i * half;
         const y0 = j * half;
-        // 长条孔：相邻两块方向错开（横 / 竖），呈复古工业格栅
-        const vertical = (i + j) % 2 === 0;
-        g.fillStyle = 'rgb(38,38,40)';
-        for (let k = 0; k < 6; k++) {
-          const t = 14 + k * 17.5;
-          if (vertical) g.fillRect(x0 + t, y0 + 12, 9, half - 24);
-          else g.fillRect(x0 + 12, y0 + t, half - 24, 9);
-        }
-        // 角部螺栓
-        g.fillStyle = 'rgb(240,240,240)';
-        for (const [bx, by] of [
-          [6, 6],
-          [half - 6, 6],
-          [6, half - 6],
-          [half - 6, half - 6],
-        ]) {
-          g.beginPath();
-          g.arc(x0 + bx, y0 + by, 2.4, 0, Math.PI * 2);
-          g.fill();
-        }
+        const v = 232 + ((i + j) % 2) * 4;
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(x0 + 2, y0 + 2, half - 4, half - 4);
+        g.fillStyle = 'rgba(125,137,143,0.08)';
+        for (let k = 0; k < 10; k++) g.fillRect(x0 + 10, y0 + 14 + k * 10, half - 20, 1);
       }
     }
-    // 板缝（边缘各画半宽，平铺后拼成完整缝）
-    g.fillStyle = 'rgb(70,70,72)';
+    // Narrow, low-contrast service seams preserve scale without a high-contrast grate pattern.
+    g.fillStyle = 'rgba(95,107,114,0.24)';
     for (let k = 0; k <= 2; k++) {
-      g.fillRect(k * half - 2, 0, 4, S);
-      g.fillRect(0, k * half - 2, S, 4);
+      g.fillRect(k * half - 1, 0, 2, S);
+      g.fillRect(0, k * half - 1, S, 2);
     }
     return toTexture(c, true);
   });

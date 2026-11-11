@@ -45,7 +45,7 @@ export function speakerAt(s: LiveState, now: number): CrewId | null {
   return d ? d.speaker : null;
 }
 
-export function DirectorDriver() {
+export function DirectorDriver({ observer = false }: { observer?: boolean }) {
   const { state, api } = useShipStage();
   const { world } = useShipWorld();
   const live = useLive();
@@ -116,7 +116,7 @@ export function DirectorDriver() {
       for (const id of Object.keys(snap.crew) as CrewId[]) crewRooms[id] = snap.crew[id].room;
       const ev = s.event;
       const out = directorStep(
-        { mem, stage: ev?.stage ?? null, eventRoom: ev ? ev.info.location : null, actors: ev ? ev.info.actors : [], speaker: speakerAt(s, now), crewRooms },
+        { mem, approachActors: observer, stage: ev?.stage ?? null, eventRoom: ev ? ev.info.location : null, actors: ev ? ev.info.actors : [], speaker: speakerAt(s, now), crewRooms },
         now,
       );
       memRef.current = out.mem;
@@ -140,7 +140,7 @@ export function DirectorDriver() {
       clearInterval(h);
       feedHighlight.set({ slot: null, badge: false });
     };
-  }, [live, api, world, forced]);
+  }, [live, api, world, forced, observer]);
 
   return null;
 }

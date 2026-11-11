@@ -119,6 +119,26 @@ def test_no_votes_equals_fast_forward(tmp_path):
     assert all(m["source"] == "auto_agent_fallback" for m in events)
 
 
+def test_watch_only_narrates_events_and_auto_resolves_without_vote_window(tmp_path, event_round):
+    session, messages, engine, _, _ = _run_auto(tmp_path, event_round, watch_only=True)
+    seq = _event_messages(messages, event_round)
+    types = [message["type"] for message in seq]
+
+    assert types[0] == "event_preview"
+    assert "narration_final" in types
+    assert "vote_open" not in types
+    assert "vote_tally" not in types
+    assert types.index("narration_final") < types.index("vote_result") < types.index("round")
+    assert engine.calls[-1] == {"chosen_option_id": None}
+
+    result = next(message for message in seq if message["type"] == "vote_result")
+    assert result["source"] == "auto_agent"
+    assert result["valid"] == 0
+    assert any(message["type"] == "dialogue" and message["event_id"] == result["event_id"]
+               for message in messages)
+    assert all(protocol.validation_error(message, client=False) is None for message in messages)
+
+
 def test_round_content(tmp_path, event_round):
     session, messages, _, cfg, _ = _run_auto(tmp_path, event_round)
     for m in messages:

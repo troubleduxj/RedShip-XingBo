@@ -39,12 +39,12 @@ interface AvatarProps {
   uiScale: number;
 }
 
-export function Crew({ debug, uiScale }: { debug: boolean; uiScale: number }) {
+export function Crew({ debug, uiScale, webExperience = false }: { debug: boolean; uiScale: number; webExperience?: boolean }) {
   const { state } = useShipStage();
   const cutaway = state.mode === 'cutaway';
   // Html 名牌只在单视图显示；监控墙改由每路角标的在场名单代替（拾取也随默认相机关闭）
   const single = !isMonitorWall(state);
-  const props = (c: CrewDef): AvatarProps => ({ def: c, debug: debug && single, showTag: cutaway && single, uiScale });
+  const props = (c: CrewDef): AvatarProps => ({ def: c, debug: debug && single, showTag: cutaway && single && !webExperience, uiScale });
   return (
     <group visible={cutaway}>
       <Suspense fallback={CREW.map((c) => <CapsuleAvatar key={c.id} {...props(c)} />)}>

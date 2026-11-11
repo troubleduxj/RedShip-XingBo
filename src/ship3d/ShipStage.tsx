@@ -1,5 +1,5 @@
 /* ============================================================
-   3D 舞台根组件：URL 参数解析 + 导播状态 + 模拟世界 + 固定画幅 letterbox + Canvas + 叠层
+   3D 舞台根组件：URL 参数解析 + 导播状态 + 模拟世界 + 画幅适配 + Canvas + 叠层
    URL：?layout=portrait|landscape（默认 portrait）、?debug=1
    画幅：portrait 9:16（1080×1920）、landscape 16:9（1920×1080），在容器内居中留黑边。
    横屏 = 单视图（默认 CAM-SEC-01）+ 底部 ShipMap；竖屏剖面 = 「薪」监控墙（顶部 ShipMap + 3 路画面 + FeedTags 角标），
@@ -8,6 +8,7 @@
 import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { forwardRef, useEffect, useRef, useState } from 'react';
+import { CREW } from './crew.config';
 import { CAMERAS, LANDSCAPE_MAP, LAYOUT_SIZE, MONITOR_WALL, PALETTE, cutawayShot, type StageLayout } from './ship.config';
 import { readInteriorVariant, type InteriorVariant } from './scene/interior_v2/variant';
 import { GlBoundary, watchContextLoss } from './contextGuard';
@@ -28,19 +29,22 @@ import { DialogueBox } from '@/live/ui/DialogueBox';
 import { LiveDebugSection } from '@/live/ui/LiveDebugSection';
 import { renderXinCenter, renderXinClock } from '@/live/ui/LiveXin';
 import { VoteLayer } from '@/live/ui/VotePanel';
+import { ObserverOverlay } from '@/live/ui/ObserverOverlay';
 
-export function readStageParams(search: string = window.location.search): { layout: StageLayout; debug: boolean; interior: InteriorVariant } {
+export function readStageParams(search: string = window.location.search): { layout: StageLayout; debug: boolean; interior: InteriorVariant; observer: boolean } {
   const p = new URLSearchParams(search);
   return {
-    layout: p.get('layout') === 'landscape' ? 'landscape' : 'portrait',
+    layout: p.get('page') === 'watch' || p.get('layout') === 'landscape' ? 'landscape' : 'portrait',
     debug: p.get('debug') === '1',
     interior: readInteriorVariant(search),
+    observer: p.get('page') === 'watch',
   };
 }
 
 export interface ShipStageProps {
   layout?: StageLayout;
   debug?: boolean;
+  observer?: boolean;
   /** Default v1 (OBS). Pass or use ?interior=v2 */
   interior?: InteriorVariant;
 }
@@ -49,19 +53,20 @@ export const ShipStage = forwardRef<ShipStageAPI, ShipStageProps>(function ShipS
   const [params] = useState(() => readStageParams());
   const layout = props.layout ?? params.layout;
   const debug = props.debug ?? params.debug;
+  const observer = props.observer ?? params.observer;
   const interior = props.interior ?? params.interior;
   const [seed] = useState(() => (Date.now() & 0x7fffffff) >>> 0);
   return (
     <ShipStageProvider initialLayout={layout} apiRef={ref}>
       <WorldProvider seed={seed}>
-        <Letterbox debug={debug} interior={interior} />
+        <Letterbox debug={debug} interior={interior} observer={observer} />
       </WorldProvider>
     </ShipStageProvider>
   );
 });
 
-/** 按布局固定宽高比，在父容器内居中 */
-function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVariant }) {
+/** OBS 保持固定画幅；观众页在窄竖屏铺满视口，保留单镜头观看 */
+function Letterbox({ debug, interior, observer }: { debug: boolean; interior: InteriorVariant; observer: boolean }) {
   const { state, api } = useShipStage();
   const glbReady = useGlbReady();
 
@@ -76,6 +81,9 @@ function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVari
       if (window.__ship3dWorld === world) delete window.__ship3dWorld;
     };
   }, [debug, api, world]);
+  useEffect(() => {
+    if (observer) api.followCharacter(CREW[0].id);
+  }, [api, observer]);
   const outer = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [stats, setStats] = useState({ calls: 0, tris: 0 });
@@ -89,6 +97,10 @@ function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVari
     const measure = () => {
       const W = el.clientWidth;
       const H = el.clientHeight;
+      if (observer && W < H) {
+        setBox({ w: W, h: H });
+        return;
+      }
       const w = Math.min(W, H * aspect);
       setBox({ w: Math.floor(w), h: Math.floor(w / aspect) });
     };
@@ -96,7 +108,7 @@ function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVari
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [aspect]);
+  }, [aspect, observer]);
 
   // WebGL 上下文丢失：restore / 超时后递增 key 重挂 Canvas；画布内抛错由 GlBoundary 接住后同样重挂（contextGuard.ts）
   const [glKey, setGlKey] = useState(0);
@@ -115,7 +127,7 @@ function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVari
   const initial = cutawayShot(aspect, state.layout === 'landscape' ? CAMERAS.safe.landscape : CAMERAS.safe.feed);
 
   return (
-    <LiveBridge debug={debug}>
+    <LiveBridge debug={debug} observer={observer}>
       <div ref={outer} className="relative h-full w-full overflow-hidden bg-black">
         {box.w > 0 && (
           <div
@@ -139,15 +151,16 @@ function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVari
               aria-label="红船·星泊 3D 舞台"
             >
               {/* 上下文丢失期间先卸下场景：后期链在无上下文时重建会抛错 */}
-              {!glLost && <ShipScene debug={debug} interior={interior} uiScale={Math.max(s, 0.45)} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />}
+              {!glLost && <ShipScene debug={debug} interior={interior} uiScale={Math.max(s, 0.45)} webExperience={observer} instantCuts={observer} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />}
             </Canvas>
             </GlBoundary>
             {wall && <FeedTags s={s} />}
             {/* 横屏：底部导航条；竖屏：顶部 134 → 384 横向全舰缩略导航（外观模式也保留）。
                 P5：VoteLayer 横屏加右栏投票面板，竖屏事件生命周期内用面板替换 ShipMap 区 */}
-            <VoteLayer layout={state.layout} s={s} map={<ShipMap rect={state.layout === 'landscape' ? LANDSCAPE_MAP : MONITOR_WALL.map} s={s} />} />
-            <DialogueBox layout={state.layout} s={s} />
-            {!glbReady && (
+            {!observer && <VoteLayer layout={state.layout} s={s} map={<ShipMap rect={state.layout === 'landscape' ? LANDSCAPE_MAP : MONITOR_WALL.map} s={s} />} />}
+            {!observer && <DialogueBox layout={state.layout} s={s} />}
+            {observer && <ObserverOverlay />}
+            {!observer && !glbReady && (
               <div
                 className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-caution"
                 style={{ fontSize: Math.max(12, 28 * s), letterSpacing: '0.3em' }}
@@ -157,10 +170,10 @@ function Letterbox({ debug, interior }: { debug: boolean; interior: InteriorVari
                 [薪] 信号接入中…
               </div>
             )}
-            <XinTicker s={s} renderCenter={renderXinCenter} renderClock={renderXinClock} />
+            {!observer && <XinTicker s={s} renderCenter={renderXinCenter} renderClock={renderXinClock} />}
           </div>
         )}
-        <DirectorDriver />
+        <DirectorDriver observer={observer} />
         {debug && (
           <>
             <DebugPanel stats={stats} feedStats={wall ? feedCalls : null} extra={<LiveDebugSection />} />

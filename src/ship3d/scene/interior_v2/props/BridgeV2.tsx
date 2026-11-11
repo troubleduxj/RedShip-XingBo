@@ -8,21 +8,12 @@ import { Detail, Struct } from '../../interior/props/common';
 import { Crt, Toggles } from '../../interior/props/parts';
 import { V2 } from '../materials';
 
-function BoltedFloor() {
-  const tiles: Array<[number, number]> = [];
-  for (let x = -4.2; x <= 4.2; x += 1.05) for (let z = -3.2; z <= 3.2; z += 1.05) tiles.push([x, z]);
+function CommandFloor() {
   return (
     <group>
-      {tiles.map(([x, z], i) => (
-        <group key={i} position={[x, 0.012, z]}>
-          <B p={[0, 0, 0]} s={[0.98, 0.02, 0.98]} c={V2.floor} metal={0.75} rough={0.45} />
-          {([-0.38, 0.38] as const).flatMap((dx) =>
-            ([-0.38, 0.38] as const).map((dz) => (
-              <Cy key={`${dx}${dz}`} p={[dx, 0.02, dz]} rad={0.03} h={0.018} c={V2.bolt} metal={0.9} rough={0.25} />
-            )),
-          )}
-        </group>
-      ))}
+      <B p={[-0.1, 0.012, 0]} s={[7.8, 0.012, 0.035]} c="#aebbbd" metal={0.08} rough={0.7} />
+      <B p={[-0.1, 0.012, -2.95]} s={[7.4, 0.012, 0.025]} c="#64767c" metal={0.08} rough={0.72} />
+      <B p={[-0.1, 0.012, 2.95]} s={[7.4, 0.012, 0.025]} c="#64767c" metal={0.08} rough={0.72} />
     </group>
   );
 }
@@ -52,8 +43,8 @@ function CommandIsland({ cap }: { cap: { pos: [number, number, number]; size: [n
       <Cy p={[cx, 0.06, cz]} rad={1.55} h={0.12} c={V2.metalDark} metal={0.8} rough={0.35} seg8 />
       <Cy p={[cx, 0.13, cz]} rad={1.42} h={0.04} c={V2.metalMid} metal={0.75} rough={0.4} seg8 />
       <mesh position={[cx, 0.155, cz]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[1.28, 1.4, 24]} />
-        <meshBasicMaterial color={V2.amber} toneMapped={false} />
+        <ringGeometry args={[1.31, 1.35, 32]} />
+        <meshBasicMaterial color="#a9c4c9" toneMapped={false} />
       </mesh>
       <Cy p={[cx, 0.22, cz]} rad={1.48} h={0.03} c={V2.metalLight} metal={0.85} rough={0.28} seg8 />
 
@@ -67,7 +58,7 @@ function CommandIsland({ cap }: { cap: { pos: [number, number, number]; size: [n
         <B p={[0.12, 0.95, 0]} s={[0.08, 0.55, 1.2]} c={V2.panel} metal={0.5} rough={0.4} />
         <Crt p={[0.18, 1.05, -0.35]} size={[0.36, 0.24]} rot={[0, -Math.PI / 2, 0]} color={PALETTE.amber} intensity={1.3} />
         <Crt p={[0.18, 1.05, 0.35]} size={[0.36, 0.24]} rot={[0, -Math.PI / 2, 0]} color={PALETTE.medCyan} intensity={1.1} />
-        <B p={[0.1, 0.78, 0]} s={[0.04, 0.03, 1.1]} c="#111" e={V2.amberWarm} ei={2.4} />
+      <B p={[0.1, 0.78, 0]} s={[0.04, 0.025, 1.1]} c="#111" e={V2.light} ei={1.05} />
       </group>
     </group>
   );
@@ -84,13 +75,13 @@ function ForwardViewscreen({ x }: { x: number }) {
       {panels.map((z, i) => (
         <group key={z} position={[0, 0, z]}>
           <B p={[-0.04, 1.65, 0]} s={[0.04, 1.35, 1.05]} c="#061018" e={i === 2 ? V2.amberWarm : PALETTE.medCyan} ei={i === 2 ? 1.6 : 1.15} />
-          <B p={[-0.06, 2.45, 0]} s={[0.03, 0.06, 0.95]} c="#111" e={V2.amber} ei={2.2} />
+          <B p={[-0.06, 2.45, 0]} s={[0.03, 0.035, 0.95]} c="#111" e={i === 2 ? V2.amberWarm : V2.light} ei={i === 2 ? 0.9 : 0.65} />
           <B p={[-0.06, 0.95, 0]} s={[0.03, 0.04, 0.7]} c="#111" e={PALETTE.medCyan} ei={1.8} />
         </group>
       ))}
       <B p={[0.05, 2.85, 0]} s={[0.35, 0.12, 6.3]} c={V2.metalMid} metal={0.8} rough={0.3} />
       <B p={[0.05, 0.55, 0]} s={[0.45, 0.14, 6.3]} c={V2.metalMid} metal={0.8} rough={0.3} />
-      <B p={[0.05, 0.62, 0]} s={[0.2, 0.03, 5.8]} c="#111" e={V2.amberWarm} ei={2.6} />
+      <B p={[0.05, 0.62, 0]} s={[0.2, 0.025, 5.8]} c="#111" e={V2.light} ei={0.8} />
       {([-3.35, 3.35] as const).map((z) => (
         <group key={z} position={[0, 1.55, z]} rotation={[0, z > 0 ? -0.45 : 0.45, 0]}>
           <B p={[-0.35, 0, 0]} s={[0.08, 2.4, 1.1]} c={V2.metalDark} metal={0.7} rough={0.38} />
@@ -163,7 +154,7 @@ export function BridgeV2() {
   return (
     <group>
       <Struct>
-        <BoltedFloor />
+        <CommandFloor />
         <CommandIsland cap={cap} />
         <OpsArc helm={helm} navc={navc} helmSeat={helmSeat} navSeat={navSeat} />
         <ForwardViewscreen x={screenX} />
@@ -175,12 +166,13 @@ export function BridgeV2() {
           <B p={[0, 1.05, 0]} s={[0.55, 0.04, 0.55]} c={V2.metalLight} metal={0.85} rough={0.28} />
         </group>
 
-        <B p={[0.2, Math.min(f.h - 0.12, 3.15), 0]} s={[7.5, 0.05, 0.1]} c={V2.amber} e={V2.amberWarm} ei={3.2} />
-        <B p={[0.2, 0.08, 0]} s={[6.8, 0.03, 0.06]} c={V2.amber} e={V2.amberWarm} ei={2.2} />
+        <B p={[0.2, Math.min(f.h - 0.12, 3.15), 0]} s={[7.5, 0.045, 0.08]} c={V2.metalLight} metal={0.12} rough={0.72} />
+        <B p={[0.2, Math.min(f.h - 0.11, 3.15), 0]} s={[6.9, 0.018, 0.035]} c={V2.light} e={V2.light} ei={0.85} />
+        <B p={[0.2, 0.08, 0]} s={[6.8, 0.025, 0.05]} c="#87969a" metal={0.08} rough={0.72} />
         {([-1.1, 1.1] as const).map((lz) => (
           <group key={lz}>
             <Cy p={[cap.pos[0] + 0.2, Math.min(f.h - 0.2, 3.0), lz]} rad={0.12} h={0.05} c={V2.metalMid} metal={0.75} rough={0.35} />
-            <Sp p={[cap.pos[0] + 0.2, Math.min(f.h - 0.28, 2.92), lz]} rad={0.04} c="#fff" e={V2.amberWarm} ei={3.6} />
+            <Sp p={[cap.pos[0] + 0.2, Math.min(f.h - 0.28, 2.92), lz]} rad={0.035} c="#fff" e={V2.light} ei={1.0} />
           </group>
         ))}
       </Struct>

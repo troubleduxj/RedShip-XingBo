@@ -18,7 +18,7 @@ import { readLiveParams, type LiveParams } from './live.config';
 import { LiveStore, type LiveState } from './liveStore';
 import type { ClientControl, DirectorBody, OptionId } from './protocol';
 import { StageClient } from './stageClient';
-import { playCrewVoice } from './voiceCast';
+import { disposeVoiceCast, playCrewVoice, stopVoicePlayback } from './voiceCast';
 import {
   installShipSfxDebug,
   playAlarmOnce,
@@ -52,7 +52,7 @@ export function useLiveState(): LiveState {
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
-export function LiveBridge({ debug, children }: { debug: boolean; children?: React.ReactNode }) {
+export function LiveBridge({ debug, observer = false, children }: { debug: boolean; observer?: boolean; children?: React.ReactNode }) {
   const { api, perf } = useShipStage();
   const { world } = useShipWorld();
   const [store] = useState(() => new LiveStore());
@@ -81,12 +81,13 @@ export function LiveBridge({ debug, children }: { debug: boolean; children?: Rea
   
   // Ship SFX：?voice=1 时循环底噪；debug 挂 __redshipSfx
   useEffect(() => {
-    startShipAmbient();
+    if (!observer) startShipAmbient();
     if (debug) installShipSfxDebug();
     return () => {
       stopShipAmbient();
+      disposeVoiceCast();
     };
-  }, [debug]);
+  }, [debug, observer]);
 
 useEffect(() => {
     const played = new Set<string>();
@@ -122,6 +123,7 @@ useEffect(() => {
         for (const c of CREW) world.setDirective(c.id, null);
         perf.setMock(true);
         stopAllTalk();
+        stopVoicePlayback();
       }
       // 祭台全息（ship3d/stage/altarState）：投票中 / 缓冲亮起，A–D 份额
       const ev = remote ? s.event : null;
@@ -157,7 +159,8 @@ useEffect(() => {
         const hs = [
           setTimeout(() => {
             setTalk(id, true);
-            void playCrewVoice(id, d.line);
+            // Watch has a single subtitle-owned audio scheduler, including narration.
+            if (!observer) void playCrewVoice(id, d.line, { expiresAt: d.endAt });
           }, Math.max(0, d.startAt - now)),
           setTimeout(() => {
             setTalk(id, false);
@@ -191,7 +194,7 @@ useEffect(() => {
         perf.setMock(true);
       }
     };
-  }, [store, world, perf, api]);
+  }, [store, world, perf, api, observer]);
 
   const value = useMemo<LiveContextValue>(
     () => ({

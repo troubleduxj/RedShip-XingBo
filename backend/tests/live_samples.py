@@ -36,7 +36,7 @@ class HashingEngine:
         return record
 
 
-def make_session(tmp_path, *, auto=True, serve=None, llm=None, seed=None, danmaku=None):
+def make_session(tmp_path, *, auto=True, serve=None, llm=None, seed=None, danmaku=None, watch_only=False):
     """(session, clock, engine wrapper, cfg, out dir)."""
     cfg = load_config(milestone=2, seed=seed)
     llm_cfg = write_llm(tmp_path, cfg, {**FAST_LLM, **(llm or {})}, name="llm_live.yaml")
@@ -45,7 +45,8 @@ def make_session(tmp_path, *, auto=True, serve=None, llm=None, seed=None, danmak
     client = NarrativeClient(providers.build_provider(llm_cfg, cfg, seed=cfg.seed), llm_cfg, cfg)
     clock = FakeClock(auto=auto)
     out = tmp_path / "out"
-    return LiveSession(engine, cfg, llm_cfg, client, scfg, clock, out, danmaku=danmaku), clock, engine, cfg, out
+    return LiveSession(engine, cfg, llm_cfg, client, scfg, clock, out, danmaku=danmaku,
+                       watch_only=watch_only), clock, engine, cfg, out
 
 
 def plain_hashes(rounds: int, seed=None):
