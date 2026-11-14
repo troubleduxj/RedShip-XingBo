@@ -116,7 +116,8 @@ def test_character_shorts_and_rooms(cfg_m1):
     assert [chars[c]["short"] for c in CREW] == ["老周", "林知晚", "苏砚", "阿荔", "陈默", "陆野"]
     assert [chars[c]["cabin"] for c in CREW] == [
         "cabin_zhou", "cabin_lin", "cabin_su", "cabin_ali", "cabin_chen", "cabin_lu"]
-    assert len(cfg_m1.params["world"]["room_ids"]) == 23
+    # v4.5 舱位：security/armory/dome/nav/galley/washroom 合并或移入外观件，新增 cold_store/gym/briefing/landing_bay
+    assert len(cfg_m1.params["world"]["room_ids"]) == 20
 
 
 def test_init_state_matches_doc_c(cfg_m1):

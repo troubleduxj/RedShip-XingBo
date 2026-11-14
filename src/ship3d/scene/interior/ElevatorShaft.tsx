@@ -3,7 +3,7 @@
    - ShaftStatic（合批）：轿厢导轨 ×2、配重导轨 + 配重块、每层停靠口门框（前脸只留框，没有玻璃楼层门）、
      井底 = 火种库停靠口封锁闸（红闸板 + 黄黑边，下方 4 根红横杆在 VaultProps）
    - FloorIndicators：每层门楣上方楼层灯 + 上 / 下箭头（1 个 InstancedMesh，逐帧着色）
-   - ElevatorCar：复古铜栅轿厢（铆钉框、钨丝顶灯、铜扶手、后壁 CRT 楼层屏、折叠铜栅门），随 world.elevator 移动
+   - ElevatorCar / LandingDoors：Blender 科技感轿厢与 A/B/C 层门（public/models/elevator.glb），随 world.elevator 移动与开合
    ============================================================ */
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -13,18 +13,23 @@ import {
   ELEVATOR, ELEVATOR_DOOR, INTERIOR, PALETTE, SHAFT_BOX, VIEW_DECKS, deckAtY, deckFloorY, type Vec3, type ViewDeck,
 } from '../../ship.config';
 import { useShipWorld } from '../../stage/WorldContext';
-import { StaticBatch } from '../batch/StaticBatch';
 import { Hazard } from '../decks/decor';
-import { B, Sp, UNIT_BOX, mat } from '../decks/primitives';
-import { Screen } from '../decks/Screen';
+import { B, UNIT_BOX } from '../decks/primitives';
 import { shaftFrames } from './layout';
-import { BRASS, Detail, Struct } from './props/common';
+import { Detail, Struct } from './props/common';
+import { ElevatorCarGlb, LandingDoorsGlb } from './ElevatorGlb';
+export { LandingDoorsGlb };
 
 const CX = ELEVATOR.car.x;
 const CZ = ELEVATOR.car.z;
 const FRAME = '#4a5568';
 const RAIL_X = ELEVATOR.car.w / 2 + 0.1;
-const CW_Z = SHAFT_BOX.z[0] + 0.12;
+/** Counterweight sits on the shaft's aft face. The previous z[0]+0.12
+ *  (front at 2.57) poked through the car back wall (interior z=2.49) and
+ *  covered the lower half of the live status screen. Thickness is 0.1,
+ *  so center at z[0]=2.4 keeps the front face at 2.45, flush with the
+ *  car exterior, and out of the cabin. */
+const CW_Z = SHAFT_BOX.z[0];
 const SHAFT_H: [number, number] = SHAFT_BOX.y;
 
 export function ShaftStatic() {
@@ -121,59 +126,6 @@ export function FloorIndicators() {
   return <instancedMesh ref={ref} args={[UNIT_BOX, material, INDICATORS.length]} />;
 }
 
-/* ---------------- 轿厢 ---------------- */
+/* ---------------- 轿厢（Blender glb） ---------------- */
 
-const GATE_BARS = 7;
-const BAR_TMP = new THREE.Object3D();
-
-export function ElevatorCar() {
-  const { world } = useShipWorld();
-  const g = useRef<THREE.Group>(null);
-  const bars = useRef<THREE.InstancedMesh>(null);
-  const lastDoor = useRef(-1);
-  const { w, h, d } = ELEVATOR.car;
-  const barMat = useMemo(() => new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.85, roughness: 0.3 }), []);
-  useFrame(() => {
-    const e = world.elevator;
-    if (g.current) g.current.position.y = e.y;
-    if (e.door === lastDoor.current || !bars.current) return;
-    lastDoor.current = e.door;
-    // 折叠铜栅门：两扇各 GATE_BARS 根，开门时向两侧挤拢
-    const inner = ELEVATOR_DOOR.halfOpen * e.door;
-    const width = w / 2 - inner;
-    for (let k = 0; k < GATE_BARS * 2; k++) {
-      const s = k < GATE_BARS ? -1 : 1;
-      const j = k % GATE_BARS;
-      BAR_TMP.position.set(s * (inner + (width * (j + 0.5)) / GATE_BARS), h / 2, d / 2 + 0.05);
-      BAR_TMP.scale.set(0.025, h - 0.28, 0.025);
-      BAR_TMP.updateMatrix();
-      bars.current.setMatrixAt(k, BAR_TMP.matrix);
-    }
-    bars.current.instanceMatrix.needsUpdate = true;
-  });
-  const shell = '#566173';
-  const rivetYs = useMemo(() => Array.from({ length: 7 }, (_, i) => 0.25 + (i * (h - 0.5)) / 6), [h]);
-  return (
-    <group ref={g} position={[CX, world.elevator.y, CZ]}>
-      <StaticBatch>
-        <B p={[0, 0.05, 0]} s={[w, 0.1, d]} c="#20262f" metal={0.7} rough={0.5} />
-        <B p={[0, h - 0.05, 0]} s={[w, 0.1, d]} c="#20262f" metal={0.7} rough={0.5} />
-        <mesh position={[0, h - 0.14, 0]} material={mat('#3a3f48', undefined, 1, 0.8, 0.3)}>
-          <cylinderGeometry args={[0.14, 0.26, 0.1, 12]} />
-        </mesh>
-        <Sp p={[0, h - 0.25, 0]} rad={0.09} c="#fff2d8" e={PALETTE.tungsten} ei={2.4} />
-        {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <B key={`${sx}${sz}`} p={[(sx * w) / 2, h / 2, (sz * d) / 2]} s={[0.1, h, 0.1]} c={shell} metal={0.8} rough={0.35} />))}
-        {[-1, 1].flatMap((sx) => rivetYs.map((y) => <B key={`rv${sx}${y}`} p={[(sx * w) / 2, y, d / 2 + 0.055]} s={[0.035, 0.035, 0.02]} c="#8a8f98" metal={0.8} rough={0.3} />))}
-        <B p={[0, 0.14, d / 2 + 0.05]} s={[w, 0.06, 0.08]} c={shell} metal={0.8} rough={0.3} />
-        <B p={[0, h - 0.14, d / 2 + 0.05]} s={[w, 0.08, 0.08]} c={shell} metal={0.8} rough={0.3} />
-        {[-1, 1].map((sx) => (
-          <B key={`hr${sx}`} p={[sx * (w / 2 - 0.08), 1.0, 0]} s={[0.04, 0.04, d - 0.3]} c={BRASS} metal={0.85} rough={0.3} />
-        ))}
-        <B p={[0, 1.0, -d / 2 + 0.14]} s={[w - 0.3, 0.04, 0.04]} c={BRASS} metal={0.85} rough={0.3} />
-        <B p={[0, h / 2, -d / 2 + 0.03]} s={[w, h, 0.05]} c="#2a313c" metal={0.6} rough={0.5} />
-        <Screen p={[0, h - 0.5, -d / 2 + 0.1]} size={[0.8, 0.3]} color={PALETTE.amber} />
-      </StaticBatch>
-      <instancedMesh ref={bars} args={[UNIT_BOX, barMat, GATE_BARS * 2]} frustumCulled={false} />
-    </group>
-  );
-}
+export const ElevatorCar = ElevatorCarGlb;

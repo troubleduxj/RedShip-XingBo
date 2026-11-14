@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CAMERAS, ESCAPE_CAM, FEED_ASPECT, INTERIOR, LAYERS, NEAR_MIN, ROOMS, ROOM_FRONT_Z, ROOM_IDS, camAngles, camRoomX, camRuleErrors, roomShot, roomsOnDeck,
+  CABIN_WIDE_CAM, CAMERAS, ESCAPE_CAM, FEED_ASPECT, INTERIOR, LAYERS, NEAR_MIN, ROOMS, ROOM_FRONT_Z, ROOM_IDS, camAngles, camRoomX, camRuleErrors, deckFloorY, isCrewCabin, roomShot, roomsOnDeck,
   shotNdc, type RoomId, type SafeArea, type Shot, type Vec3,
 } from '../ship.config';
 import {
-  armoryLockParts, camSamples, corridorOuterZ, doorFrames, doorLeafBars, frontCaps, isFrontDoor, isMasked, occluders, roomFrontZ, roomMaskEdges,
+  camSamples, corridorOuterZ, doorFrames, doorLeafBars, frontCaps, isFrontDoor, isMasked, occluders, roomFrontZ, roomMaskEdges,
   sectionAt, segmentBox, shellOfRoom, signDefs, type OccKind, type Occluder,
 } from '../scene/interior/layout';
 
 /**
  * P4 机位规则（p4-plan §2.2）：
- * 1–2. 位置 / 角度：机位在右舷廊道里贴近本舱前脸（gap 0.35–1.1），3/4 对角斜拍（偏航、俯仰、offCenter）；逃生舱坞例外。
+ * 1–2. 位置 / 角度：机位在右舷廊道里贴近本舱前脸（gap 0.35–1.1），3/4 对角斜拍（偏航、俯仰、offCenter）；逃生舱坞例外；住宿舱官方 wide 在门口内侧（CABIN_WIDE_CAM）。
  * 5（P3 保留）. 每个舱室机位到舱内采样点（锚点头部、舱中心、后墙 3 × 3）的视线，在近裁面之后、采样点之前 0.3 m 内：
  *   - 细立柱类（门框立柱 / 门楣 / 门扇栅条 / 端头包边 / 井道框 / 栏杆）合计遮挡 ≤ 10%
  *   - 墙 / Filler / 检修走道、标牌（含 P4 贴横隔墙的舱号牌）：0
@@ -46,7 +46,17 @@ function traceCam(id: RoomId, i: number): RayResult[] {
   const fn: Vec3 = [f[0] / fl, f[1] / fl, f[2] / fl];
   const near = shot.near ?? CAMERAS.near;
   const s = shellOfRoom(ROOMS[id]);
-  return camSamples(id).map((q) => {
+  const yA = deckFloorY('A');
+  const camY = ROOMS[id].cams[i].pos[1];
+  const bal = INTERIOR.balcony;
+  const samples = id !== 'bridge' ? camSamples(id) : camSamples(id).filter((q) => {
+    if (camY >= yA - 0.2) {
+      // Keep only the upper gallery: above the slab and not out in the double-height well / port shell.
+      return q[1] >= yA + 0.25 && q[2] >= bal.z[0] - 0.35 && q[0] >= bal.x[0] - 0.2 && q[0] <= INTERIOR.bridgeCanopyX;
+    }
+    return q[1] < yA + 0.05;
+  });
+  return samples.map((q) => {
     const d = sub(q, shot.pos);
     const depth = d[0] * fn[0] + d[1] * fn[1] + d[2] * fn[2];
     const t0 = Math.min(1, near / depth);
@@ -82,17 +92,17 @@ const FRONT_CAMS = CAMS.filter(([id]) => id !== 'escape_bay');
 
 /** 有角色专属道具的舱（必须有 detail 机位）；餐厅、舰桥沿用多机位 */
 const DETAIL_ROOMS: RoomId[] = [
-  'cabin_zhou', 'cabin_lu', 'cabin_lin', 'cabin_ali', 'cabin_su', 'cabin_chen', 'workshop', 'hydro', 'security', 'nav', 'logistics', 'medbay', 'core', 'mess', 'bridge',
+  'cabin_zhou', 'cabin_lu', 'cabin_lin', 'cabin_ali', 'cabin_su', 'cabin_chen', 'workshop', 'hydro', 'cold_store', 'briefing', 'logistics', 'medbay', 'core', 'mess', 'bridge',
 ];
 
 describe('cameraOcclusion · P4 机位规则 1–2（位置 / 角度）', () => {
-  it('机位计数：A 11 / B 13 / C 14 / V 2（共 40）；每舱 cams[0] 为 wide；有专属道具的舱有 detail', () => {
+  it('机位计数：A 9 / B 15 / C 14 / V 2（共 40）；每舱 cams[0] 为 wide；有专属道具的舱有 detail', () => {
     const count = (d: 'A' | 'B' | 'C' | 'V') => roomsOnDeck(d).reduce((n, r) => n + ROOMS[r].cams.length, 0);
-    expect([count('A'), count('B'), count('C'), count('V')]).toEqual([11, 13, 14, 2]);
+    expect([count('A'), count('B'), count('C'), count('V')]).toEqual([9, 15, 14, 2]);
     expect(CAMS).toHaveLength(40);
     for (const id of ROOM_IDS) {
       expect(ROOMS[id].cams.length, id).toBeGreaterThanOrEqual(1);
-      expect(ROOMS[id].cams.length, id).toBeLessThanOrEqual(3);
+      expect(ROOMS[id].cams.length, id).toBeLessThanOrEqual(id === 'bridge' ? 5 : 3);
       expect(ROOMS[id].cams[0].kind, id).toBe('wide');
     }
     for (const id of DETAIL_ROOMS) expect(ROOMS[id].cams.some((c) => c.kind === 'detail'), id).toBe(true);
@@ -107,9 +117,14 @@ describe('cameraOcclusion · P4 机位规则 1–2（位置 / 角度）', () => 
     const r = ROOMS[id];
     const c = r.cams[i];
     const R = CAMERAS.room;
-    const gap = c.pos[2] - roomFrontZ(r);
-    expect(gap).toBeGreaterThanOrEqual(R.gap[0]);
-    expect(gap).toBeLessThanOrEqual(R.gap[1]);
+    if (isCrewCabin(id) && i === 0) {
+      expect(c.pos[2]).toBeGreaterThanOrEqual(CABIN_WIDE_CAM.minZ);
+      expect(c.pos[2]).toBeLessThanOrEqual(CABIN_WIDE_CAM.maxZ);
+    } else {
+      const gap = c.pos[2] - roomFrontZ(r);
+      expect(gap).toBeGreaterThanOrEqual(R.gap[0]);
+      expect(gap).toBeLessThanOrEqual(R.gap[1]);
+    }
     if (r.deck !== 'V') expect(c.pos[2]).toBeLessThanOrEqual(corridorOuterZ(r.deck as 'A' | 'B' | 'C', c.pos[0]) + 0.6);
     const [x0, x1] = camRoomX(r);
     expect(c.pos[0]).toBeGreaterThanOrEqual(x0 + 0.3);
@@ -245,13 +260,12 @@ describe('cameraOcclusion · 画面中心 60% 区域的细件投影占比 ≤ 5%
     expect(centerCoverage('hydro', legacy, FEED_ASPECT, rendered(legacy), 0.6, 30)).toBeLessThanOrEqual(MAX);
   });
 
-  it('LAYERS.FRONT 上的件 = 前脸端头包边 + 前脸门门框 / 门扇 + 武器库锁灯；舰桥门（不朝镜头）不在其中', () => {
+  it('LAYERS.FRONT 上的件 = 前脸端头包边 + 前脸门门框 / 门扇；舰桥门（不朝镜头）不在其中', () => {
     const front = new Set(OCC.filter((o) => o.front).map((o) => o.id));
     const frames = doorFrames();
     const expected = [
       ...frontCaps().map((c) => c.id),
       ...frames.filter(isFrontDoor).flatMap((f) => [...f.parts.map((p) => p.id), ...doorLeafBars(f, 0).map((_, k) => `leaf:${f.room}:${k}`)]),
-      ...[...armoryLockParts().lamps, ...armoryLockParts().readers].map((_, k) => `armoryLock:${k}`),
     ];
     expect(front).toEqual(new Set(expected));
     const bridge = frames.find((f) => f.room === 'bridge')!;

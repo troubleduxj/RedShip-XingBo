@@ -30,6 +30,25 @@ art/ship/renders/**/*.png
 # ---- 工作流截图（数量多，体积大）----
 .agents/screenshots/
 
+# ---- 本地生成物（采集 / 渲染 / 截图，可重新生成，不入库）----
+promo/capture/
+promo/out/
+output/
+art/ship/interior_v2/qa/
+starliner_sl6/_inspect/
+starliner_sl6/_qa/
+starliner_sl6/preview/
+
+# ---- AI 代理工具的本地状态 ----
+.claude/
+.kiro/
+.playwright-cli/
+
+# ---- 迭代备份文件 ----
+*.bak
+*.bak-*
+*.orig
+
 # ---- 系统与编辑器 ----
 Thumbs.db
 .DS_Store

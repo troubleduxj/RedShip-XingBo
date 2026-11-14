@@ -49,14 +49,14 @@ schedule:
                     rest_rooms: [workshop, mess, cabin_zhou], cabin: cabin_zhou}
     lin_zhiwan:    {work_rooms: [medbay], duty_room: medbay,
                     rest_rooms: [hydro, mess, cabin_lin], cabin: cabin_lin}
-    su_yan:        {work_rooms: [nav, bridge, dome], duty_room: bridge,
-                    rest_rooms: [dome, nav, cabin_su], cabin: cabin_su}
-    a_li:          {work_rooms: [hydro, galley], duty_room: hydro,
+    su_yan:        {work_rooms: [bridge], duty_room: bridge,
+                    rest_rooms: [bridge, mess, cabin_su], cabin: cabin_su}
+    a_li:          {work_rooms: [hydro, mess], duty_room: hydro,
                     rest_rooms: [hydro, mess, cabin_ali], cabin: cabin_ali}
-    chen_mo:       {work_rooms: [logistics, galley], duty_room: logistics,
+    chen_mo:       {work_rooms: [logistics, mess, cold_store], duty_room: logistics,
                     rest_rooms: [mess, logistics, cabin_chen], cabin: cabin_chen}
-    lu_ye:         {work_rooms: [security, armory], duty_room: security,
-                    rest_rooms: [security, dome, cabin_lu], cabin: cabin_lu}
+    lu_ye:         {work_rooms: [briefing], duty_room: briefing,
+                    rest_rooms: [briefing, gym, cabin_lu], cabin: cabin_lu}
   night_watch:                       # 每舰日 1 人把 sleep 时段改为 duty @ duty_room（按舰日轮换）
     intent: sleep
     roster: [lu_ye, su_yan, chen_mo, zhou_shenxing]
@@ -65,7 +65,7 @@ schedule:
     - {tier: high, intents: [rest], to_intent: rest, to_room: cabin}
   event:
     linger_rounds: 1                 # 事件结算后 actor 继续留在事件舱的回合数
-    fallback_rooms: {armory: security, vault: security, escape_bay: logistics}
+    fallback_rooms: {vault: briefing, escape_bay: logistics, landing_bay: logistics}
     fallback_default: mess           # 其他不可进的舱改去这里
 
 lines:

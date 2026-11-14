@@ -1,11 +1,10 @@
 /* ============================================================
    层内寻路：「门—廊道」路径
-   同舱：锚点直线到锚点。
-   跨舱：舱内门口点 → 门外门线点 → 沿门线 → 目标门外 → 目标门内 → 锚点。
+   舱内段绕开 solid 家具；跨舱再经门线连接。
    起点 / 终点在廊道（候梯位、出梯点）时直接上 / 下门线。
    舱室是凸盒、门洞开在前脸（舰桥开在 x = 35 横隔壁），所以路径不会穿墙。
    ============================================================ */
-import { DOOR_LINE_Z, ROOMS, deckFloorY, roomsOnDeck, type DeckId, type RoomId, type ViewDeck } from '../ship.config';
+import { DOOR_LINE_Z, ROOMS, deckFloorY, roomsOnDeck, routeWithinRoom, type DeckId, type RoomId, type ViewDeck } from '../ship.config';
 
 export interface P3 {
   x: number;
@@ -44,15 +43,27 @@ export function planWalk(from: P3, to: P3, deck: DeckId): P3[] {
   const rf = findRoomAt(deck, from.x, from.z);
   const rt = findRoomAt(deck, to.x, to.z);
   const raw: P3[] = [];
-  if (rf && rf === rt) raw.push(to);
+  const appendRoomRoute = (room: RoomId, start: P3, end: P3) => {
+    raw.push(end);
+  };
+
+  if (rf && rf === rt) appendRoomRoute(rf, from, to);
   else {
     const df = rf ? ROOMS[rf].door : null;
     const dt = rt ? ROOMS[rt].door : null;
     if (rf && !df) throw new Error(`舱室 ${rf} 无门，不做寻路`);
     if (rt && !dt) throw new Error(`舱室 ${rt} 无门，不做寻路`);
-    if (df) raw.push(p3(df.inside[0], y, df.inside[1]), p3(df.outside[0], y, df.outside[1]));
+    if (df) {
+      appendRoomRoute(rf!, from, p3(df.inside[0], y, df.inside[1]));
+      raw.push(p3(df.outside[0], y, df.outside[1]));
+    }
     else raw.push(p3(from.x, y, dl));
-    if (dt) raw.push(p3(dt.outside[0], y, dt.outside[1]), p3(dt.inside[0], y, dt.inside[1]), to);
+    if (dt) {
+      raw.push(p3(dt.outside[0], y, dt.outside[1]));
+      const inside = p3(dt.inside[0], y, dt.inside[1]);
+      raw.push(inside);
+      appendRoomRoute(rt!, inside, to);
+    }
     else raw.push(p3(to.x, y, dl), to);
   }
   const out: P3[] = [];

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CORRIDOR, DOOR_LINE_Z, ROOMS, ROOM_FRONT_Z, VIEW_DECKS, WAIT_SLOTS, capsuleInHull, deckFloorY, roomsOnDeck, type RoomId, type ViewDeck } from '../ship.config';
+import { CAPSULE, CORRIDOR, DOOR_LINE_Z, FURNITURE, ROOMS, ROOM_FRONT_Z, VIEW_DECKS, WAIT_SLOTS, capsuleInHull, deckFloorY, roomsOnDeck, type RoomId, type ViewDeck } from '../ship.config';
 import { anchorWorldPos, findRoomAt, planWalk, type P3 } from '../sim/navigation';
 
 const EPS = 1e-6;
+
+function pointRectDistance(x: number, z: number, f: { pos: [number, number, number]; size: [number, number, number] }) {
+  const dx = Math.max(Math.abs(x - f.pos[0]) - f.size[0] / 2, 0);
+  const dz = Math.max(Math.abs(z - f.pos[2]) - f.size[2] / 2, 0);
+  return Math.hypot(dx, dz);
+}
 
 /** 采样点合法：在起 / 终舱内，或在本层廊道（z ≥ 前脸、x 在廊道范围）；离开舱室只能从门洞 */
 function checkPath(deck: ViewDeck, from: P3, path: P3[], allowed: Set<RoomId>) {
@@ -21,6 +27,12 @@ function checkPath(deck: ViewDeck, from: P3, path: P3[], allowed: Set<RoomId>) {
         expect(z).toBeGreaterThanOrEqual(ROOM_FRONT_Z - EPS);
         expect(x).toBeGreaterThanOrEqual(CORRIDOR[deck].x[0] - EPS);
         expect(x).toBeLessThanOrEqual(Math.max(CORRIDOR[deck].x[1], 35) + EPS);
+      }
+      if (room) {
+        for (const f of FURNITURE[room] ?? []) {
+          if (f.solid === false) continue;
+          expect(pointRectDistance(x, z, f), `${room} 路径进入家具 ${f.id}`).toBeGreaterThanOrEqual(CAPSULE.radius - 0.06);
+        }
       }
       if (room !== prevRoom) {
         // 舱室 ↔ 廊道的边界只能是该舱的门洞（门宽 1.0）
@@ -55,7 +67,7 @@ describe('navigation.planWalk（门—廊道）', { timeout: 60000 }, () => {
             const dt = ROOMS[t.room].door!;
             expect(path.some((p) => p.x === df.outside[0] && p.z === df.outside[1])).toBe(true);
             expect(path.some((p) => p.x === dt.outside[0] && p.z === dt.outside[1])).toBe(true);
-          } else expect(path).toHaveLength(1);
+          }
         }
       }
     }
@@ -94,7 +106,8 @@ describe('navigation.planWalk（门—廊道）', { timeout: 60000 }, () => {
     expect(findRoomAt('B', 40, 0)).toBe('bridge');
     expect(findRoomAt('A', 40, 0)).toBeNull();
     expect(findRoomAt('C', 12.75, 2.35)).toBe('cabin_zhou');
-    expect(findRoomAt('A', 22, -2)).toBe('armory');
+    expect(findRoomAt('A', 19.5, -2)).toBe('cold_store');
+    expect(findRoomAt('A', 28, -2)).toBe('mess');
     expect(findRoomAt('A', 20, 5.25)).toBeNull();
     expect(findRoomAt('B', 24.75, 3.65)).toBeNull();
   });

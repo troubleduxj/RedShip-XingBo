@@ -29,10 +29,10 @@ function BoltedDeck({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1
 }
 
 export function SecurityV2() {
-  const con = furnLocal('security', 'console');
-  const post = furnLocal('security', 'gate_post');
-  const f = roomFrame('security');
-  const wallZ = backLocal('security', [-1.6, 1.6], [1.0, 2.4]);
+  const con = furnLocal('briefing', 'console');
+  const post = furnLocal('briefing', 'gate_post');
+  const f = roomFrame('briefing');
+  const wallZ = backLocal('briefing', [-1.6, 1.6], [1.0, 2.4]);
   const spanX = f.x[1] - f.x[0] - 0.35;
   const hatchX = 19.3 - f.o[0];
   const hatchY = f.h - 0.06;

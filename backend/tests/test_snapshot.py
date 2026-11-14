@@ -275,7 +275,7 @@ def test_hashes_are_canonical(event_preview, cfg_m2, llm_cfg):
 def test_default_llm_yaml_loads(cfg_m2, llm_cfg):
     assert llm_cfg.provider == "mock" and llm_cfg.base_url is None and llm_cfg.api_key_env is None
     labels = llm_cfg.raw["narrative"]["room_labels"]
-    assert set(labels) == set(cfg_m2.params["world"]["room_ids"]) and len(labels) == 23
+    assert set(labels) == set(cfg_m2.params["world"]["room_ids"])
     with pytest.raises(TypeError):
         llm_cfg.raw["provider"] = "openai"
 

@@ -238,10 +238,10 @@ describe('walkTimeScale / turnToward / crewAnimRate', () => {
     expect(crewAnimRate(ID, [CUTAWAY_SHOT], snap, 'cutaway')).toBe(wide);
     expect(crewAnimRate(ID, [deckShotState('B')], snap, 'cutaway')).toBe(wide);
     expect(crewAnimRate(ID, [deckShotState('A')], snap, 'cutaway')).toBe(far);
-    expect(crewAnimRate(ID, [roomShotState('galley', 0)], snap, 'cutaway')).toBe(far);
+    expect(crewAnimRate(ID, [roomShotState('cold_store', 0)], snap, 'cutaway')).toBe(far);
     expect(crewAnimRate(ID, [followShotState('lu_ye')], snap, 'cutaway')).toBe(far);
-    expect(crewAnimRate(ID, [roomShotState('galley', 0), deckShotState('B'), roomShotState('bridge', 0)], snap, 'cutaway')).toBe(wide);
-    expect(crewAnimRate(ID, [roomShotState('galley', 0), roomShotState('mess', 0), CUTAWAY_SHOT], snap, 'cutaway')).toBe(close);
+    expect(crewAnimRate(ID, [roomShotState('cold_store', 0), deckShotState('B'), roomShotState('bridge', 0)], snap, 'cutaway')).toBe(wide);
+    expect(crewAnimRate(ID, [roomShotState('cold_store', 0), roomShotState('mess', 0), CUTAWAY_SHOT], snap, 'cutaway')).toBe(close);
     expect(6 * wide).toBeLessThanOrEqual(150);
   });
 });

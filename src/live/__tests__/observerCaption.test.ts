@@ -112,7 +112,7 @@ describe('observer captions', () => {
     });
     const cursor = new ObserverCaptionCursor();
     const first = getObserverCaption(state, 1760000000123, cursor);
-    expect(first).toMatchObject({ kind: 'crew', speaker: '轮值安排', text: '周慎行的当前安排：餐厅 · 用餐。' });
+    expect(first).toMatchObject({ kind: 'crew', speaker: '轮值安排', text: '周慎行的当前安排：厨餐合一 · 用餐。' });
     expect(getObserverCaption(state, first.expiresAt!, cursor).text).toBe('林知晚的当前安排：医疗舱 · 事件处理。');
   });
 

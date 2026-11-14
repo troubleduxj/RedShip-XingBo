@@ -1,5 +1,5 @@
 {
-  "sealed": ["vault", "escape_bay"],
+  "sealed": ["vault", "escape_bay", "landing_bay"],
   "private": {
     "cabin_zhou": "zhou_shenxing",
     "cabin_lu": "lu_ye",
@@ -8,7 +8,5 @@
     "cabin_su": "su_yan",
     "cabin_chen": "chen_mo"
   },
-  "restricted": {
-    "armory": ["lu_ye"]
-  }
+  "restricted": {}
 }

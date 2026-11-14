@@ -21,16 +21,16 @@ export interface CrewDef {
 export const CREW: CrewDef[] = [
   { id: 'zhou_shenxing', name: '周慎行', short: '老周', role: '总运维工程师', color: '#F0B429', homeRooms: ['engine_control', 'workshop', 'core'] },
   { id: 'lin_zhiwan', name: '林知晚', role: '首席医疗官', color: '#5EEAD4', homeRooms: ['medbay'] },
-  { id: 'su_yan', name: '苏砚', role: '导航官', color: '#A78BFA', homeRooms: ['nav', 'bridge', 'dome'] },
+  { id: 'su_yan', name: '苏砚', role: '导航官', color: '#A78BFA', homeRooms: ['bridge'] },
   { id: 'a_li', name: '阿荔', role: '生态官', color: '#A3E635', homeRooms: ['hydro'] },
   { id: 'chen_mo', name: '陈默', role: '后勤官', color: '#94A3B8', homeRooms: ['logistics'] },
-  { id: 'lu_ye', name: '陆野', role: '安保官', color: '#7DD3FC', homeRooms: ['security', 'armory'] },
+  { id: 'lu_ye', name: '陆野', role: '安保官', color: '#7DD3FC', homeRooms: ['briefing'] },
 ];
 
 export const CREW_BY_ID: Record<CrewId, CrewDef> = Object.fromEntries(CREW.map((c) => [c.id, c])) as Record<CrewId, CrewDef>;
 
 /** 公共舱室 */
-export const PUBLIC_ROOMS: RoomId[] = ['mess', 'hydro', 'dome', 'galley', 'washroom'];
+export const PUBLIC_ROOMS: RoomId[] = ['mess', 'hydro', 'gym', 'briefing', 'cold_store'];
 
 /** 船员 → 自己的居住舱 */
 export const CABIN_OF: Record<CrewId, RoomId> = Object.fromEntries(CABINS.map((c) => [c.who, c.id])) as Record<CrewId, RoomId>;
@@ -48,7 +48,7 @@ export const CREW_BODY = {
   walkSpeed: 1.6,
   /**
    * 到达锚点后的驻留时间区间 s。单轿厢每停一站约 9 s（行程 4 s + 开关门 / 上下客 / 停留），
-   * [20, 45] 时 seed 1 / 3 候梯 p90 为 22.6 / 20.5 s，调到 [40, 75] 后 5 个种子 p90 ≤ 16.5 s（FEAT-001 findings）
+   * [20, 45] 时 seed 1 / 3 候梯 p90 为 22.6 / 20.5 s，调到 [40, 75] 后 5 个种子 p90 ≤ 16.5 s（FEAT-001 findings）。
    */
   dwell: [40, 75] as [number, number],
   /** 开场首次出发前的驻留区间 s（让直播一开始就有人走动） */
@@ -75,7 +75,7 @@ export const CREW_DIRECTIVE = {
     rest: ['seat', 'stand'],
     event: ['stand', 'console', 'seat'],
   } as Record<CrewIntent, AnchorKind[]>,
-  overflow: { mess: 'galley' } as Partial<Record<RoomId, RoomId>>,
+  overflow: { mess: 'gym' } as Partial<Record<RoomId, RoomId>>,
   /** 目标舱及溢出舱都没有空锚点时，原地再等多少 s 重试 */
   retry: 2,
 };

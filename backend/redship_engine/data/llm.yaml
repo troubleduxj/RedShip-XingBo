@@ -72,20 +72,18 @@ narrative:
     engine_control: 轮机控制室
     workshop: 维修工坊
     hydro: 生态中庭
-    security: 安保室
-    armory: 武器库
-    dome: 观星舱
-    nav: 导航与「薪」核心
+    cold_store: 食品冷藏
+    gym: 锻炼舱
+    briefing: 安保 · 武器 · 值更
+    landing_bay: 登陆艇坞
     bridge: 舰桥
     core: 聚变核心
     logistics: 后勤库与气闸
     medbay: 医疗舱
-    galley: 厨房
-    mess: 餐厅与誓约墙
+    mess: 厨餐合一
     cabin_zhou: 老周居住舱
     cabin_lu: 陆野居住舱
     cabin_lin: 林知晚居住舱
-    washroom: 公共卫浴
     cabin_ali: 阿荔居住舱
     cabin_su: 苏砚居住舱
     cabin_chen: 陈默居住舱

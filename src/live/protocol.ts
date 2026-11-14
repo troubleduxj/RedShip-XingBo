@@ -15,9 +15,9 @@ export const PROTOCOL_VERSION = 1;
 export const ENUMS = {
   crew_id: ['zhou_shenxing', 'lin_zhiwan', 'su_yan', 'a_li', 'chen_mo', 'lu_ye'],
   room_id: [
-    'engine_control', 'workshop', 'hydro', 'security', 'armory', 'dome', 'nav', 'bridge',
-    'core', 'logistics', 'medbay', 'galley', 'mess',
-    'cabin_zhou', 'cabin_lu', 'cabin_lin', 'washroom', 'cabin_ali', 'cabin_su', 'cabin_chen',
+    'engine_control', 'workshop', 'hydro', 'cold_store', 'gym', 'briefing', 'landing_bay', 'bridge',
+    'core', 'logistics', 'medbay', 'mess',
+    'cabin_zhou', 'cabin_lu', 'cabin_lin', 'cabin_ali', 'cabin_su', 'cabin_chen',
     'escape_bay', 'vault',
   ],
   intent: ['work', 'rest', 'meal', 'sleep', 'duty', 'event'],

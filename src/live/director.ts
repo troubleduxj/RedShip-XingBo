@@ -153,7 +153,7 @@ function altShots(room: RoomId | null): ShotState[] {
   return out;
 }
 
-const GENERIC: ShotState[] = [CUTAWAY_SHOT, deckShotState('A'), deckShotState('B'), deckShotState('C'), roomShotState('mess', 0), roomShotState('hydro', 0), BRIDGE_SHOT, roomShotState('dome', 0)];
+const GENERIC: ShotState[] = [CUTAWAY_SHOT, deckShotState('A'), deckShotState('B'), deckShotState('C'), roomShotState('mess', 0), roomShotState('hydro', 0), BRIDGE_SHOT, roomShotState('gym', 0)];
 
 /** 按 order 依次保留，重复的那一路换成 fillers 里第一个未用的机位 */
 function dedupe(feeds: ShotState[], order: FeedSlot[], fillers: ShotState[]): Feeds {

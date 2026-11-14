@@ -26,53 +26,51 @@ import {
 } from '../ship.config';
 
 /**
- * 甲板规格（art/ship/xingbo_v4_decks.md v4.3）逐行转写；Y → z 已换算（z = −Y），
+ * 甲板规格（art/ship/xingbo_v4_decks.md v4.5）逐行转写；Y → z 已换算（z = −Y），
  * y 为竖向范围（挑高舱跨两层），deck 为门 / 锚点所在层。
  */
 const SPEC: [RoomId, DeckId, [number, number], [number, number], [number, number], CrewId | null, Access][] = [
   ['engine_control', 'A', [1, 5], [-6.5, 4.9], [1.8, 5.0], 'zhou_shenxing', 'open'],
   ['workshop', 'A', [5, 9], [-6.5, 4.9], [1.8, 5.0], 'zhou_shenxing', 'open'],
   ['hydro', 'A', [11, 17.5], [-6.5, 4.9], [1.8, 5.0], 'a_li', 'public'],
-  ['security', 'A', [17.5, 21], [-6.5, 4.9], [1.8, 5.0], 'lu_ye', 'open'],
-  ['armory', 'A', [21, 23.5], [-6.5, 4.9], [1.8, 5.0], 'lu_ye', 'restricted'],
-  ['dome', 'A', [26, 29.5], [-6.5, 4.9], [1.8, 5.0], 'su_yan', 'public'],
-  ['nav', 'A', [29.5, 35], [-6.5, 4.9], [1.8, 5.0], 'su_yan', 'open'],
+  ['cold_store', 'A', [17.5, 21.5], [-6.5, 4.9], [1.8, 5.0], 'chen_mo', 'public'],
+  ['mess', 'A', [25.1, 35], [-6.5, 4.9], [1.8, 5.0], null, 'public'],
   ['bridge', 'B', [35, 45], [-6.5, 6.5], [-1.4, 5.0], 'su_yan', 'open'],
   ['core', 'B', [1, 9], [-6.5, 4.9], [-4.6, 1.8], 'zhou_shenxing', 'open'],
-  ['logistics', 'B', [11, 17.5], [-6.5, 4.9], [-1.4, 1.8], 'chen_mo', 'open'],
-  ['medbay', 'B', [17.5, 23.5], [-6.5, 4.9], [-1.4, 1.8], 'lin_zhiwan', 'open'],
-  ['galley', 'B', [26, 29], [-6.5, 4.9], [-1.4, 1.8], null, 'public'],
-  ['mess', 'B', [29, 35], [-6.5, 4.9], [-1.4, 1.8], null, 'public'],
+  ['logistics', 'B', [11, 17.0], [-6.5, 4.9], [-1.4, 1.8], 'chen_mo', 'open'],
+  ['medbay', 'B', [17.0, 21.5], [-6.5, 4.9], [-1.4, 1.8], 'lin_zhiwan', 'open'],
+  ['gym', 'B', [25.1, 29.6], [-6.5, 4.9], [-1.4, 1.8], null, 'public'],
+  ['briefing', 'B', [29.6, 35], [-6.5, 4.9], [-1.4, 1.8], 'lu_ye', 'public'],
   ['cabin_zhou', 'C', [11, 14.5], [0.9, 4.9], [-4.6, -1.4], 'zhou_shenxing', 'private'],
   ['cabin_lu', 'C', [14.5, 18], [0.9, 4.9], [-4.6, -1.4], 'lu_ye', 'private'],
   ['cabin_lin', 'C', [18, 21.5], [0.9, 4.9], [-4.6, -1.4], 'lin_zhiwan', 'private'],
-  ['washroom', 'C', [21.5, 23.5], [0.9, 4.9], [-4.6, -1.4], null, 'public'],
-  ['cabin_ali', 'C', [26, 29.1], [0.9, 4.9], [-4.6, -1.4], 'a_li', 'private'],
-  ['cabin_su', 'C', [29.1, 32.2], [0.9, 4.9], [-4.6, -1.4], 'su_yan', 'private'],
-  ['cabin_chen', 'C', [32.2, 35.3], [0.9, 4.9], [-4.6, -1.4], 'chen_mo', 'private'],
-  ['escape_bay', 'C', [13, 18.5], [-6.5, -2.1], [-4.6, -1.4], null, 'sealed'],
+  ['cabin_ali', 'C', [25.1, 28.6], [0.9, 4.9], [-4.6, -1.4], 'a_li', 'private'],
+  ['cabin_su', 'C', [28.6, 32.1], [0.9, 4.9], [-4.6, -1.4], 'su_yan', 'private'],
+  ['cabin_chen', 'C', [32.1, 35.6], [0.9, 4.9], [-4.6, -1.4], 'chen_mo', 'private'],
+  ['escape_bay', 'C', [13, 18.5], [-6.5, -0.7], [-4.6, -1.4], null, 'sealed'],
+  ['landing_bay', 'C', [22.0, 35.6], [-6.5, 0.9], [-4.6, -1.4], null, 'sealed'],
   ['vault', 'V', [12, 26], [-4, 4], [-6.8, -4.75], null, 'sealed'],
 ];
 
 /** 门中心 x（p3-plan §3） */
 const DOOR_X: Partial<Record<RoomId, number>> = {
-  engine_control: 3.0, workshop: 7.6, hydro: 14.2, security: 19.6, armory: 21.9, dome: 28.4, nav: 31.0, core: 6.8, logistics: 15.8,
-  medbay: 20.5, galley: 28.2, mess: 30.4, cabin_zhou: 12.0, cabin_lu: 15.5, cabin_lin: 19.0, washroom: 22.2,
-  cabin_ali: 28.3, cabin_su: 30.0, cabin_chen: 33.1, bridge: 35,
+  engine_control: 3.0, workshop: 7.6, hydro: 14.2, cold_store: 19.5, mess: 31.0, core: 6.8, logistics: 15.8,
+  medbay: 20.5, gym: 27.1, briefing: 32.2, cabin_zhou: 12.0, cabin_lu: 15.5, cabin_lin: 19.0,
+  cabin_ali: 27.0, cabin_su: 30.0, cabin_chen: 33.8, bridge: 35,
 };
 
 function withExtra(room: RoomId, f: FurnDef): Partial<Record<RoomId, FurnDef[]>> {
   return { ...FURNITURE, [room]: [...(FURNITURE[room] ?? []), f] };
 }
 
-describe('ship.config · 甲板规格逐项一致（v4.3）', () => {
+describe('ship.config · 甲板规格逐项一致（v4.5）', () => {
   it('配置校验无错误', () => {
     expect(validateShipConfig()).toEqual([]);
   });
 
-  it('RoomId 全集 = 规格表（22 + 火种库）', () => {
+  it('RoomId 全集 = 规格表（20 间）', () => {
     expect([...ROOM_IDS].sort()).toEqual(SPEC.map((s) => s[0]).sort());
-    expect(ROOM_IDS).toHaveLength(22);
+    expect(ROOM_IDS).toHaveLength(20);
   });
 
   it.each(SPEC)('%s：层 %s、x %j、z %j、y %j、主人 %s、%s', (id, deck, x, z, y, owner, access) => {
@@ -95,32 +93,34 @@ describe('ship.config · 甲板规格逐项一致（v4.3）', () => {
     // A 由 5.35 微调 −0.1（船壳净空，见 FEAT-001 findings）
     expect(DOOR_LINE_Z).toEqual({ A: 5.25, B: 6.05, C: 5.25 });
     expect(WAIT_Z).toEqual({ A: 5.25, B: 5.3, C: 5.25 });
-    expect(CORRIDOR).toEqual({ A: { x: [1, 35] }, B: { x: [1, 35] }, C: { x: [11, 35.3] } });
+    expect(CORRIDOR).toEqual({ A: { x: [1, 35] }, B: { x: [1, 35] }, C: { x: [11, 35.6] } });
   });
 
-  it('井道 x 23.5 → 26、z 2.4 → 4.9；爬梯 x 9 → 11 贯通三层', () => {
-    expect(SHAFT_BOX.x).toEqual([23.5, 26]);
+  it('井道 x 22.6 → 25.1、z 2.4 → 4.9；爬梯 x 9 → 11 贯通三层；安全爬梯 21.5 → 22.6', () => {
+    expect(SHAFT_BOX.x).toEqual([22.6, 25.1]);
     expect(SHAFT_BOX.z).toEqual([2.4, 4.9]);
+    const safety = FILLERS.find((f) => f.id === 'safety_ladder')!;
+    expect(safety.x).toEqual([21.5, 22.6]);
+    expect(safety.z).toEqual([2.4, 4.9]);
     const ladder = FILLERS.find((f) => f.id === 'ladder')!;
     expect(ladder.x).toEqual([9, 11]);
     expect(ladder.y[0]).toBeLessThanOrEqual(DECKS.C.y[0]);
     expect(ladder.y[1]).toBeGreaterThanOrEqual(DECKS.A.y[1]);
   });
 
-  it('居住舱：船尾 3 间 3.5 × 4，船首 3 间 3.1 × 4（v4.3）', () => {
+  it('居住舱：六间均为 3.5 × 4（v4.5）', () => {
     for (const c of CABINS) {
       const r = ROOMS[c.id];
-      const w = r.x[1] - r.x[0];
-      expect(w).toBeCloseTo(r.x[0] < 24 ? 3.5 : 3.1, 9);
+      expect(r.x[1] - r.x[0]).toBeCloseTo(3.5, 9);
       expect(r.z[1] - r.z[0]).toBeCloseTo(4, 9);
     }
-    expect(CABINS.filter((c) => ROOMS[c.id].x[0] < 24)).toHaveLength(3);
+    expect(CABINS).toHaveLength(6);
   });
 
   it('前起落架舱位于舰桥地板之下、居住舱之前（v4.3）', () => {
     const bay = FILLERS.find((f) => f.id === 'nose_gear_bay')!;
     // 甲板规格 v4.3（10-05 实测）：收起舱体 X 35.43 → 41.11、Y ±1.6 → ±4.8、舱顶 Z −1.6
-    expect(bay.x).toEqual([35.43, 41.11]);
+    expect(bay.x).toEqual([35.63, 41.31]);
     expect(bay.z).toEqual([1.6, 4.8]);
     expect(bay.y[1]).toBe(-1.6);
     expect(bay.x[0]).toBeGreaterThan(ROOMS.cabin_chen.x[1]);
@@ -138,14 +138,14 @@ describe('ship.config · 结构约束', () => {
       }
   });
 
-  it('门在前脸上、离 x 边界 ≥ 0.6，候梯区 x 22.75 → 27.5 内没有门', () => {
+  it('门在前脸上、离 x 边界 ≥ 0.6，候梯区 x 21.6 → 26.5 内没有门', () => {
     for (const id of ROOM_IDS) {
       const d = ROOMS[id].door;
       if (!d || d.axis !== 'z') continue;
       expect(d.z).toBe(4.9);
       expect(d.x - ROOMS[id].x[0]).toBeGreaterThanOrEqual(0.6 - 1e-9);
       expect(ROOMS[id].x[1] - d.x).toBeGreaterThanOrEqual(0.6 - 1e-9);
-      expect(d.x + 0.5 <= 22.75 || d.x - 0.5 >= 27.5, id).toBe(true);
+      expect(d.x + 0.5 <= 21.6 || d.x - 0.5 >= 26.5, id).toBe(true);
     }
     expect(ROOMS.bridge.door).toMatchObject({ x: 35, z: DOOR_LINE_Z.B, axis: 'x' });
   });
@@ -196,7 +196,7 @@ describe('ship.config · 结构约束', () => {
     expect(roomCamId('core', 1)).toBe('CAM-B-02');
     expect(roomCamId('vault', 0)).toBe('CAM-V-01');
     expect(roomCamId('vault', 1)).toBe('CAM-V-02');
-    expect(roomCamId('mess', 0)).toBe('CAM-B-09');
+    expect(roomCamId('mess', 0)).toBe('CAM-A-08');
     expect(roomCamId('cabin_zhou', 1)).toBe('CAM-C-02');
     expect(roomCamId('bridge', 0)).toBe('CAM-B-11');
     expect(roomCamId('hydro', 0)).toBe('CAM-A-04');
@@ -211,12 +211,12 @@ describe('船员与禁入规则', () => {
     expect(home).toEqual({
       zhou_shenxing: ['engine_control', 'workshop', 'core'],
       lin_zhiwan: ['medbay'],
-      su_yan: ['nav', 'bridge', 'dome'],
+      su_yan: ['bridge'],
       a_li: ['hydro'],
       chen_mo: ['logistics'],
-      lu_ye: ['security', 'armory'],
+      lu_ye: ['briefing'],
     });
-    expect(PUBLIC_ROOMS).toEqual(['mess', 'hydro', 'dome', 'galley', 'washroom']);
+    expect(PUBLIC_ROOMS).toEqual(['mess', 'hydro', 'gym', 'briefing', 'cold_store']);
     expect(CREW_BODY.pools).toEqual({ home: 0.5, public: 0.3, cabin: 0.2 });
     for (const c of CREW) {
       expect(ROOMS[CABIN_OF[c.id]].owner).toBe(c.id);
@@ -227,12 +227,13 @@ describe('船员与禁入规则', () => {
     }
   });
 
-  it('canEnter：别人的居住舱、vault、escape_bay 不可进；armory 只有 lu_ye', () => {
+  it('canEnter：别人的居住舱、vault、escape_bay、landing_bay 不可进；briefing 全员可进', () => {
     for (const c of CREW) {
       for (const cab of CABINS) expect(canEnter(c.id, cab.id)).toBe(cab.who === c.id);
       expect(canEnter(c.id, 'vault')).toBe(false);
       expect(canEnter(c.id, 'escape_bay')).toBe(false);
-      expect(canEnter(c.id, 'armory')).toBe(c.id === 'lu_ye');
+      expect(canEnter(c.id, 'landing_bay')).toBe(false);
+      expect(canEnter(c.id, 'briefing')).toBe(true);
     }
   });
 });
@@ -245,12 +246,12 @@ describe('家具布局 checkLayout', () => {
   });
 
   it('反例：锚点被家具覆盖', () => {
-    const errs = checkLayout(ROOMS, withExtra('galley', { id: 'bad_box', pos: [27.2, -1.4, -2.4], size: [1, 1, 1] }), WAIT_SLOTS);
+    const errs = checkLayout(ROOMS, withExtra('mess', { id: 'bad_box', pos: [27.2, 1.8, -2.4], size: [1, 1, 1] }), WAIT_SLOTS);
     expect(errs.some((e) => e.includes('galley_stove') && e.includes('锚点位于'))).toBe(true);
   });
 
   it('反例：锚点到门口的通道被挡', () => {
-    const errs = checkLayout(ROOMS, withExtra('mess', { id: 'bad_crate', pos: [31.0, -1.4, 1.6], size: [0.8, 1, 0.6] }), WAIT_SLOTS);
+    const errs = checkLayout(ROOMS, withExtra('mess', { id: 'bad_crate', pos: [30.05, 1.8, 0.7], size: [9.6, 1, 0.8] }), WAIT_SLOTS);
     expect(errs.some((e) => e.includes('通道被家具 mess/bad_crate'))).toBe(true);
   });
 
@@ -263,7 +264,7 @@ describe('家具布局 checkLayout', () => {
   });
 
   it('反例：候梯位被占用', () => {
-    const slots = { ...WAIT_SLOTS, B: WAIT_SLOTS.B.map((w, i) => (i === 0 ? ([28.6, w[1], 0.4] as typeof w) : w)) };
+    const slots = { ...WAIT_SLOTS, B: WAIT_SLOTS.B.map((w, i) => (i === 0 ? ([29.7, w[1], 1.8] as typeof w) : w)) };
     const errs = checkLayout(ROOMS, FURNITURE, slots);
     expect(errs.some((e) => e.includes('候梯位 0'))).toBe(true);
   });
@@ -272,7 +273,7 @@ describe('家具布局 checkLayout', () => {
 describe('电梯站位', () => {
   it('电梯参数（§5）', () => {
     expect(ELEVATOR).toMatchObject({ speed: 1.2, accel: 0.8, dwell: 1.5, doorRate: 1.25, boardTimeout: 6, boardStagger: 0.5, capacity: 6 });
-    expect(ELEVATOR.car).toEqual({ w: 2.4, h: 3.0, d: 2.4, x: 24.75, z: 3.65 });
+    expect(ELEVATOR.car).toEqual({ w: 2.4, h: 3.0, d: 2.4, x: 23.85, z: 3.65 });
   });
 
   it('轿厢在井道内；RIDE_SLOTS 胶囊整体在轿厢内，两两间距 ≥ 0.8', () => {
@@ -288,15 +289,16 @@ describe('电梯站位', () => {
       expect(Math.abs(z - c.z) + R).toBeLessThanOrEqual(c.d / 2 + 1e-9);
     }
     for (let i = 0; i < 6; i++) {
-      expect(RIDE_SLOTS[i][2]).toBeCloseTo(i < 3 ? 3.25 : 4.05, 9);
+      expect(RIDE_SLOTS[i][0]).toBeCloseTo(ELEVATOR.car.x + (i % 2 === 0 ? -0.4 : 0.4), 9);
+      expect(RIDE_SLOTS[i][2]).toBeCloseTo(ELEVATOR.car.z + [-0.8, 0, 0.8][Math.floor(i / 2)], 9);
       for (let j = i + 1; j < 6; j++) expect(Math.hypot(RIDE_SLOTS[i][0] - RIDE_SLOTS[j][0], RIDE_SLOTS[i][2] - RIDE_SLOTS[j][2])).toBeGreaterThanOrEqual(0.8 - 1e-9);
     }
   });
 
-  it('WAIT_SLOTS：x = 24.75 + [−0.8, 0, 0.8, −1.6, 1.6, 2.4]，z = WAIT_Z，两两 ≥ 0.8，在廊道里', () => {
+  it('WAIT_SLOTS：x = car.x + [−0.8, 0, 0.8, −1.6, 1.6, 2.4]，z = WAIT_Z，两两 ≥ 0.8，在廊道里', () => {
     for (const d of VIEW_DECKS) {
       const s = WAIT_SLOTS[d];
-      expect(s.map((w) => +(w[0] - 24.75).toFixed(6))).toEqual([-0.8, 0, 0.8, -1.6, 1.6, 2.4]);
+      expect(s.map((w) => +(w[0] - ELEVATOR.car.x).toFixed(6))).toEqual([-0.8, 0, 0.8, -1.6, 1.6, 2.4]);
       for (const w of s) {
         expect(w[2]).toBe(WAIT_Z[d]);
         expect(w[1]).toBe(DECKS[d].y[0]);

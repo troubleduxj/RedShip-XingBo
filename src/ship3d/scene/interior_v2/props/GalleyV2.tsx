@@ -39,10 +39,10 @@ function InductionCooktop({ p, size }: { p: [number, number, number]; size: [num
 }
 
 export function GalleyV2() {
-  const stove = furnLocal('galley', 'stove');
-  const prep = furnLocal('galley', 'prep_counter');
-  const fridge = furnLocal('galley', 'fridge');
-  const wallZ = backLocal('galley', [-1.5, 1.5], [1.4, 2.6]);
+  const stove = furnLocal('mess', 'stove');
+  const prep = furnLocal('mess', 'prep_counter');
+  const fridge = furnLocal('mess', 'fridge');
+  const wallZ = backLocal('mess', [-1.5, 1.5], [1.4, 2.6]);
 
   // L: stove along back, prep forming the return
   const lArm: [number, number, number] = [prep.pos[0], 0, stove.pos[2] + 0.1];

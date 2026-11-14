@@ -115,6 +115,21 @@ export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, 
       for (const l of s.layers) camera.layers.enable(l);
       layersKey.current = key;
     }
+
+    // QA / debug: pin the main camera when window.__ship3dCamOverride is set.
+    type CamOv = { pos: [number, number, number]; target: [number, number, number]; fov?: number; near?: number; roomCut?: string | null };
+    const w = typeof window !== 'undefined' ? (window as unknown as { __ship3dCamOverride?: CamOv; __ship3dCamera?: THREE.PerspectiveCamera }) : undefined;
+    if (w) w.__ship3dCamera = camera;
+    const ov = w?.__ship3dCamOverride;
+    if (ov?.pos && ov?.target) {
+      camera.position.set(ov.pos[0], ov.pos[1], ov.pos[2]);
+      target.current.set(ov.target[0], ov.target[1], ov.target[2]);
+      camera.lookAt(target.current);
+      if (ov.fov != null) camera.fov = ov.fov;
+      if (ov.near != null) camera.near = ov.near;
+      if ('roomCut' in ov) camera.userData.roomCut = ov.roomCut ?? null;
+      camera.updateProjectionMatrix();
+    }
   });
 }
 

@@ -8,7 +8,7 @@ import {
 import { DIRECTOR } from '../live.config';
 import type { EventStage } from '../liveStore';
 
-const ROOMS_A: CrewRooms = { zhou_shenxing: 'engine_control', lin_zhiwan: 'medbay', su_yan: 'bridge', a_li: 'hydro', chen_mo: 'hydro', lu_ye: 'security' };
+const ROOMS_A: CrewRooms = { zhou_shenxing: 'engine_control', lin_zhiwan: 'medbay', su_yan: 'bridge', a_li: 'hydro', chen_mo: 'hydro', lu_ye: 'briefing' };
 
 interface Ev {
   stage?: EventStage | null;
@@ -64,7 +64,7 @@ describe('directorStep 优先级', () => {
 
       const stillInCabin = directorStep(inp(mem0(), {
         stage, eventRoom: 'medbay', actors: ['lin_zhiwan'], approachActors: true,
-        crewRooms: { ...ROOMS_A, lin_zhiwan: 'security' },
+        crewRooms: { ...ROOMS_A, lin_zhiwan: 'briefing' },
       }), 1000);
       expect(stillInCabin.single.id).toBe(followShotState('lin_zhiwan').id);
 
@@ -112,14 +112,14 @@ describe('directorStep 优先级', () => {
 
   it('事件结果播放台词时切到说话者所在舱', () => {
     const o = directorStep(inp(mem0(), { stage: 'result', eventRoom: 'mess', actors: ['a_li'], speaker: 'lu_ye' }), 1000);
-    expect(o.single.id).toBe(roomCamId('security', 0));
+    expect(o.single.id).toBe(roomCamId('briefing', 0));
   });
 
   it('台词：单视图 = 说话者所在舱，墙第 1 路 = 说话者舱、其余保留；在廊道 / 电梯就跟随', () => {
     const o = directorStep(inp(mem0(), { speaker: 'lu_ye' }), 1000);
     expect(o.mode).toBe('dialogue');
-    expect(o.single.id).toBe(roomCamId('security', 0));
-    expect(ids(o)).toEqual([roomCamId('security', 0), defaultFeeds()[1].id, defaultFeeds()[2].id]);
+    expect(o.single.id).toBe(roomCamId('briefing', 0));
+    expect(ids(o)).toEqual([roomCamId('briefing', 0), defaultFeeds()[1].id, defaultFeeds()[2].id]);
     const f = directorStep(inp(mem0(), { speaker: 'lu_ye', crewRooms: { ...ROOMS_A, lu_ye: 'elevator' } }), 1000);
     expect(f.single.id).toBe('CAM-TRK-lu_ye');
   });
@@ -130,7 +130,7 @@ describe('directorStep 优先级', () => {
   });
 
   it('手动覆盖 > 事件：保持 hold_ms，过期回到自动；clearManual（cmd auto）立即解除', () => {
-    const dome = roomShotState('dome', 0);
+    const dome = roomShotState('gym', 0);
     const m = setManual(mem0(), dome, 1000, 20000);
     const a = directorStep(inp(m, { stage: 'voting', eventRoom: 'mess' }), 1000);
     expect(a.mode).toBe('manual');
@@ -157,17 +157,17 @@ describe('directorStep 优先级', () => {
 describe('最短保持 4 s', () => {
   it('切镜后 4 s 内不再切单视图与墙的同一路；手动覆盖不受限', () => {
     let o = directorStep(inp(mem0(), { speaker: 'lu_ye' }), 1000);
-    expect(o.single.id).toBe(roomCamId('security', 0));
+    expect(o.single.id).toBe(roomCamId('briefing', 0));
     o = directorStep(inp(o.mem, { stage: 'preview', eventRoom: 'mess', actors: ['a_li'] }), 2000);
-    expect(o.single.id).toBe(roomCamId('security', 0));
-    expect(o.feeds[0].id).toBe(roomCamId('security', 0));
+    expect(o.single.id).toBe(roomCamId('briefing', 0));
+    expect(o.feeds[0].id).toBe(roomCamId('briefing', 0));
     o = directorStep(inp(o.mem, { stage: 'preview', eventRoom: 'mess', actors: ['a_li'] }), 4999);
-    expect(o.single.id).toBe(roomCamId('security', 0));
+    expect(o.single.id).toBe(roomCamId('briefing', 0));
     o = directorStep(inp(o.mem, { stage: 'preview', eventRoom: 'mess', actors: ['a_li'] }), 5000);
     expect(o.single.id).toBe(roomCamId('mess', 0));
     expect(ids(o)).toEqual([roomCamId('mess', 0), roomCamId('hydro', 0), 'CAM-B-11']);
-    o = directorStep(inp(setManual(o.mem, roomShotState('dome', 0), 5500)), 5500);
-    expect(o.single.id).toBe(roomCamId('dome', 0));
+    o = directorStep(inp(setManual(o.mem, roomShotState('gym', 0), 5500)), 5500);
+    expect(o.single.id).toBe(roomCamId('gym', 0));
   });
 
   it('保持中的一路与新机位重复时，新机位让位（墙始终不重复）', () => {
@@ -181,17 +181,17 @@ describe('最短保持 4 s', () => {
   });
 
   it('syncActual：外部改了机位 → 以实际为准并重新计时', () => {
-    const m = syncActual(mem0(0), roomShotState('nav', 0), defaultFeeds(), 10000);
-    expect(m.single.id).toBe(roomCamId('nav', 0));
+    const m = syncActual(mem0(0), roomShotState('bridge', 0), defaultFeeds(), 10000);
+    expect(m.single.id).toBe(roomCamId('bridge', 0));
     expect(m.singleAt).toBe(10000);
     const o = directorStep(inp(m, { speaker: 'lu_ye' }), 12000);
-    expect(o.single.id).toBe(roomCamId('nav', 0));
+    expect(o.single.id).toBe(roomCamId('bridge', 0));
   });
 });
 
 describe('空闲轮换', () => {
   it('有人舱按人数降序、id 字母序', () => {
-    expect(occupiedRooms(ROOMS_A)).toEqual(['hydro', 'bridge', 'engine_control', 'medbay', 'security']);
+    expect(occupiedRooms(ROOMS_A)).toEqual(['hydro', 'bridge', 'briefing', 'engine_control', 'medbay']);
     expect(occupiedRooms({ a_li: 'elevator', lu_ye: null })).toEqual([]);
   });
 
@@ -205,8 +205,8 @@ describe('空闲轮换', () => {
       seen.push(o.single.id);
     }
     expect(seen).toEqual([
-      'CAM-SEC-01', 'CAM-A-00', roomCamId('hydro', 0), 'CAM-B-00', roomCamId('bridge', 0), 'CAM-C-00', roomCamId('engine_control', 0),
-      'CAM-SEC-01', 'CAM-A-00', roomCamId('medbay', 0),
+      'CAM-SEC-01', 'CAM-A-00', roomCamId('hydro', 0), 'CAM-B-00', roomCamId('bridge', 0), 'CAM-C-00', roomCamId('briefing', 0),
+      'CAM-SEC-01', 'CAM-A-00', roomCamId('engine_control', 0),
     ]);
   });
 
@@ -217,7 +217,7 @@ describe('空闲轮换', () => {
       if (i > 0) o = directorStep(inp(o.mem), i * DIRECTOR.idleStepMs);
       lead.push(o.feeds[0].id);
       expect(distinct(o)).toBe(true);
-      expect(['hydro', 'bridge', 'engine_control', 'medbay', 'security'].map((r) => roomCamId(r as RoomId, 0))).toEqual(expect.arrayContaining([o.feeds[1].id, o.feeds[2].id]));
+      expect(['hydro', 'bridge', 'engine_control', 'medbay', 'briefing'].map((r) => roomCamId(r as RoomId, 0))).toEqual(expect.arrayContaining([o.feeds[1].id, o.feeds[2].id]));
     }
     expect(lead).toEqual(['CAM-SEC-01', 'CAM-A-00', 'CAM-B-00', 'CAM-C-00', 'CAM-SEC-01', 'CAM-A-00']);
   });
@@ -260,7 +260,7 @@ describe('空闲轮换', () => {
 
 describe('墙 3 路互不重复（随机状态）', () => {
   it('500 步随机事件 / 台词 / 手动序列', () => {
-    const rooms: RoomId[] = ['mess', 'bridge', 'hydro', 'medbay', 'galley', 'engine_control', 'vault', 'cabin_lu'];
+    const rooms: RoomId[] = ['mess', 'bridge', 'hydro', 'medbay', 'cold_store', 'engine_control', 'vault', 'cabin_lu'];
     const crew: CrewId[] = ['zhou_shenxing', 'lin_zhiwan', 'su_yan', 'a_li', 'chen_mo', 'lu_ye'];
     const stages: (EventStage | null)[] = [null, 'preview', 'voting', 'buffer', 'result'];
     let seed = 7;

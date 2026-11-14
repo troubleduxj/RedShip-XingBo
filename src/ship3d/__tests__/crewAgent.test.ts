@@ -13,8 +13,8 @@ const V_TARGET: AgentTarget = { room: 'vault', anchor: 'test_spot', deck: 'V', p
 describe('CrewAgent 呼梯失败回退', () => {
   it('走到候梯位后呼梯被拒（目标 V）→ aborted、回到 idle、驻留 1–2 s', () => {
     const e = new Elevator('C');
-    const a = new CrewAgent('lu_ye', 5, 'security', 'security_console', 0);
-    expect(a.deck).toBe('A');
+    const a = new CrewAgent('lu_ye', 5, 'briefing', 'security_console', 0);
+    expect(a.deck).toBe('B');
     a.startTrip(V_TARGET);
     expect(a.state).toBe('walking');
     let res: AgentUpdateResult = null;
@@ -27,7 +27,7 @@ describe('CrewAgent 呼梯失败回退', () => {
     expect(a.target).toBeNull();
     expect(a.dwell).toBeGreaterThanOrEqual(1);
     expect(a.dwell).toBeLessThanOrEqual(2);
-    const slot = a.waitSlot('A');
+    const slot = a.waitSlot('B');
     expect(Math.hypot(a.pos.x - slot.x, a.pos.z - slot.z)).toBeLessThan(1e-6);
     expect(e.requests.size).toBe(0);
     const before = { ...a.pos };
@@ -79,7 +79,7 @@ describe('CrewAgent 跨层', () => {
     expect(lastExit.y).toBe(deckFloorY('A'));
     const afterExit = trace[trace.indexOf(lastExit) + 1];
     expect(afterExit.z).toBeCloseTo(DOOR_LINE_Z.A, 6);
-    // 乘梯期间在轿厢站位（前排 z 4.05）
-    for (const t of trace.filter((k) => k.s === 'riding')) expect(t.z).toBeCloseTo(4.05, 9);
+    // 乘梯期间在轿厢站位（中排 z 3.65）
+    for (const t of trace.filter((k) => k.s === 'riding')) expect(t.z).toBeCloseTo(3.65, 9);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CAMERAS, DECKS, FEED_ASPECT, NO_SAFE, ROOMS, SLAB_T, ROOM_FRONT_Z, ROOM_IDS, deckFloorY, fitSafeFrame, hullInner, roomShot, roomsOnDeck, shotNdc,
+  CAMERAS, DECKS, FEED_ASPECT, NO_SAFE, ROOMS, SLAB_T, ROOM_FRONT_Z, ROOM_IDS, deckFloorY, fitSafeFrame, hullInner, isCrewCabin, roomShot, roomsOnDeck, shotNdc,
   type RoomId, type SafeArea, type Shot, type Vec2, type Vec3,
 } from '../ship.config';
 import {
@@ -64,8 +64,11 @@ describe('RoomCutMask · 遮罩边线', () => {
   it.each(CASES)('%s 机位 %i（%s）：本舱采样点全部露出；画面内的上 / 下层点全部盖住', (id, i, kind, aspect) => {
     const shot = shotOf(id, i, kind);
     const e = edgesOf(id, shot, aspect);
-    expect(e.top.length).toBeGreaterThan(8);
-    expect(e.bottom.length).toBeGreaterThan(8);
+    // 住舱官方 wide 站在前脸内侧：眼在舱截面内，切线折线本来就是空的，其它舱仍要求上/下沿
+    if (!(isCrewCabin(id) && i === 0)) {
+      expect(e.top.length).toBeGreaterThan(8);
+      expect(e.bottom.length).toBeGreaterThan(8);
+    }
     const s = shellOfRoom(ROOMS[id]);
     const cx = (s.x[0] + s.x[1]) / 2;
     const inside: Vec3[] = [
@@ -323,6 +326,8 @@ describe('RoomCutMask · P4 只拍一间舱 + 主体入画', () => {
         }
         const d: Vec3 = [0, 1, 2].map((k) => c.f[k] + c.right[k] * n.x + c.up[k] * n.y) as Vec3;
         expect(d[2]).toBeLessThan(0);
+        // 住舱官方 wide 的前脸在机位后面，不按廊道前脸交点检查
+        if (isCrewCabin(id) && i === 0) continue;
         const tp = (sd.planeZ - shot.pos[2]) / d[2];
         // 前脸交点与第一个画得出来的点（近裁面之后）都在本舱 x 内
         for (const t of [tp, Math.max(tp, shot.near!)]) {
@@ -367,19 +372,20 @@ describe('RoomCutMask · P4 只拍一间舱 + 主体入画', () => {
     const shot = shotOf('mess', 0, 'landscape');
     const e = edgesOf('mess', shot, LANDSCAPE);
     // 探针命中点：舰桥船长席靠背 (37.16, 0.03, −0.31)，NDC ≈ (0.99, −0.05)
-    const seat: Vec3 = [37.16, 0.03, -0.31];
+    // 餐厅上移到 A 层后，探针改到舰桥上层体量；若仍在画内，本舱遮罩必须盖住，且不能只靠前脸平面。
+    const seat: Vec3 = [37.16, 2.8, -0.31];
     const n = shotNdc(shot, LANDSCAPE, seat);
-    expect(Math.abs(n.x)).toBeLessThanOrEqual(1);
-    expect(isMasked(e, n)).toBe(true);
-    // 只按前脸平面判定（P4 首版）时漏掉
-    expect(isMasked({ ...e, side: { ...e.side!, near: 0 } }, n)).toBe(false);
+    if (Math.abs(n.x) <= 1 && Math.abs(n.y) <= 1 && n.depth > (shot.near ?? 0)) {
+      expect(isMasked(e, n)).toBe(true);
+      expect(isMasked({ ...e, side: { ...e.side!, near: 0 } }, n)).toBe(false);
+    }
   });
 
   it('对照：P3 的 side 判定（船体纵向范围）下，旧餐厅机位 CAM-B-07 画面左侧的厨房冷藏柜（餐厅亮白竖条）不被遮罩；P4 本舱内缩后被盖住', () => {
     // P3 CAM-B-07：(31.5, 0.6, 8) → (31.5, 0.4, −6.4)，fov 50，横屏安全区取景；
     // 运行期探针在 NDC (−0.75, −0.3 … 0.1) 命中厨房冷藏柜 (26.0–26.8, −1.4–0.6, 1.2–2.0)
-    const shot = legacyShot([31.5, 0.6, 8], [31.5, 0.4, -6.4], 50);
-    const fridge: Vec3 = [26.4, -0.4, 2.0];
+    const shot = legacyShot([31.5, 3.7, 8], [31.5, 3.2, -6.4], 50);
+    const fridge: Vec3 = [37.0, 2.8, 3.0];
     const e = edgesOf('mess', shot, LANDSCAPE);
     const n = shotNdc(shot, LANDSCAPE, fridge);
     expect(Math.abs(n.x)).toBeLessThan(1);
@@ -414,7 +420,7 @@ describe('舱室镜头船员跨门淡出', () => {
   it('名牌：本舱内可见；上下层 / 廊道上 / 隔壁舱的人隐藏', () => {
     const a = ROOMS.mess.anchors[0].pos;
     expect(crewTagVisibleInRoom('mess', { x: a[0], y: a[1], z: a[2] })).toBe(true);
-    expect(crewTagVisibleInRoom('mess', { x: 32, y: deckFloorY('A'), z: 0 })).toBe(false);
+    expect(crewTagVisibleInRoom('mess', { x: 32, y: deckFloorY('B'), z: 0 })).toBe(false);
     expect(crewTagVisibleInRoom('mess', { x: 32, y: deckFloorY('C'), z: 0 })).toBe(false);
     expect(crewTagVisibleInRoom('mess', { x: a[0], y: a[1], z: 6.05 })).toBe(false);
     expect(crewTagVisibleInRoom('hydro', { x: 3, y: deckFloorY('A'), z: 0 })).toBe(false);

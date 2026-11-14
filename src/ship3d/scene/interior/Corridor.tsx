@@ -37,7 +37,7 @@ export function Corridor() {
   const R = INTERIOR.railing;
   const bal = INTERIOR.balcony;
   const ya = deckFloorY('A');
-  const balOut = corridorOuterZ('A', bal.x[1]);
+  const balOut = bal.z[1];
   const aCaps = CAPS.filter((c) => c.id && c.min[1] >= ya - 1e-6);
   return (
     <group>
@@ -74,8 +74,7 @@ export function Corridor() {
           const deck: ViewDeck = e.min[1] >= ya - 1e-6 ? 'A' : e.min[1] >= deckFloorY('B') - 1e-6 ? 'B' : 'C';
           return <mesh key={e.id} geometry={panelBoxGeometry(b.s[0], b.s[1], b.s[2])} material={panelMaterial(DECKS[deck].zone)} position={b.p} />;
         })}
-        {/* A 层挑台：楼板 + 栏杆（立柱 + 扶手 + 中横杆） */}
-        <B p={[(bal.x[0] + bal.x[1]) / 2, ya - SLAB_T / 2, (bal.z[0] + balOut) / 2]} s={[bal.x[1] - bal.x[0], SLAB_T, balOut - bal.z[0]]} c="#1c222c" metal={0.6} rough={0.55} />
+        {/* A 层上层廊栏杆（楼板由 slabDefs A-gallery 绘制） */}
         {RAILS.map((rl) => {
           const b = boxOf(rl.min, rl.max);
           const alongZ = b.s[2] > b.s[0];

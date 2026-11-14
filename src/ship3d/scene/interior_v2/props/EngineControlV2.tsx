@@ -6,6 +6,9 @@ import { backLocal, furnLocal, roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { Crt, Gauge, HandWheel, Toggles } from '../../interior/props/parts';
 import { V2 } from '../materials';
+import { EngineControlGlb } from './EngineControlGlb';
+
+const USE_GLB = true;
 
 function BoltedDeck({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) {
   const tiles: Array<[number, number]> = [];
@@ -46,6 +49,15 @@ export function EngineControlV2() {
 
   return (
     <group>
+      {USE_GLB ? (
+        <Struct>
+          <EngineControlGlb />
+          {/* Architectural amber coves only — furniture comes from the glb. */}
+          <B p={[0, Math.min(f.h - 0.08, 2.9), 0]} s={[spanX, 0.05, 0.1]} c={V2.amber} e={V2.amberWarm} ei={3.4} />
+          <B p={[0, 0.08, 0]} s={[spanX - 0.3, 0.03, 0.06]} c={V2.amber} e={V2.amberWarm} ei={2.4} />
+        </Struct>
+      ) : (
+        <>
       <Struct>
         <BoltedDeck x0={f.x[0]} x1={f.x[1]} z0={f.z[0]} z1={Math.min(f.z[1], 3.6)} />
 
@@ -131,6 +143,8 @@ export function EngineControlV2() {
         <Gauge k={8} r={0.13} p={[post.pos[0], 0.65, post.pos[2] + post.size[2] / 2 + 0.006]} />
         <HandWheel r={0.28} c={V2.emergencyRed} p={[1.75, 1.4, 1.0]} rot={[0, -Math.PI / 2, 0]} />
       </Detail>
+        </>
+      )}
     </group>
   );
 }

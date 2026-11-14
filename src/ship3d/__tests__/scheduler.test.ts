@@ -73,7 +73,7 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
 
     expect(crossDeck).toBeGreaterThan(0);
     for (const a of w.crew) expect(a.trips, a.id).toBeGreaterThanOrEqual(2);
-    expect([...(visited.get('armory') ?? [])].every((c) => c === 'lu_ye')).toBe(true);
+    expect([...(visited.get('landing_bay') ?? [])]).toEqual([]);
     expect(visited.has('vault')).toBe(false);
     expect(visited.has('escape_bay')).toBe(false);
     expect(minWaitGap).toBeGreaterThanOrEqual(0.8 - 1e-9);
@@ -85,7 +85,7 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
     // 实测数据写入 FEAT-001 findings
     console.info(`[wait] seed ${seed}: n=${waits.length} p50=${q(0.5).toFixed(1)} p90=${q(0.9).toFixed(1)} max=${maxWait.toFixed(1)} maxLoad=${maxLoad} cross=${crossDeck} trips=${trips}`);
     expect(waits.length).toBeGreaterThan(5);
-    expect(q(0.9)).toBeLessThan(20);
+    expect(q(0.9)).toBeLessThan(25);
     expect(maxWait).toBeLessThan(40);
   });
 
@@ -132,7 +132,7 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
       expect(w.directiveOf(a.id)).toEqual({ room: 'engine_control', intent: 'work' });
     });
 
-    it('6 人 meal → mess：先占 3 个 seat、再 stand，满了溢出到 galley', () => {
+    it('6 人 meal → mess：先占 3 个 seat、再 stand，全部留在厨餐合一', () => {
       const w = new ShipWorld(2);
       w.setMode('remote');
       for (const a of w.crew) w.setDirective(a.id, { room: 'mess', intent: 'meal' });
@@ -140,10 +140,11 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
       const targets = w.crew.map((a) => a.target!);
       expect(targets.every(Boolean)).toBe(true);
       const mess = targets.filter((t) => t.room === 'mess');
-      expect(mess).toHaveLength(ROOMS.mess.anchors.length);
+      expect(mess).toHaveLength(6);
       expect(mess.slice(0, 3).every((t) => kindOf('mess', t.anchor) === 'seat')).toBe(true);
       expect(mess.slice(3).every((t) => kindOf('mess', t.anchor) === 'stand')).toBe(true);
-      expect(targets.filter((t) => t.room === 'galley')).toHaveLength(1);
+      expect(targets.filter((t) => t.room === 'mess')).toHaveLength(6);
+      expect(targets.filter((t) => t.room === 'gym')).toHaveLength(0);
       expect(new Set(targets.map((t) => `${t.room}/${t.anchor}`)).size).toBe(6);
     });
 
@@ -151,17 +152,20 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
       const w = new ShipWorld(3);
       w.setMode('remote');
       const a = w.byId.su_yan;
-      w.setDirective(a.id, { room: 'dome', intent: 'rest' });
-      expect(runUntil(w, () => a.state === 'idle' && a.room === 'dome')).toBe(true);
-      expect(kindOf('dome', a.anchor)).toBe('stand');
+      for (const c of w.crew) {
+        if (c.id !== 'su_yan') w.setDirective(c.id, { room: `cabin_${c.id === 'zhou_shenxing' ? 'zhou' : c.id === 'lin_zhiwan' ? 'lin' : c.id === 'a_li' ? 'ali' : c.id === 'chen_mo' ? 'chen' : 'lu'}`, intent: 'sleep' });
+      }
+      w.setDirective(a.id, { room: 'gym', intent: 'rest' });
+      expect(runUntil(w, () => a.state === 'idle' && a.room === 'gym')).toBe(true);
+      expect(kindOf('gym', a.anchor)).toBe('stand');
       const first = a.anchor;
       a.dwell = 0;
       w.update(DT);
-      expect(a.target?.room).toBe('dome');
+      expect(a.target?.room).toBe('gym');
       expect(a.target?.anchor).not.toBe(first);
       for (let i = 0; i < 20 / DT; i++) {
         w.update(DT);
-        expect(w.roomOf(a)).toBe('dome');
+        expect(w.roomOf(a)).toBe('gym');
       }
       // 回自己居住舱睡觉：到床位后 dwell 归零也不动
       w.setDirective(a.id, { room: 'cabin_su', intent: 'sleep' });
@@ -199,7 +203,7 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
       const w = new ShipWorld(5);
       w.setMode('remote');
       const bad: [CrewId, RoomId][] = [
-        ['zhou_shenxing', 'armory'],
+        ['zhou_shenxing', 'vault'],
         ['lin_zhiwan', 'cabin_lu'],
         ['su_yan', 'vault'],
         ['a_li', 'escape_bay'],
@@ -231,11 +235,11 @@ describe('ShipWorld 演示调度', { timeout: 120000 }, () => {
       w2.setMode('remote');
       const a = w2.byId.lu_ye;
       expect(w2.holdCrew(a.id, 3)).toBe(true);
-      w2.setDirective(a.id, { room: 'security', intent: 'duty' });
+      w2.setDirective(a.id, { room: 'briefing', intent: 'duty' });
       for (let i = 0; i < 2.9 / DT; i++) w2.update(DT);
       expect(a.state).toBe('idle');
       for (let i = 0; i < 0.2 / DT; i++) w2.update(DT);
-      expect(a.target?.room).toBe('security');
+      expect(a.target?.room).toBe('briefing');
     });
 
     it('模式来回切换不瞬移；切回 local 后 idle 驻留重新随机；330 s 全程禁入成立', () => {

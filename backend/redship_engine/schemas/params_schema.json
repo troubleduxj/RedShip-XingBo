@@ -394,9 +394,9 @@
     "room_id": {
       "type": "string",
       "enum": [
-        "engine_control", "workshop", "hydro", "security", "armory", "dome", "nav", "bridge",
-        "core", "logistics", "medbay", "galley", "mess",
-        "cabin_zhou", "cabin_lu", "cabin_lin", "washroom", "cabin_ali", "cabin_su", "cabin_chen",
+        "engine_control", "workshop", "hydro", "cold_store", "gym", "briefing", "landing_bay", "bridge",
+        "core", "logistics", "medbay", "mess",
+        "cabin_zhou", "cabin_lu", "cabin_lin", "cabin_ali", "cabin_su", "cabin_chen",
         "escape_bay", "vault"
       ]
     },

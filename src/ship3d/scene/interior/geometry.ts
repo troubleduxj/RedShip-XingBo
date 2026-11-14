@@ -6,7 +6,7 @@
    - slabGeometry：楼板（俯视轮廓 + 开洞，挤出 SLAB_T，顶面 = 本层地板）
    ============================================================ */
 import * as THREE from 'three';
-import { INTERIOR, SLAB_T, type Vec2 } from '../../ship.config';
+import { INTERIOR, SLAB_T, type Range, type Vec2 } from '../../ship.config';
 import { sectionAt, sectionPath, sectionYs, shellStations, type BulkheadDef, type ShellSpec, type SlabDef } from './layout';
 
 const cache = new Map<string, THREE.BufferGeometry>();
@@ -59,14 +59,38 @@ function specKey(s: ShellSpec): string {
   return `${s.x.join(',')}|${s.z.join(',')}|${s.y.join(',')}|${s.hull}`;
 }
 
+/** Rectangular opening in the back wall (world x / y), used for the cabin spare-door niche. */
+export interface ShellOpening {
+  x: Range;
+  y: Range;
+}
+
+function mergeStations(vals: number[], extra: number[], lo: number, hi: number): number[] {
+  const out = [...vals];
+  for (const v of extra) {
+    if (v > lo + 1e-4 && v < hi - 1e-4 && !out.some((u) => Math.abs(u - v) < 1e-4)) out.push(v);
+  }
+  out.sort((a, b) => a - b);
+  return out;
+}
+
+function openingsKey(openings: ShellOpening[]): string {
+  return openings.map((o) => `${o.x.join(',')}:${o.y.join(',')}`).join(';');
+}
+
+function inOpening(o: ShellOpening, x0: number, x1: number, y0: number, y1: number): boolean {
+  return x0 >= o.x[0] - 1e-6 && x1 <= o.x[1] + 1e-6 && y0 >= o.y[0] - 1e-6 && y1 <= o.y[1] + 1e-6;
+}
+
 /**
  * 内衬：各站位截面路径（左舷 ↑ → 天花 → 右舷 ↓）之间连四边形。
  * open = true 时跳过前脸（右舷两站位都贴在 z = s.z[1] 上的段），只留后墙、天花与随船壳收进的倒角。
+ * openings：后墙（左舷上升段）上的矩形门洞，站位会对齐洞口再跳过洞内四边形。
  */
-export function shellGeometry(s: ShellSpec, open = true): THREE.BufferGeometry {
-  return cached(`shell|${specKey(s)}|${open}`, () => {
-    const xs = shellStations(s.x);
-    const ys = sectionYs(s.y);
+export function shellGeometry(s: ShellSpec, open = true, openings: ShellOpening[] = []): THREE.BufferGeometry {
+  return cached(`shell|${specKey(s)}|${open}|${openingsKey(openings)}`, () => {
+    const xs = mergeStations(shellStations(s.x), openings.flatMap((o) => o.x), s.x[0], s.x[1]);
+    const ys = mergeStations(sectionYs(s.y), openings.flatMap((o) => o.y), s.y[0], s.y[1]);
     const n = ys.length;
     const paths = xs.map((x) => sectionPath(sectionAt(s, x, ys)));
     const arcs = paths.map((p) => {
@@ -83,6 +107,8 @@ export function shellGeometry(s: ShellSpec, open = true): THREE.BufferGeometry {
       const Bp = paths[i + 1];
       for (let k = 0; k < 2 * n - 1; k++) {
         if (open && k >= n && A[k][0] >= front && A[k + 1][0] >= front && Bp[k][0] >= front && Bp[k + 1][0] >= front) continue;
+        // Back wall (left-side rising segments): skip cells that sit fully inside a spare-door opening.
+        if (k < n - 1 && openings.some((o) => inOpening(o, xs[i], xs[i + 1], ys[k], ys[k + 1]))) continue;
         const v = (ii: number, kk: number) => {
           const p = paths[ii][kk];
           pos.push(xs[ii], p[1], p[0]);
@@ -133,15 +159,38 @@ function panelUv(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
-/** 横隔墙：端面 x 处的截面形状，向舱内挤出 bulkheadHalf；截面太小（船尾 / 船首收尖）时返回 null */
-export function bulkheadGeometry(b: BulkheadDef): THREE.BufferGeometry | null {
-  const key = `bulk|${specKey(b.shell)}|${b.x}|${b.dir}`;
+/** Rectangular hole in a bulkhead, in world (z, y). Not a port-liner ShellOpening. */
+export interface BulkheadHole {
+  z: Range;
+  y: Range;
+}
+
+function bulkheadHolesKey(holes: BulkheadHole[]): string {
+  return holes.map((h) => `${h.z.join(',')}:${h.y.join(',')}`).join(';');
+}
+
+/** 横隔墙：端面 x 处的截面形状，向舱内挤出 bulkheadHalf；截面太小（船尾 / 船首收尖）时返回 null。
+ *  Optional rectangular holes are in world (z, y) and are part of the cache key. */
+export function bulkheadGeometry(b: BulkheadDef, holes: BulkheadHole[] = []): THREE.BufferGeometry | null {
+  const key = `bulk|${specKey(b.shell)}|${b.x}|${b.dir}|${bulkheadHolesKey(holes)}`;
   if (cache.has(key)) return cache.get(key)!;
   const rows = sectionAt(b.shell, b.x, sectionYs(b.shell.y));
   const pts = dedupe(sectionPath(rows));
   if (pts.length < 3 || area(pts) < 0.05) return null;
   // 形状平面 (sx, sy) = (−z, y)；rotateY(π/2) 后局部 z（挤出方向）→ 世界 x，−sx → 世界 z
   const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y)));
+  for (const h of holes) {
+    // World z[z0,z1], y[y0,y1] → shape (-z, y). Winding opposite the outer path.
+    const path = new THREE.Path();
+    const sx0 = -h.z[0];
+    const sx1 = -h.z[1];
+    path.moveTo(sx0, h.y[0]);
+    path.lineTo(sx0, h.y[1]);
+    path.lineTo(sx1, h.y[1]);
+    path.lineTo(sx1, h.y[0]);
+    path.closePath();
+    shape.holes.push(path);
+  }
   const t = INTERIOR.bulkheadHalf;
   const g = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false });
   g.rotateY(Math.PI / 2);

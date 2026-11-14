@@ -42,7 +42,8 @@ describe('舱内布局（FEAT-003）', () => {
 
   it('天花：A 层到船壳 5.0，B / C 层到上层楼板底面', () => {
     expect(roomCeilY(ROOMS.hydro)).toBe(DECKS.A.y[1]);
-    expect(roomCeilY(ROOMS.mess)).toBeCloseTo(DECKS.B.y[1] - 0.25, 9);
+    expect(roomCeilY(ROOMS.gym)).toBeCloseTo(DECKS.B.y[1] - 0.25, 9);
+    expect(roomCeilY(ROOMS.mess)).toBe(DECKS.A.y[1]);
     expect(roomCeilY(ROOMS.cabin_lu)).toBeCloseTo(DECKS.C.y[1] - 0.25, 9);
     expect(roomCeilY(ROOMS.vault)).toBeCloseTo(DECKS.C.y[0] - 0.25, 9);
   });
@@ -61,7 +62,7 @@ describe('舱内布局（FEAT-003）', () => {
   it('横隔墙每舱两片（舰桥除外），楼板含升降井 / 爬梯开洞，地板格栅贴船壳', () => {
     expect(bulkheads()).toHaveLength((ROOM_IDS.length - 1) * 2);
     const slabs = slabDefs();
-    expect(slabs.map((s) => s.id)).toEqual(['A', 'B', 'B-catwalk', 'C']);
+    expect(slabs.map((s) => s.id)).toEqual(['A', 'A-gallery', 'B', 'B-catwalk', 'C']);
     expect(slabs.find((s) => s.id === 'A')!.holes).toHaveLength(2);
     for (const s of slabs) expect(s.outline.length, s.id).toBeGreaterThanOrEqual(4);
     for (const id of ROOM_IDS) {
@@ -143,7 +144,7 @@ describe('舱内布局（FEAT-003）', () => {
       const f = at(room);
       return [{ id, state, pos: { x: f.pos[0], y: f.pos[1], z: f.pos[2] + 0.5 } }];
     };
-    for (const c of CREW) expect(doorWantsOpen(at('armory'), near('armory', c.id), 1.6), c.id).toBe(c.id === 'lu_ye');
+    for (const c of CREW) expect(doorWantsOpen(at('briefing'), near('briefing', c.id), 1.6), c.id).toBe(true);
     expect(doorWantsOpen(at('cabin_lu'), near('cabin_lu', 'lu_ye'), 1.6)).toBe(true);
     expect(doorWantsOpen(at('cabin_lu'), near('cabin_lu', 'chen_mo'), 1.6)).toBe(false);
     expect(doorWantsOpen(at('mess'), near('mess', 'chen_mo', 'riding'), 1.6)).toBe(false);

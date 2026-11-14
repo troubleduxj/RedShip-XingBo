@@ -105,15 +105,16 @@ export function gratingTexture(): THREE.CanvasTexture {
         const v = 232 + ((i + j) % 2) * 4;
         g.fillStyle = `rgb(${v},${v},${v})`;
         g.fillRect(x0 + 2, y0 + 2, half - 4, half - 4);
-        g.fillStyle = 'rgba(125,137,143,0.08)';
+        g.fillStyle = 'rgba(125,137,143,0.04)';
         for (let k = 0; k < 10; k++) g.fillRect(x0 + 10, y0 + 14 + k * 10, half - 20, 1);
       }
     }
     // Narrow, low-contrast service seams preserve scale without a high-contrast grate pattern.
-    g.fillStyle = 'rgba(95,107,114,0.24)';
+    // Almost continuous matte decking; seams stay barely visible at close range.
+    g.fillStyle = 'rgba(95,107,114,0.08)';
     for (let k = 0; k <= 2; k++) {
-      g.fillRect(k * half - 1, 0, 2, S);
-      g.fillRect(0, k * half - 1, S, 2);
+      g.fillRect(k * half - 1, 0, 1, S);
+      g.fillRect(0, k * half - 1, S, 1);
     }
     return toTexture(c, true);
   });

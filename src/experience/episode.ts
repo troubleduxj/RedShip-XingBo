@@ -54,7 +54,7 @@ export const CREW_PROFILES: CrewProfile[] = [
       "她把星图算了一遍又一遍。数字可以重算，母船曾经走过的航线却无法重来。",
     conflict:
       "准确是她保护同伴的方式。每一次暂停演算，都像是把通往明天的路推迟了一点。",
-    location: "nav",
+    location: "bridge",
     locationLabel: "导航室",
     quote: "误差还在。我再算一次。",
   }),
@@ -81,7 +81,7 @@ export const CREW_PROFILES: CrewProfile[] = [
       "那次分离，是他拉下了闸。如今，他仍在已经封死的母船对接口下值班，守着剩下的五个人。",
     conflict:
       "他信任规则，也把每一次漏检都看得太重。按时交班，对他并不像听起来那么容易。",
-    location: "security",
+    location: "briefing",
     locationLabel: "安保室",
     quote: "确认。今晚我值守。",
   }),
@@ -141,7 +141,7 @@ export const EPISODE: {
     {
       id: "signal-open",
       title: "旧频段重复了十七年前的校验码",
-      room: "nav",
+      room: "bridge",
       speaker: "su_yan",
       line: "这组校验码在我的航线卡上。来源，我还不能确认。",
       narration:
@@ -166,7 +166,7 @@ export const CHOICES: Choice[] = [
         {
           id: "decode-timestamp",
           title: "卡片上多出一段时间",
-          room: "nav",
+          room: "bridge",
           speaker: "su_yan",
           line: "校验码生成于乱流前十分钟。我的备份里没有这条记录。",
           narration:
@@ -216,7 +216,7 @@ export const CHOICES: Choice[] = [
         {
           id: "divert-command",
           title: "原定航线偏了出去",
-          room: "nav",
+          room: "bridge",
           speaker: "su_yan",
           line: "航向正在修正。信号源还没有确认。",
           narration:
@@ -227,7 +227,7 @@ export const CHOICES: Choice[] = [
         {
           id: "divert-security",
           title: "只有航行信标在回应",
-          room: "security",
+          room: "briefing",
           speaker: "lu_ye",
           line: "红色信标确认。没有可确认的生命信号。不开闸。",
           narration:
@@ -272,7 +272,7 @@ export const CHOICES: Choice[] = [
         {
           id: "record-protocol",
           title: "时间戳写进航行记录",
-          room: "security",
+          room: "briefing",
           speaker: "lu_ye",
           line: "频道、时间和方向都记下了。航线不变。",
           narration:
@@ -283,7 +283,7 @@ export const CHOICES: Choice[] = [
         {
           id: "record-archive",
           title: "一段回声被留下",
-          room: "nav",
+          room: "bridge",
           speaker: "xin",
           line: "信标协议匹配度百分之六十二。无法确认发送者。原始波形已存档。",
           narration:

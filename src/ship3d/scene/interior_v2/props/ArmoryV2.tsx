@@ -39,9 +39,9 @@ function Rifle({ p, rotY = 0 }: { p: Vec3; rotY?: number }) {
 }
 
 export function ArmoryV2() {
-  const rack = furnLocal('armory', 'rack_a');
-  const ammo = furnLocal('armory', 'ammo_locker');
-  const f = roomFrame('armory');
+  const rack = furnLocal('briefing', 'rack_a');
+  const ammo = furnLocal('briefing', 'ammo_locker');
+  const f = roomFrame('briefing');
   const sideX = f.x[0] + 0.2;
   const spanX = f.x[1] - f.x[0] - 0.25;
   const aftZ = f.z[0] + 0.06;

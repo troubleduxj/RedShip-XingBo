@@ -6,7 +6,7 @@
    - mess：长桌 + 长凳 ×2 + 吊灯 + 餐盘；誓约墙在左舷后墙（正对剖面镜头）：誓词 + 6 盏呼吸誓约灯 + 船员色签名条
    - medbay：诊疗床 + 扫描拱 + 输液架、心电监护屏（波形着色器）、药品柜、医护台
    - medbay：诊疗床/柜 + 右舷疏导角（对谈椅，原独立 counsel 并入）
-   - washroom：2 个淋浴隔间（磨砂板）、洗手台 + 镜子、毛巾架、排风格栅
+   - cold_store：食品冷藏（双排货架 + 货箱）
    ============================================================ */
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -138,11 +138,11 @@ export function HydroProps() {
 /* ---------------- 厨房 ---------------- */
 
 export function GalleyProps() {
-  const stove = furnLocal('galley', 'stove');
-  const prep = furnLocal('galley', 'prep_counter');
-  const fridge = furnLocal('galley', 'fridge');
+  const stove = furnLocal('mess', 'stove');
+  const prep = furnLocal('mess', 'prep_counter');
+  const fridge = furnLocal('mess', 'fridge');
   const front = stove.size[2] / 2;
-  const wallZ = backLocal('galley', [-1.5, 1.5], [1.4, 2.6]);
+  const wallZ = backLocal('mess', [-1.5, 1.5], [1.4, 2.6]);
   return (
     <group>
       <Struct>
@@ -364,50 +364,20 @@ export function MedbayProps() {
   );
 }
 
-/* ---------------- 公共卫生间 ---------------- */
-
-export function WashroomProps() {
-  const stalls = [furnLocal('washroom', 'stall_1'), furnLocal('washroom', 'stall_2')];
-  const sink = furnLocal('washroom', 'sink');
-  const f = roomFrame('washroom');
+export function ColdStoreProps() {
+  const port = furnLocal('cold_store', 'rack_port');
+  const fwd = furnLocal('cold_store', 'rack_fwd');
+  const crate = furnLocal('cold_store', 'crate');
+  const f = roomFrame('cold_store');
   return (
     <group>
       <Struct>
-        {stalls.map((s) => (
-          <group key={s.id} position={s.pos}>
-            {/* 隔板（两侧 + 后）+ 磨砂前板（半高，露出淋浴喷头） */}
-            <B p={[-s.size[0] / 2 + 0.03, s.size[1] / 2, 0]} s={[0.05, s.size[1], s.size[2]]} c="#8a96a3" metal={0.3} rough={0.4} />
-            <B p={[s.size[0] / 2 - 0.03, s.size[1] / 2, 0]} s={[0.05, s.size[1], s.size[2]]} c="#8a96a3" metal={0.3} rough={0.4} />
-            <B p={[0, 1.15, s.size[2] / 2 - 0.02]} s={[s.size[0] - 0.08, 1.5, 0.03]} c="#c8d6e0" e="#b8d8ee" ei={0.25} metal={0.1} rough={0.2} />
-            <B p={[0, 0.03, 0]} s={[s.size[0] - 0.06, 0.06, s.size[2] - 0.06]} c="#5a6578" metal={0.6} rough={0.4} />
-          </group>
+        {[port, fwd].map((rack) => (
+          <B key={rack.id} p={[rack.pos[0], rack.size[1] / 2, rack.pos[2]]} s={rack.size} c={STEEL} metal={0.7} rough={0.4} />
         ))}
-        <group position={sink.pos}>
-          <B p={[0, sink.size[1] / 2, 0]} s={sink.size} c="#d6dde5" metal={0.3} rough={0.4} />
-          {/* 镜子挂在船首侧隔墙（朝 −x） */}
-          <B p={[0.15, 1.55, 0]} s={[0.03, 0.6, 0.5]} c="#9fb8cf" e="#cfe3f2" ei={0.3} metal={0.9} rough={0.05} />
-        </group>
-        {/* 毛巾架（船尾侧隔墙）+ 排风格栅（天花） */}
-        <B p={[f.x[0] + 0.12, 1.2, 0.5]} s={[0.04, 0.04, 0.7]} c={CHROME} metal={0.8} rough={0.3} />
-        <B p={[0, f.h - 0.03, 0.6]} s={[0.6, 0.04, 0.6]} c="#2a2f38" metal={0.7} rough={0.4} />
+        <B p={[crate.pos[0], crate.size[1] / 2, crate.pos[2]]} s={crate.size} c={STEEL} metal={0.5} rough={0.5} />
       </Struct>
-      <Detail>
-        {stalls.map((s) => (
-          <group key={s.id} position={s.pos}>
-            <Cy p={[0, 2.0, -s.size[2] / 2 + 0.12]} rad={0.07} h={0.04} c={CHROME} metal={0.8} rough={0.3} />
-            <B p={[0, 2.05, -s.size[2] / 2 + 0.07]} s={[0.03, 0.03, 0.12]} c={CHROME} metal={0.8} rough={0.3} />
-          </group>
-        ))}
-        <Label label="SHOWER" h={0.08} p={[0, 2.2, stalls[0].pos[2] + stalls[0].size[2] / 2]} />
-        <Cy p={[sink.pos[0], sink.size[1] + 0.02, sink.pos[2]]} rad={0.14} h={0.03} c="#f2f4f6" metal={0.2} rough={0.3} />
-        <B p={[sink.pos[0] + 0.12, sink.size[1] + 0.12, sink.pos[2]]} s={[0.03, 0.2, 0.03]} c={CHROME} metal={0.8} rough={0.3} />
-        {[0.25, 0.75].map((z, i) => (
-          <B key={z} p={[f.x[0] + 0.16, 1.0, z]} s={[0.04, 0.4, 0.3]} c={['#c8a23a', '#5a7ab8'][i]} rough={0.9} metal={0} />
-        ))}
-        {[-0.2, -0.07, 0.07, 0.2].map((x) => (
-          <B key={x} p={[x, f.h - 0.06, 0.6]} s={[0.04, 0.02, 0.5]} c="#111" metal={0.7} rough={0.4} />
-        ))}
-      </Detail>
     </group>
   );
 }
+

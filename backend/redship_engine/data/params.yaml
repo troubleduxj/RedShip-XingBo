@@ -170,9 +170,9 @@ export:
   csv_float_decimals: 4
 
 world:
-  room_ids: [engine_control, workshop, hydro, security, armory, dome, nav, bridge,
-             core, logistics, medbay, galley, mess,
-             cabin_zhou, cabin_lu, cabin_lin, washroom, cabin_ali, cabin_su, cabin_chen, escape_bay, vault]
+  room_ids: [engine_control, workshop, hydro, cold_store, gym, briefing, landing_bay, bridge,
+             core, logistics, medbay, mess,
+             cabin_zhou, cabin_lu, cabin_lin, cabin_ali, cabin_su, cabin_chen, escape_bay, vault]
   activity_intents: [work, rest, meal, sleep, duty, event]   # P5 D6：live/schedule 的位置意图；状态里的 activity_intent 仍恒为 null
 
 snapshot_required_fields: [character_id, character_brief, speech_style, core_belief, ocean, current_stress,
@@ -217,7 +217,7 @@ characters:                          # C 第二部分 + 8.7；6 人同构
     token_anchor: 压力上升或提及母船时，握紧或翻转私自备份的母船航线数据卡。
     forbidden_voice: [撒娇轻快, 模糊表达, 推卸航线责任, 轻易自我安慰]
     cabin: cabin_su
-    home_rooms: [nav, bridge, dome]
+    home_rooms: [bridge]
   a_li:
     name: 阿荔
     short: 阿荔
@@ -256,4 +256,4 @@ characters:                          # C 第二部分 + 8.7；6 人同构
     token_anchor: 压力上升或涉及封锁区、武器库时，握住挂在胸前的封锁闸钥匙。
     forbidden_voice: [嬉笑油滑, 为分离决定辩解, 违规后若无其事]
     cabin: cabin_lu
-    home_rooms: [security, armory]
+    home_rooms: [briefing]

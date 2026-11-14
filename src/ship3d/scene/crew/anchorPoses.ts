@@ -2,7 +2,7 @@
    锚点姿态（P4 FEAT-003，纯 TS，不依赖 three）：到达锚点后角色的根位置 / 朝向 / 贴合高度。
    - stand / console：根 = 锚点，yaw 朝最近家具中心（console 朝台面）；少数站位朝墙上的物件（STAND_YAW）。
    - seat：显式表 SEAT_POSES（座具 + 朝向）：根放在座面中心，surfaceH = 座面离地高度（FURNITURE.seatH）。
-   - bed：根 = 床中心，床面 CREW_ANIM.bedSurfaceH，yaw 让角色 +Z（头）指向枕头所在的 −x 端（CabinProps 枕头在 bx − 0.75）。
+   - bed：根 = 床中心，床面 CREW_ANIM.bedSurfaceH；居住舱头朝后墙（−z），其他床头朝 −x。
    yaw 约定与 CrewAgent.heading 相同：atan2(dx, dz)，0 = +z；three 里 group.rotation.y = yaw 时角色 +Z 指向该方向。
    ============================================================ */
 import { CREW_ANIM } from '../../crew.config';
@@ -38,16 +38,9 @@ export const SEAT_POSES: Record<string, { furn: string; yaw: number; keepX?: boo
   // 舰桥两个驾驶席面向 +x 座舱（CommandProps.PilotSeat）
   'bridge/bridge_helm': { furn: 'helm_seat', yaw: HALF_PI },
   'bridge/bridge_nav': { furn: 'nav_seat', yaw: HALF_PI },
-  // 导航室星图台凳：面向左舷侧（−x）墙上的 CRT
-  'nav/nav_chart': { furn: 'chart_stool', yaw: -HALF_PI },
-  // 居住舱书桌凳：面向书桌
-  ...Object.fromEntries(
-    CABINS.map((c) => {
-      const desk = furn(c.id, 'desk');
-      const stool = furn(c.id, 'stool');
-      return [`${c.id}/cabin_${c.short}_desk`, { furn: 'stool', yaw: Math.sign(desk.pos[0] - stool.pos[0]) * HALF_PI }];
-    }),
-  ),
+  'briefing/briefing_seat_1': { furn: 'seat_1', yaw: HALF_PI },
+  'briefing/briefing_seat_2': { furn: 'seat_2', yaw: HALF_PI },
+  // v5 cabins have no seats (vanity, not a desk). Desk anchors are stand.
 };
 
 /** 站位朝向例外：看的是墙上的物件而不是落地家具 */
@@ -102,7 +95,8 @@ export function anchorPose(room: RoomId, anchorId: string): AnchorPose {
     }
     case 'bed': {
       const f = furn(room, 'bed');
-      pose = { kind: 'bed', at, pos: [f.pos[0], at[1], f.pos[2]], yaw: -HALF_PI, surfaceH: CREW_ANIM.bedSurfaceH, lie: true, furn: f.id };
+      const yaw = CABINS.some((c) => c.id === room) ? Math.PI : -HALF_PI;
+      pose = { kind: 'bed', at, pos: [f.pos[0], at[1], f.pos[2]], yaw, surfaceH: CREW_ANIM.bedSurfaceH, lie: true, furn: f.id };
       break;
     }
     default: {

@@ -1,16 +1,16 @@
 /* ============================================================
-   舱室前脸（z = 4.9，朝剖面镜头一侧）：横隔墙端头包边 + 前脸门门框，单独一个 StaticBatch 根放在 LAYERS.FRONT。
-   全景 / 楼层 / 跟随镜头（layers 含 FRONT）照常显示；舱室镜头（SHOT_LAYERS.room）不画——
-   机位离前脸只有 3–4 m，门框门扇会横在画面中央（p3-review 第 1–3 条，用户选 1A）。
-   门扇与武器库双锁灯在 Doors.tsx（同一层）；舰桥门（x = 35，不朝镜头）留在 RoomShell。
+   舱室前脸（z = 4.9，朝剖面镜头一侧）：横隔墙端头包边单独一个 StaticBatch 根放在 LAYERS.FRONT。
+   前脸门门框改由 pressure_door.glb 提供（齐平内嵌），不再画 INTERIOR.doorFrame 栅格门框。
+   全景 / 楼层 / 跟随镜头（layers 含 FRONT）照常显示；舱室镜头（SHOT_LAYERS.room）不画。
+   前脸门扇在 Doors.tsx（同一层）；舰桥门（x = 35，不朝镜头）留在 RoomShell / 栅格门扇。
    ============================================================ */
 import { LAYERS, type Vec3 } from '../../ship.config';
 import { StaticBatch } from '../batch/StaticBatch';
 import { B } from '../decks/primitives';
-import { doorFrames, frontCaps, isFrontDoor } from './layout';
+import { frontCaps } from './layout';
 import { FRAME_C } from './props/common';
 
-const BOXES = [...frontCaps(), ...doorFrames().filter(isFrontDoor).flatMap((f) => f.parts)];
+const BOXES = [...frontCaps()];
 
 function center(min: Vec3, max: Vec3): { p: Vec3; s: Vec3 } {
   return { p: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], s: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] };

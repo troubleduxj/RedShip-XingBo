@@ -156,15 +156,15 @@ def test_lingering_event_and_current_event_wins(cfg, scfg):
     assert plan[ids.lin].room == "medbay" and plan[ids.ali].room == "hydro"
 
 
-def test_armory_event(cfg, scfg):
+def test_sealed_event_fallback(cfg, scfg):
     ids = _ids(cfg)
-    ev = _event("armory", [ids.lu, ids.zhou])
+    ev = _event("vault", [ids.lu, ids.zhou])
     plan = plan_intents(_calm(cfg), _round_at(1, "09:00"), ev, (), scfg, cfg)
-    assert plan[ids.lu].room == "armory" and plan[ids.lu].reason == "event"
-    assert plan[ids.zhou].room == "security" and plan[ids.zhou].reason == "fallback:armory"
+    assert plan[ids.lu].room == "briefing" and plan[ids.lu].reason == "fallback:vault"
+    assert plan[ids.zhou].room == "briefing" and plan[ids.zhou].reason == "fallback:vault"
 
 
-@pytest.mark.parametrize("location, fallback", [("vault", "security"), ("escape_bay", "logistics"),
+@pytest.mark.parametrize("location, fallback", [("vault", "briefing"), ("escape_bay", "logistics"), ("landing_bay", "logistics"),
                                                 ("cabin_lu", "mess")])
 def test_sealed_and_private_event_rooms_fall_back(cfg, scfg, location, fallback):
     ids = _ids(cfg)
@@ -254,11 +254,12 @@ def test_room_access_matches_frontend_rule(cfg, scfg):
     access = scfg.room_access
     ids = _ids(cfg)
     assert not serve_config.can_enter(ids.lu, "vault", access)
-    assert serve_config.can_enter(ids.lu, "armory", access)
-    assert not serve_config.can_enter(ids.zhou, "armory", access)
+    assert serve_config.can_enter(ids.lu, "briefing", access)
+    assert serve_config.can_enter(ids.zhou, "briefing", access)
     assert serve_config.can_enter(ids.zhou, "cabin_zhou", access)
     assert not serve_config.can_enter(ids.zhou, "cabin_lu", access)
-    assert serve_config.can_enter(ids.chen, "washroom", access)
+    assert serve_config.can_enter(ids.chen, "mess", access)
+    assert serve_config.can_enter(ids.chen, "cold_store", access)
     owners = {room: cid for room, cid in access["private"].items()}
     assert {c["cabin"]: cid for cid, c in cfg.params["characters"].items()} == owners
 

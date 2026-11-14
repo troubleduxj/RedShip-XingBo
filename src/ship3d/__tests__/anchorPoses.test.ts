@@ -8,7 +8,7 @@ import { CREW_RIG } from '../scene/crew/crewRig.gen';
  * 长凳 / 凳子 = size[1]（LivingProps 长凳顶、parts.Stool 座面顶）；扶手椅坐垫 0.3 + 0.45/2（CounselProps）；
  * 驾驶席座面 0.45 + 0.12/2（CommandProps.PilotSeat）
  */
-const GEOM_TOP: Record<string, number> = { armchair_1: 0.525, armchair_2: 0.525, helm_seat: 0.51, nav_seat: 0.51 };
+const GEOM_TOP: Record<string, number> = { armchair_1: 0.525, armchair_2: 0.525, helm_seat: 0.51, nav_seat: 0.51, seat_1: 0.48, seat_2: 0.48 };
 /** 床垫顶（CabinProps：0.47 + 0.14/2）与毯子顶（0.555 + 0.04/2） */
 const BED_TOP: [number, number] = [0.54, 0.575];
 
@@ -49,7 +49,7 @@ describe('anchorPoses', () => {
     }
   });
 
-  it('bed：头脚两端（按最高的人缩放）都在床面内，头朝枕头所在的 −x 端；床面高度对得上床垫 / 毯子', () => {
+  it('bed：头脚两端（按最高的人缩放）都在床面内，居住舱枕头朝 −z；床面高度对得上床垫 / 毯子', () => {
     const beds = ANCHORS.filter((x) => x.a.kind === 'bed');
     expect(beds.length).toBe(6);
     const s = Math.max(...SCALES);
@@ -63,7 +63,7 @@ describe('anchorPoses', () => {
         const z = p.pos[2] + dir[1] * d * s;
         expect(rectDist(f, x, z), `${room} ${d}`).toBe(0);
       }
-      expect(p.pos[0] + dir[0] * CREW_RIG.pose.sleep.headZ).toBeLessThan(f.pos[0]);
+      expect(p.pos[2] + dir[1] * CREW_RIG.pose.sleep.headZ).toBeLessThan(f.pos[2]);
       expect(p.surfaceH!).toBeGreaterThanOrEqual(BED_TOP[0] - 0.03);
       expect(p.surfaceH!).toBeLessThanOrEqual(BED_TOP[1] + 0.03);
     }

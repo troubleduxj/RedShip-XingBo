@@ -212,6 +212,7 @@ export function slabDefs(): SlabDef[] {
   const cw = INTERIOR.coreCatwalkZ;
   return [
     { id: 'A', y: deckFloorY('A'), outline: bandPolygon([1, 35], a.left, a.right), holes: [shaft, ladder] },
+    { id: 'A-gallery', y: deckFloorY('A'), outline: bandPolygon(INTERIOR.balcony.x, () => INTERIOR.balcony.z[0], () => INTERIOR.balcony.z[1]), holes: [] },
     { id: 'B', y: deckFloorY('B'), outline: bandPolygon([9, 45], b.left, b.right), holes: [shaft, ladder] },
     // 核心坑之上只留右舷检修走道 + 廊道
     { id: 'B-catwalk', y: deckFloorY('B'), outline: bandPolygon([1, 9], () => cw, b.right), holes: [] },
@@ -230,7 +231,7 @@ export interface BulkheadDef {
   shell: ShellSpec;
 }
 
-/** 每舱两端各一片（厚 bulkheadHalf，相邻两舱合计 0.2）；舰桥两端不做（x 35 由导航室 / 餐厅提供，船首是座舱） */
+/** 每舱两端各一片（厚 bulkheadHalf，相邻两舱合计 0.2）；舰桥两端不做（x 35 由餐厅 / 简报室提供，船首是座舱） */
 export function bulkheads(): BulkheadDef[] {
   const out: BulkheadDef[] = [];
   for (const id of ROOM_IDS) {
@@ -366,20 +367,6 @@ export function doorWantsOpen(f: DoorFrameDef, crew: { id: CrewId; state: string
   return false;
 }
 
-/** 武器库双锁：门两侧立柱廊道侧的指示灯（上下各 1 = 双锁）与读卡器 */
-export function armoryLockParts(): { lamps: { c: Vec3; s: Vec3 }[]; readers: { c: Vec3; s: Vec3 }[] } {
-  const d = ROOMS.armory.door!;
-  const { post, depth } = INTERIOR.doorFrame;
-  const A = INTERIOR.armoryLock;
-  const y0 = deckFloorY('A');
-  const z = d.z + depth / 2 + A.lamp[2] / 2;
-  const xs = [d.x - DOORWAY.width / 2 - post / 2, d.x + DOORWAY.width / 2 + post / 2];
-  return {
-    lamps: xs.flatMap((x) => A.y.map((y) => ({ c: [x, y0 + y, z] as Vec3, s: A.lamp }))),
-    readers: [{ c: [xs[1], y0 + A.readerY, d.z + depth / 2 + A.reader[2] / 2] as Vec3, s: A.reader }],
-  };
-}
-
 /* ---------------- 升降井停靠口门框 ---------------- */
 
 export function shaftFrames(): FrontBox[] {
@@ -405,10 +392,11 @@ export function balconyRails(): FrontBox[] {
   const B = INTERIOR.balcony;
   const R = INTERIOR.railing;
   const y0 = deckFloorY('A');
-  const zOut = corridorOuterZ('A', B.x[1]);
+  const stairX = INTERIOR.bridgeStair.x[1];
   return [
-    box('rail:balcony:x', null, [B.x[1] - R.post / 2, B.x[1] + R.post / 2], [y0, y0 + R.h], [B.z[0], zOut]),
-    box('rail:balcony:z', null, [B.x[0], B.x[1]], [y0, y0 + R.h], [B.z[0] - R.post / 2, B.z[0] + R.post / 2]),
+    box('rail:balcony:x', null, [B.x[1] - R.post / 2, B.x[1] + R.post / 2], [y0, y0 + R.h], [B.z[0], B.z[1]]),
+    // Inboard rail stops at the stair opening.
+    box('rail:balcony:z', null, [stairX, B.x[1]], [y0, y0 + R.h], [B.z[0] - R.post / 2, B.z[0] + R.post / 2]),
   ];
 }
 
@@ -565,10 +553,6 @@ export function occluders(): Occluder[] {
       out.push({ id: `leaf:${f.room}:${i}`, kind: 'thin', front, min: [b.c[0] - b.s[0] / 2, b.c[1] - b.s[1] / 2, b.c[2] - b.s[2] / 2], max: [b.c[0] + b.s[0] / 2, b.c[1] + b.s[1] / 2, b.c[2] + b.s[2] / 2] }),
     );
   }
-  const lock = armoryLockParts();
-  [...lock.lamps, ...lock.readers].forEach((b, i) =>
-    out.push({ id: `armoryLock:${i}`, kind: 'thin', front: true, min: [b.c[0] - b.s[0] / 2, b.c[1] - b.s[1] / 2, b.c[2] - b.s[2] / 2], max: [b.c[0] + b.s[0] / 2, b.c[1] + b.s[1] / 2, b.c[2] + b.s[2] / 2] }),
-  );
   for (const b of shaftFrames()) add('thin', b);
   for (const b of balconyRails()) add('thin', b);
   for (const b of corridorEndWalls()) add('solid', b);
@@ -592,7 +576,9 @@ export function occluders(): Occluder[] {
   // A 层挑台楼板
   const B = INTERIOR.balcony;
   const ya = deckFloorY('A');
-  out.push({ id: 'balcony:slab', kind: 'solid', min: [B.x[0], ya - SLAB_T, B.z[0]], max: [B.x[1], ya, corridorOuterZ('A', B.x[1])] });
+  out.push({ id: 'balcony:slab', kind: 'solid', min: [B.x[0], ya - SLAB_T, B.z[0]], max: [B.x[1], ya, B.z[1]] });
+  const L = INTERIOR.safetyLadder;
+  out.push({ id: 'safetyLadder', kind: 'solid', min: [L.x[0], deckFloorY('C'), L.z[0]], max: [L.x[1], DECKS.A.y[1], L.z[1]] });
   for (const s of signDefs()) out.push({ id: s.id, kind: 'sign', name: s.kind === 'code', ...signBox(s) });
   return out;
 }
@@ -614,6 +600,21 @@ export function camSamples(id: RoomId): Vec3[] {
       const row = sectionAt(s, x, [y])[0];
       if (row.r - row.l < 0.6) continue;
       out.push([x, y, row.l + 0.05]);
+    }
+  }
+  // A-deck gallery: B-floor cameras ignore these (filtered by height); balcony cameras need in-gallery samples.
+  if (id === 'bridge') {
+    const bal = INTERIOR.balcony;
+    const yA = deckFloorY('A');
+    for (const fx of [0.2, 0.5, 0.8]) {
+      for (const fy of [0.2, 0.5]) {
+        for (const fz of [0.15, 0.4]) {
+          const x = bal.x[0] + (bal.x[1] - bal.x[0]) * fx;
+          const y = yA + 0.45 + 1.0 * fy;
+          const z = bal.z[0] + (bal.z[1] - bal.z[0]) * fz;
+          if (z <= hullInner(x, y) - 0.15) out.push([x, y, z]);
+        }
+      }
     }
   }
   return out;
@@ -679,6 +680,12 @@ export function sideMasked(s: NonNullable<MaskEdges['side']>, ndc: { x: number; 
   if (dz >= -1e-6) return true;
   const dx = s.f[0] + s.right[0] * ndc.x + s.up[0] * ndc.y;
   const tp = (s.planeZ - s.eye[2]) / dz;
+  // 机位已越过前脸（住舱官方 wide）：前脸平面在机位后面，交点不能再用来判断邻舱。
+  // 只看近裁面上的世界 x 是否仍在本舱范围内。
+  if (s.eye[2] < s.planeZ) {
+    const xn = s.eye[0] + s.near * dx;
+    return xn < s.x0 || xn > s.x1;
+  }
   const xp = s.eye[0] + tp * dx;
   const xn = s.eye[0] + Math.max(tp, s.near) * dx;
   return xp < s.x0 || xp > s.x1 || xn < s.x0 || xn > s.x1;

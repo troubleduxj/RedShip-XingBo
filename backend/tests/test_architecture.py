@@ -13,6 +13,8 @@ WRITER_MODULES = {"rule_engine.py", "state_store.py"}
 CREW_ID_MODULES = {"config.py", "state_store.py"}
 MUTABLE_CALLS = {"list", "dict", "set", "defaultdict", "OrderedDict", "Counter", "deque", "bytearray"}
 MUTABLE_NODES = (ast.List, ast.Dict, ast.Set, ast.ListComp, ast.DictComp, ast.SetComp)
+# __all__ is an export declaration, never mutated at runtime; the rule targets shared mutable state.
+ALLOWED_MUTABLE_NAMES = {"__all__"}
 
 
 def _tree(path):
@@ -56,11 +58,25 @@ def _is_mutable(value):
     return False
 
 
+def _assigned_names(node):
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+    return [t.id for t in targets if isinstance(t, ast.Name)]
+
+
+def _module_mutable_assignments(tree):
+    for node in tree.body:
+        if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) or node.value is None:
+            continue
+        if ALLOWED_MUTABLE_NAMES & set(_assigned_names(node)):
+            continue
+        if _is_mutable(node.value):
+            yield node
+
+
 @pytest.mark.parametrize("path", SOURCES, ids=lambda p: p.name)
 def test_no_module_level_mutable_state(path):
-    for node in _tree(path).body:
-        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and node.value is not None:
-            assert not _is_mutable(node.value), f"{path.name}:{node.lineno} module-level mutable value"
+    for node in _module_mutable_assignments(_tree(path)):
+        assert not _is_mutable(node.value), f"{path.name}:{node.lineno} module-level mutable value"
     for node in ast.walk(_tree(path)):
         if isinstance(node, ast.Global):
             pytest.fail(f"{path.name}:{node.lineno} uses global")
@@ -102,7 +118,7 @@ def test_no_hard_coded_tag_ids(path):
 
 
 def test_detectors_catch_violations():
-    bad = ast.parse("CACHE = {}\nITEMS = [1]\nOK = (1, 2)\nS = set()\n")
-    flagged = [n.targets[0].id for n in bad.body if _is_mutable(n.value)]
+    bad = ast.parse("CACHE = {}\nITEMS = [1]\nOK = (1, 2)\nS = set()\n__all__ = ['exported']\n")
+    flagged = [n.targets[0].id for n in _module_mutable_assignments(bad)]
     assert flagged == ["CACHE", "ITEMS", "S"]
     assert "issue_writer" in set(_names(ast.parse("store.issue_writer()")))

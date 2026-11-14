@@ -25,7 +25,7 @@ EVT_ENGINE_OVERLOAD:
 EVT_MOTHERSHIP_SIGNAL:
   kind: major
   title: 母船残骸信号
-  location: nav
+  location: bridge
   actors: [su_yan, lu_ye, chen_mo, a_li]
   priority: 85
   trigger:
@@ -63,7 +63,7 @@ EVT_LIN_BURNOUT:
 EVT_SEPARATION_SHADOW:
   kind: major
   title: 分离之日的阴影
-  location: security
+  location: briefing
   actors: [lu_ye, zhou_shenxing]
   priority: 80
   trigger:
@@ -95,7 +95,7 @@ EVT_POWER_DILEMMA:
 EVT_ROUTE_DOUBT:
   kind: major
   title: 航线疑云
-  location: nav
+  location: bridge
   actors: [su_yan, chen_mo, lin_zhiwan, zhou_shenxing]
   priority: 70
   trigger:
@@ -127,7 +127,7 @@ EVT_SUPPLY_SHORTFALL:
 EVT_ARMORY_REQUEST:
   kind: major
   title: 武器库开启申请
-  location: armory
+  location: briefing
   actors: [lu_ye, zhou_shenxing]
   priority: 65
   trigger:
@@ -142,7 +142,7 @@ EVT_ARMORY_REQUEST:
 EVT_VAULT_DEBATE:
   kind: major
   title: 火种库之争
-  location: security
+  location: briefing
   actors: [a_li, lu_ye]
   priority: 60
   trigger:
@@ -178,7 +178,7 @@ EVT_RATION_QUARREL:
 MICRO_NIGHT_WATCH:
   kind: micro
   title: 夜间巡更
-  location: security
+  location: briefing
   actors: [lu_ye, su_yan]
   priority: 10
   trigger: null
@@ -211,7 +211,7 @@ MICRO_MEDBAY_ROUND:
 MICRO_ROUTE_CHECK:
   kind: micro
   title: 航线例行核对
-  location: nav
+  location: bridge
   actors: [su_yan, chen_mo]
   priority: 10
   trigger: null

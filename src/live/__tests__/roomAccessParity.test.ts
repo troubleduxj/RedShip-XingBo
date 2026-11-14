@@ -29,8 +29,8 @@ function yamlList(key: string): string[] {
 }
 
 describe('禁入表对照（room_access.json ↔ canEnter）', () => {
-  it('6 × 23 逐格一致', () => {
-    expect(ROOM_IDS).toHaveLength(22);
+  it('6 × 20 逐格一致', () => {
+    expect(ROOM_IDS).toHaveLength(20);
     expect(CREW).toHaveLength(6);
     const diff: string[] = [];
     for (const c of CREW) for (const r of ROOM_IDS) if (backendCanEnter(c.id, r) !== canEnter(c.id, r)) diff.push(`${c.id} × ${r}`);

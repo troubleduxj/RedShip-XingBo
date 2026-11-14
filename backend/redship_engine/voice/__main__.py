@@ -4,7 +4,7 @@ Examples:
   python -m redship_engine.voice list
   python -m redship_engine.voice demo
   python -m redship_engine.voice demo --out-dir out/voice_cast --no-play
-  python -m redship_engine.voice speak --id lu_ye --text "确认。闸已锁死。"
+  python -m redship_engine.voice speak --id <character_id> --text "确认。闸已锁死。"
   python -m redship_engine.voice serve --port 8766
 """
 from __future__ import annotations

@@ -1,7 +1,7 @@
 /* ============================================================
    演示调度器 + 世界容器（纯 TS，不依赖 React / three）
    每名船员驻留到期后按 CREW_BODY.pools 加权抽一个池：主场 / 公共舱 / 自己的居住舱；
-   池内候选全部经 canEnter 过滤（别人的居住舱、sealed 舱永不入选，armory 只有 lu_ye），
+   池内候选全部经 canEnter 过滤（别人的居住舱、sealed 舱永不入选），
    再按近层偏好加权（CREW_BODY.nearBias）抽舱室，减轻单轿厢负载。锚点有占用表。
    抽中的池没有空锚点时，按剩余权重依次退到其它池。
    P5：mode = 'remote' 时按后端 directive（room + intent）调度，规则见 remoteIdle 与 plan §6.2。

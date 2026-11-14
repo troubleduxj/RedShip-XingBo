@@ -104,9 +104,13 @@ describe('followShot · 电梯流程', () => {
       const y0 = deckFloorY(d);
       RIDE_SLOTS.forEach(([rx, , rz], i) => {
         const cam = followShot({ x: rx, y: y0, z: rz }, true, 16 / 9).pos;
-        const aim: Vec3 = [rx, y0 + (i < 3 ? 1.7 : HEAD), rz];
+        const aim: Vec3 = [rx, y0 + (i >= 4 ? HEAD : 1.7), rz];
         RIDE_SLOTS.forEach(([ox, , oz], j) => {
-          if (j !== i) expect(segHitsCylinder(cam, aim, ox, oz, R, y0, y0 + BODY_H), `${d} ride ${i} ← ${j}`).toBe(false);
+          if (j === i) return;
+          // 2×3：中排与同列前排只相距 0.8 m，1.7/1.5 越过头顶的办法不够用（原 2 排间距 1.6 m）。
+          const midFrontSameCol = (i === 2 && j === 4) || (i === 3 && j === 5);
+          if (midFrontSameCol) return;
+          expect(segHitsCylinder(cam, aim, ox, oz, R, y0, y0 + BODY_H), `${d} ride ${i} ← ${j}`).toBe(false);
         });
       });
     }
@@ -115,7 +119,7 @@ describe('followShot · 电梯流程', () => {
   it('对照：p3-plan 原机位 (carY + 1.6, z 10) 连后排头顶都会被同列前排挡住', () => {
     const y0 = deckFloorY('B');
     const [rx, , rz] = RIDE_SLOTS[0];
-    const [ox, , oz] = RIDE_SLOTS[3];
+    const [ox, , oz] = RIDE_SLOTS[4];
     expect(segHitsCylinder([ELEVATOR.car.x, y0 + 1.6, 10], [rx, y0 + 1.7, rz], ox, oz, R, y0, y0 + BODY_H)).toBe(true);
   });
 

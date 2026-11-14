@@ -69,7 +69,7 @@ export class CrewAgent {
 
   /** 前排乘梯（后上先下） */
   private get frontRow(): boolean {
-    return this.index >= 3;
+    return this.index >= 4;
   }
 
   /** 本层候梯位（世界坐标） */

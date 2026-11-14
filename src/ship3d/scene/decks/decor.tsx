@@ -138,8 +138,8 @@ const PANEL_M = 1.2;
 
 export function panelMaterial(zone: Zone): THREE.MeshStandardMaterial {
   return cached(`mat:panel|${zone}`, () => {
-    const c = new THREE.Color(ZONE_STYLE[zone].wall).multiplyScalar(1.05);
-    return new THREE.MeshStandardMaterial({ color: c, map: panelTexture(), metalness: 0.22, roughness: 0.72 });
+    const c = new THREE.Color(ZONE_STYLE[zone].wall).multiplyScalar(1.0);
+    return new THREE.MeshStandardMaterial({ color: c, map: panelTexture(), metalness: 0.12, roughness: 0.78 });
   });
 }
 
@@ -162,8 +162,8 @@ export function panelBoxGeometry(sx: number, sy: number, sz: number): THREE.Buff
 
 export function gratingMaterial(zone: Zone): THREE.MeshStandardMaterial {
   return cached(`mat:grating|${zone}`, () => {
-    const c = new THREE.Color(ZONE_STYLE[zone].floor).multiplyScalar(1.12);
-    return new THREE.MeshStandardMaterial({ color: c, map: gratingTexture(), metalness: 0.12, roughness: 0.86 });
+    const c = new THREE.Color(ZONE_STYLE[zone].floor).multiplyScalar(1.0);
+    return new THREE.MeshStandardMaterial({ color: c, map: gratingTexture(), metalness: 0.05, roughness: 0.92 });
   });
 }
 

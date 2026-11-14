@@ -16,9 +16,9 @@ import { Crt } from './parts';
 /* ---------------- 安保室 ---------------- */
 
 export function SecurityProps() {
-  const con = furnLocal('security', 'console');
-  const post = furnLocal('security', 'gate_post');
-  const f = roomFrame('security');
+  const con = furnLocal('briefing', 'console');
+  const post = furnLocal('briefing', 'gate_post');
+  const f = roomFrame('briefing');
   const hatchX = 19.3 - f.o[0];
   const hatchY = f.h - 0.06;
   const hatchZ = 0.8;
@@ -31,7 +31,7 @@ export function SecurityProps() {
         {grid.map(([c, r]) => {
           const x = -1.2 + c * 0.8;
           const y = 1.0 + r * 0.72;
-          const z = backLocal('security', [x - 0.38, x + 0.38], [y - 0.32, y + 0.32]) + 0.13;
+          const z = backLocal('briefing', [x - 0.38, x + 0.38], [y - 0.32, y + 0.32]) + 0.13;
           return <Crt key={`${c}${r}`} p={[x, y, z]} size={[0.62, 0.5]} color={(c + r) % 3 === 0 ? PALETTE.amber : PALETTE.crtGreen} intensity={1.3} />;
         })}
         <group position={con.pos}>
@@ -101,9 +101,9 @@ function Rifle({ p, rotY = 0 }: { p: Vec3; rotY?: number }) {
 }
 
 export function ArmoryProps() {
-  const rack = furnLocal('armory', 'rack_a');
-  const ammo = furnLocal('armory', 'ammo_locker');
-  const f = roomFrame('armory');
+  const rack = furnLocal('briefing', 'rack_a');
+  const ammo = furnLocal('briefing', 'ammo_locker');
+  const f = roomFrame('briefing');
   const sideX = f.x[0] + 0.2;
   return (
     <group>

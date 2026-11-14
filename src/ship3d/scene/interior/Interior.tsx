@@ -15,48 +15,57 @@ import { isMonitorWall } from '../../stage/stageReducer';
 import { StaticBatch } from '../batch/StaticBatch';
 import { Corridor } from './Corridor';
 import { Doors } from './Doors';
-import { ElevatorCar, FloorIndicators, ShaftStatic } from './ElevatorShaft';
+import { ElevatorCar, FloorIndicators, LandingDoorsGlb, ShaftStatic } from './ElevatorShaft';
 import { Fillers } from './Fillers';
 import { FrontFace } from './FrontFace';
 import { RoomCutMask } from './RoomCutMask';
 import { Ladder } from './Ladder';
+import { SafetyLadder } from './SafetyLadder';
 import { CabinProps } from './props/CabinProps';
-import { BridgeProps, DomeProps, NavProps } from './props/CommandProps';
+import { BridgeProps } from './props/CommandProps';
 import { PartCtx, RoomLocal, type Part } from './props/common';
-import { ArmoryProps, LogisticsProps, SecurityProps } from './props/GuardProps';
-import { GalleyProps, HydroProps, MedbayProps, MessProps, WashroomProps } from './props/LivingProps';
+import { LogisticsProps } from './props/GuardProps';
+import { ColdStoreProps, GalleyProps, HydroProps, MedbayProps, MessProps } from './props/LivingProps';
 import { CoreProps, EngineControlProps, WorkshopProps } from './props/PowerProps';
 import { EscapeBayProps, VaultProps } from './props/SealedProps';
 import { RoomShell } from './RoomShell';
 import { Slabs } from './Slabs';
+import { BriefingV2 } from '../interior_v2/props/BriefingV2';
+import { GymV2 } from '../interior_v2/props/GymV2';
+import { LandingBayV2 } from '../interior_v2/props/LandingBayV2';
 import { V2_ROOM_PROPS } from '../interior_v2/overrides';
 import type { InteriorVariant } from '../interior_v2/variant';
 
 const cabin = (id: RoomId) => () => <CabinProps id={id} />;
+const CombinedMessProps = () => (
+  <>
+    <GalleyProps />
+    <MessProps />
+  </>
+);
+
 
 /** 每舱一个道具组件（舱内局部坐标） */
 export const ROOM_PROPS: Record<RoomId, ComponentType> = {
   engine_control: EngineControlProps,
   workshop: WorkshopProps,
   hydro: HydroProps,
-  security: SecurityProps,
-  armory: ArmoryProps,
-  dome: DomeProps,
-  nav: NavProps,
+  cold_store: ColdStoreProps,
+  mess: CombinedMessProps,
   core: CoreProps,
   logistics: LogisticsProps,
   medbay: MedbayProps,
-  galley: GalleyProps,
-  mess: MessProps,
+  gym: GymV2,
+  briefing: BriefingV2,
   bridge: BridgeProps,
   cabin_zhou: cabin('cabin_zhou'),
   cabin_lu: cabin('cabin_lu'),
   cabin_lin: cabin('cabin_lin'),
-  washroom: WashroomProps,
   cabin_ali: cabin('cabin_ali'),
   cabin_su: cabin('cabin_su'),
   cabin_chen: cabin('cabin_chen'),
   escape_bay: EscapeBayProps,
+  landing_bay: LandingBayV2,
   vault: VaultProps,
 };
 
@@ -82,6 +91,7 @@ function SegmentContent({ seg, pick, roomProps }: { seg: SegmentDef; pick: PickF
           <Slabs />
           <Corridor />
           <Ladder />
+          <SafetyLadder />
           <ShaftStatic />
         </>
       )}
@@ -139,6 +149,7 @@ export function Interior({ debug, variant = 'v1' }: { debug: boolean; variant?: 
       <RoomCutMask />
       <FloorIndicators />
       <ElevatorCar />
+      <LandingDoorsGlb />
     </group>
   );
 }
