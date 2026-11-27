@@ -117,7 +117,7 @@ function OpsArc({
   ];
   return (
     <group>
-      {stations.map(({ key, furniture, index }) => {
+      {stations.map(({ key, furniture }) => {
         const w = furniture.size[0];
         const d = furniture.size[2];
         return (

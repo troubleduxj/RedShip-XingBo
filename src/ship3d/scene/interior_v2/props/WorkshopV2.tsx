@@ -1,6 +1,6 @@
 /* Workshop v2 - industrial fab/repair bay: matte deck, metal bench, lathe, wall-spanning parts bank, wrench wall. */
 import { PALETTE } from '../../../ship.config';
-import { B, Cy, Sp, mat } from '../../decks/primitives';
+import { B, Cy, mat } from '../../decks/primitives';
 import { backLocal, furnLocal, roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { Crt, Toggles } from '../../interior/props/parts';

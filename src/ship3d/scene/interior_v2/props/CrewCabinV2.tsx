@@ -28,7 +28,6 @@ const STETHO_TUBE = (() => {
 const SHELL = '#8e9498';
 const FASCIA = '#b7bbb8';
 const INNER = '#c6bfb4';
-const LINER = '#b4ada4';
 const MATTRESS = '#9a9690';
 const LINEN = '#c8c3bb';
 const PILLOW = '#ddd8d0';
@@ -150,8 +149,6 @@ function CapsuleBerth({
   const rad = 0.34;
   const fasciaDepth = 0.08;
   const fasciaRot: [number, number, number] = [0, wallSide > 0 ? -Math.PI / 2 : Math.PI / 2, 0];
-  const fasciaH = topY - 0.04;
-  const fasciaY = fasciaH / 2;
   // Continue a shallow flush cabinet from the foot of the berth toward the door, leaving the doorway clear.
   const fwdZ0 = cabinetZ1 + 0.01;
   const fwdZ1 = Math.min(zFront - 0.18, fwdZ0 + 1.55);
@@ -307,8 +304,8 @@ function SideBuiltIn({
   zFront: number;
 }) {
   const wall = Math.sign(xWall || desk.pos[0] || 1);
-  const [dx, , dz] = desk.pos;
-  const [sx, sy, sz] = desk.size;
+  const [dx] = desk.pos;
+  const [sx, sy] = desk.size;
   const [lx, , lz] = locker.pos;
   const [lsx, , lsz] = locker.size;
   const [wx, , wz] = wet.pos;

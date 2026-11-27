@@ -4,7 +4,7 @@
    起点 / 终点在廊道（候梯位、出梯点）时直接上 / 下门线。
    舱室是凸盒、门洞开在前脸（舰桥开在 x = 35 横隔壁），所以路径不会穿墙。
    ============================================================ */
-import { DOOR_LINE_Z, ROOMS, deckFloorY, roomsOnDeck, routeWithinRoom, type DeckId, type RoomId, type ViewDeck } from '../ship.config';
+import { DOOR_LINE_Z, ROOMS, deckFloorY, roomsOnDeck, type DeckId, type RoomId, type ViewDeck } from '../ship.config';
 
 export interface P3 {
   x: number;
@@ -43,7 +43,9 @@ export function planWalk(from: P3, to: P3, deck: DeckId): P3[] {
   const rf = findRoomAt(deck, from.x, from.z);
   const rt = findRoomAt(deck, to.x, to.z);
   const raw: P3[] = [];
-  const appendRoomRoute = (room: RoomId, start: P3, end: P3) => {
+  // 舱内段目前不插中间点：直接把门内侧当成入舱点（家具绕行由 crewAgent 的局部避让处理）。
+  // 保留 room / start 形参是为了将来接 routeWithinRoom 时不用改调用点。
+  const appendRoomRoute = (_room: RoomId, _start: P3, end: P3) => {
     raw.push(end);
   };
 

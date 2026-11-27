@@ -1,6 +1,5 @@
 /* Separated conversation bay at the far end of the medbay, kept clear of the treatment aisle. */
 import { useMemo } from 'react';
-import { PALETTE } from '../../../ship.config';
 import { B, Cy, Sp } from '../../decks/primitives';
 import { furnLocal, roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
@@ -42,7 +41,7 @@ export function CounselNook() {
           <Cy p={[0, tea.size[1], 0]} rad={tea.size[0] / 2 + 0.08} h={0.05} c={V2.metalLight} metal={0.2} rough={0.7} />
           <B p={[0, tea.size[1] + 0.04, 0]} s={[0.35, 0.02, 0.08]} c="#111" e={V2.light} ei={0.28} />
         </group>
-        {chairs.map((c, k) => {
+        {chairs.map((c) => {
           const yaw = Math.atan2(tea.pos[0] - c.pos[0], tea.pos[2] - c.pos[2]);
           return (
             <group key={c.id} position={c.pos} rotation={[0, yaw, 0]}>

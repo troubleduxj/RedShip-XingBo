@@ -35,9 +35,7 @@ function lampSpots(deck: ViewDeck): Vec3[] {
 export function Corridor() {
   const L = INTERIOR.corridor;
   const R = INTERIOR.railing;
-  const bal = INTERIOR.balcony;
   const ya = deckFloorY('A');
-  const balOut = bal.z[1];
   const aCaps = CAPS.filter((c) => c.id && c.min[1] >= ya - 1e-6);
   return (
     <group>

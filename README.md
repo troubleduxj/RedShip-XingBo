@@ -6,14 +6,14 @@ AI 驱动的深空船员生活模拟直播。观众是**观察者（Observer）*
 
 ## 网页体验
 
-根路径 `/` 现在默认打开互动序章，也可使用明确入口 `http://localhost:5173/?page=experience`。只需启动前端即可体验：
+根路径 `/` 直接打开**观察者视图**（横屏、自动跟随船员），也可用明确入口 `http://localhost:5173/?page=watch`。预设互动序章保留在 `http://localhost:5173/?page=experience`。只需启动前端即可体验：
 
 ```bash
 npm install
 npm run dev
 ```
 
-序章提供登船介绍、船员档案、事件对话、选择、分支结果与回顾，复用项目中的飞船和人物模型。进度保存在当前浏览器；选择与结果按预设叙事分支计算。该体验不连接实时后端，不展示虚构的在线人数或观众投票，后续可在此基础上接入实时世界。
+序章（`?page=experience`）提供登船介绍、船员档案、事件对话、选择、分支结果与回顾，复用项目中的飞船和人物模型。进度保存在当前浏览器；选择与结果按预设叙事分支计算。该体验不连接实时后端，不展示虚构的在线人数或观众投票，后续可在此基础上接入实时世界。
 
 ## 开播 / OBS
 
@@ -66,9 +66,15 @@ npm run dev        # http://localhost:5173
 ```bash
 npm install
 npm run dev        # Vite（经 scripts/dev.mjs，钉住项目自带 esbuild）
+npm run typecheck  # tsc -b，只做类型检查（CI 在 test 之前跑）
 npm test           # vitest run（经 scripts/test.mjs，同上）
-npm run build      # tsc -b && vite build
+npm run build      # tsc -b && node scripts/dev.mjs build
+npm run smoke      # 冒烟：起 vite preview，用 Playwright 打开四个入口（需先 build）
 ```
+
+`npm run smoke` 是唯一覆盖「浏览器里到底能不能跑」的一层：它检查四个入口是否渲染出 canvas、
+控制台三视图是否在、以及 `/models/*.glb` 有没有 404（模型没入库时页面能开，但舱内全是空的）。
+想复用已开着的 dev server：`SMOKE_BASE_URL=http://127.0.0.1:5173 npm run smoke`。
 
 ## 船员 ID
 
@@ -80,7 +86,7 @@ npm run build      # tsc -b && vite build
 
 GitHub Actions：`.github/workflows/ci.yml`
 
-- 前端：`npm ci` → `npm test` → `npm run build`
+- 前端：`npm ci` → `npm run typecheck` → `npm test` → `npm run build` → `npm run smoke`
 - 后端：`pip install -r backend/requirements.txt` → `pytest -q`（working-directory `backend`）
 
 触发：`push` / `pull_request` 到 `main`，以及 `workflow_dispatch`。仓库尚无 remote 时，workflow 已入库，连上 GitHub 并 push 后自动跑。
@@ -88,10 +94,13 @@ GitHub Actions：`.github/workflows/ci.yml`
 ## 架构速览
 
 ```
-/（默认，或 ?page=experience） → ExperienceApp（预设互动序章，本地浏览器存档）
-?page=ship                    → ShipStagePage（R3F 3D）← WS /ws/stage ← backend redship_engine serve
+/（默认，或 ?page=watch）      → ShipStagePage 观察者视图（横屏、跟随船员，网页观众席）
+?page=experience              → ExperienceApp（预设互动序章，本地浏览器存档）
+?page=ship                    → ShipStagePage（R3F 3D 舞台，OBS 源）
 ?page=console                 → ConsoleApp 控制台（导播台 / 船员监测 / 开发者）⇄ WS /ws/stage（role=debug，可发 control / director）
 ```
+
+入口解析在 `src/pageParam.ts`：裸根路径 = 观察者视图；带 `layout` / `debug` / `ws` / `token` / `live` / `director` / `interior` / `voice` 的旧舞台地址仍回落舞台。
 
 更细的后端说明见 [`backend/README.md`](backend/README.md)；WS 协议见 [`backend/docs/ws-protocol.md`](backend/docs/ws-protocol.md)；开播清单见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。
 

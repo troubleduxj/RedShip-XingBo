@@ -13,7 +13,6 @@ const AMBIENT_DUCK_VOL = 0.08;
 const ALARM_VOL = 0.7;
 
 let ambient: HTMLAudioElement | null = null;
-let ambientWanted = false;
 let ducked = false;
 let duckCount = 0;
 const alarmedKeys = new Set<string>();
@@ -26,7 +25,6 @@ function applyAmbientVol() {
 export function startShipAmbient(search?: string): void {
   if (typeof window === 'undefined') return;
   if (!voiceCastEnabled(search)) return;
-  ambientWanted = true;
   if (!ambient) {
     ambient = new Audio(AMBIENT_URL);
     ambient.loop = true;
@@ -38,7 +36,6 @@ export function startShipAmbient(search?: string): void {
 }
 
 export function stopShipAmbient(): void {
-  ambientWanted = false;
   duckCount = 0;
   ducked = false;
   if (ambient) {

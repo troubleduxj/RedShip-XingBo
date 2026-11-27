@@ -368,7 +368,6 @@ export function ColdStoreProps() {
   const port = furnLocal('cold_store', 'rack_port');
   const fwd = furnLocal('cold_store', 'rack_fwd');
   const crate = furnLocal('cold_store', 'crate');
-  const f = roomFrame('cold_store');
   return (
     <group>
       <Struct>
