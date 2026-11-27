@@ -14,7 +14,7 @@ import type { CrewId } from '@/ship3d/ship.config';
 import { setAltar } from '@/ship3d/stage/altarState';
 import { useShipStage } from '@/ship3d/stage/ShipStageContext';
 import { useShipWorld } from '@/ship3d/stage/WorldContext';
-import { readLiveParams, type LiveParams } from './live.config';
+import { readLiveParams, scrubTokenFromUrl, type LiveParams } from './live.config';
 import { LiveStore, type LiveState } from './liveStore';
 import type { ClientControl, DirectorBody, OptionId } from './protocol';
 import { StageClient } from './stageClient';
@@ -56,7 +56,12 @@ export function LiveBridge({ debug, observer = false, children }: { debug: boole
   const { api, perf } = useShipStage();
   const { world } = useShipWorld();
   const [store] = useState(() => new LiveStore());
-  const [params] = useState(() => readLiveParams(window.location.search, import.meta.env.VITE_STAGE_WS_URL as string | undefined, debug));
+  const [params] = useState(() => {
+    const p = readLiveParams(window.location.search, import.meta.env.VITE_STAGE_WS_URL as string | undefined, debug);
+    // token 读出来就立刻从地址栏抹掉：?token= 会留在历史 / 复制分享里
+    scrubTokenFromUrl();
+    return p;
+  });
   const clientRef = useRef<StageClient | null>(null);
 
   // 连接：每次挂载新建一个客户端，卸载时关闭（StrictMode 双挂载安全）

@@ -5,7 +5,7 @@
    URL：?page=console[&view=director|monitor|dev][&ws=ws://…][&token=…]
    ============================================================ */
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { readLiveParams } from '@/live/live.config';
+import { readLiveParams, scrubTokenFromUrl } from '@/live/live.config';
 import { LiveStore } from '@/live/liveStore';
 import { StageClient } from '@/live/stageClient';
 import { DevView } from './DevView';
@@ -42,7 +42,11 @@ function useNow(ms: number): number {
 
 function useConsoleLive() {
   const [store] = useState(() => new LiveStore());
-  const [params] = useState(() => readLiveParams(window.location.search, import.meta.env.VITE_STAGE_WS_URL as string | undefined, true));
+  const [params] = useState(() => {
+    const p = readLiveParams(window.location.search, import.meta.env.VITE_STAGE_WS_URL as string | undefined, true);
+    scrubTokenFromUrl();
+    return p;
+  });
   const [history, setHistory] = useState<StressHistory>(EMPTY_HISTORY);
   const clientRef = useRef<StageClient | null>(null);
   const [log, setLog] = useState<MsgLog>(EMPTY_LOG);

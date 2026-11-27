@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LIVE, readLiveParams } from '../live.config';
+import { fragmentToken, LIVE, readLiveParams } from '../live.config';
 import type { ServerMessage } from '../protocol';
 import { StageClient, type StageConnState, type WebSocketLike } from '../stageClient';
 import { serverFixture } from './fixtures';
@@ -277,5 +277,16 @@ describe('resolveStageUrl / readLiveParams', () => {
     });
     expect(readLiveParams('?token=', 'wss://env.example/ws/stage', false)).toEqual({ url: 'wss://env.example/ws/stage', token: null, role: 'stage' });
     expect(readLiveParams('?ws=http://evil', 'javascript:x', false).url).toBe(LIVE.defaultUrl);
+  });
+
+  it('token 可从 fragment 读，且 # 优先于 ?', () => {
+    expect(fragmentToken('#token=s3cret')).toBe('s3cret');
+    expect(fragmentToken('#foo=1&token=s3cret')).toBe('s3cret');
+    expect(fragmentToken('')).toBeNull();
+    expect(fragmentToken('#other=1')).toBeNull();
+    expect(readLiveParams('', undefined, false, '#token=from-hash')).toEqual({ url: LIVE.defaultUrl, token: 'from-hash', role: 'stage' });
+    // 两个都给时以 fragment 为准（query 那份随后会被 scrub 掉）
+    expect(readLiveParams('?token=from-query', undefined, false, '#token=from-hash').token).toBe('from-hash');
+    expect(readLiveParams('?token=from-query', undefined, false).token).toBe('from-query');
   });
 });

@@ -33,7 +33,7 @@ npm run dev
 - **船员监测**：船员压力 / 位置 / 意图表、近 40 回合压力走势、6×6 有向亲和矩阵与本回合变化。
 - **开发者**：连接读数（协议版本、client_id / 角色 / 控制权、连接与快照次数、last seq、最近关闭码与错误）、LiveState JSON 与 `state_hash`、最近 300 条原始 WS 消息（按类型筛选、点开看完整 JSON）、薪播报与台词日志。
 
-控制类操作需要后端授予控制权（`serve.yaml` 的 `auth.controls_require_debug_role` 为 true 时只给 `role=debug`，控制台默认就用 debug）。非默认端口同样追加 `&ws=…`，需 token 时追加 `&token=…`。代码在 `src/console/`。
+控制类操作需要后端授予控制权（`serve.yaml` 的 `auth.controls_require_debug_role` 为 true 时只给 `role=debug`，控制台默认就用 debug）。非默认端口同样追加 `&ws=…`；需 token 时**用 fragment 写 `#token=…`**——fragment 不会发给服务器，也不进反代日志与 Referer。旧的 `&token=` 仍兼容，但页面读出来后会用 `history.replaceState` 把它从地址栏抹掉。代码在 `src/console/`。
 
 开播前置检查（真实 LLM、OBS、断线重连 / serve 不续档）见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。
 

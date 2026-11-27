@@ -363,7 +363,8 @@ OBS 浏览器源推荐：
 | 横屏 | 1920 × 1080 | `http://localhost:5173/?page=ship&layout=landscape` |
 
 - FPS 设 60。不要带 `debug=1`（调试面板会出现在画面里）。
-- 启用了 token 时在 URL 后追加 `&token=<token>`。注意 token 会明文保存在 OBS 的场景配置里。
+- 启用了 token 时用 fragment 追加 `#token=<token>`（fragment 不会发到服务端，也不进反代日志/Referer）。
+  旧的 `&token=` 仍兼容，页面读出来后会自动从地址栏清掉；两种写法都会明文存在 OBS 场景配置里。
 - 调试控制（暂停 / 单步 / 模拟观众）另开一个浏览器窗口，带 `&debug=1`。
 
 ## 尚未实现

@@ -34,7 +34,8 @@
 | 横屏 | 1920×1080 | `http://localhost:<FrontPort>/?page=ship&layout=landscape` |
 
 - 后端端口不是 8765 时，URL 末尾追加 `&ws=ws://127.0.0.1:<Port>/ws/stage`。
-- 设置了 `REDSHIP_WS_TOKEN` 时，追加 `&token=<值>`。注意这个值会保存在 OBS 场景配置里。
+- 设置了 `REDSHIP_WS_TOKEN` 时，用 fragment 追加 `#token=<值>`（不会被发到服务端，也不进反代日志/Referer）。
+  旧的 `&token=<值>` 仍可用，但页面读出来后会自动从地址栏清掉。无论哪种写法，这个值都会明文保存在 OBS 场景配置里。
 - FPS 设为 60，并开启 OBS 的浏览器源硬件加速。URL 里不要带 `debug=1`。`live=0` 表示不连后端，只跑本地模拟。
 
 ### 3a. 工程预检（非 OBS 签字）

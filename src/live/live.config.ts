@@ -128,9 +128,45 @@ export const AUDIENCE = {
 export interface LiveParams {
   /** null = 不连接（?live=0） */
   url: string | null;
-  /** ?token=（空串视为没有） */
+  /** #token=… 优先，其次 ?token=（空串视为没有） */
   token: string | null;
   role: StageRole;
+}
+
+/**
+ * 从 URL fragment 里取 token。
+ * fragment（`#token=…`）不会发给服务器，也不进 Referer 与反代访问日志，
+ * 比 query string 更适合放密钥；OBS 场景配置里仍然会存明文，这点没变。
+ */
+export function fragmentToken(hash: string): string | null {
+  if (!hash.startsWith('#')) return null;
+  const t = new URLSearchParams(hash.slice(1)).get('token');
+  return t ? t : null;
+}
+
+/**
+ * 把 token 从地址栏抹掉（浏览器里调用一次即可）。
+ * - `?token=`：会把整条 URL 写进浏览器历史 / 复制分享，读出来后立刻删掉
+ * - `#token=`：不会进请求，但同样留在历史里，一并清掉
+ */
+export function scrubTokenFromUrl(): void {
+  if (typeof window === 'undefined') return;
+  const u = new URL(window.location.href);
+  let changed = false;
+  if (u.searchParams.has('token')) {
+    u.searchParams.delete('token');
+    changed = true;
+  }
+  if (u.hash.startsWith('#')) {
+    const h = new URLSearchParams(u.hash.slice(1));
+    if (h.has('token')) {
+      h.delete('token');
+      const rest = h.toString();
+      u.hash = rest ? `#${rest}` : '';
+      changed = true;
+    }
+  }
+  if (changed) window.history.replaceState(null, '', u.toString());
 }
 
 /**
@@ -147,7 +183,14 @@ export function resolveStageUrl(search: string, env?: string | null): string | n
   return LIVE.defaultUrl;
 }
 
-export function readLiveParams(search: string, env: string | null | undefined, debug: boolean): LiveParams {
-  const token = new URLSearchParams(search).get('token');
-  return { url: resolveStageUrl(search, env), token: token ? token : null, role: debug ? 'debug' : 'stage' };
+export function readLiveParams(
+  search: string,
+  env: string | null | undefined,
+  debug: boolean,
+  hash: string = typeof window !== 'undefined' ? window.location.hash : '',
+): LiveParams {
+  const fromHash = fragmentToken(hash);
+  const fromQuery = new URLSearchParams(search).get('token');
+  const token = fromHash ?? (fromQuery ? fromQuery : null);
+  return { url: resolveStageUrl(search, env), token, role: debug ? 'debug' : 'stage' };
 }
