@@ -67,7 +67,9 @@ export function LiveDebugSection() {
       }, t);
     });
     return () => hs.forEach(clearTimeout);
-    // 新事件进入投票或打开开关时排期一次；关闭开关取消未发出的票
+    // 新事件进入投票或打开开关时排期一次；关闭开关取消未发出的票。
+    // ev / enabledOpts / live 刻意不进依赖：事件的计票每秒都在变，进依赖会反复重排整批定时器。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [evKey, auto]);
 
   const vote = (o: OptionId, user?: string) => {

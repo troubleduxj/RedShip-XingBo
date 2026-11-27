@@ -21,10 +21,14 @@ jobs:
         run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Lint
+        run: npm run lint
       - name: Test
         run: npm test
       - name: Build
         run: npm run build
+      - name: Bundle budget
+        run: npm run bundle:check
       - name: Install Playwright chromium
         run: npx playwright install --with-deps chromium
       - name: Smoke (preview + 4 入口)

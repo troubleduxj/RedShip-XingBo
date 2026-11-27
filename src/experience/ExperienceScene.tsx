@@ -106,7 +106,7 @@ function EpisodeBlocking({
       placeCrew(world, id, room, anchors[index].id);
     });
     setSnapshot(world.getSnapshot());
-  }, [world, perf, setSnapshot, members, room]);
+  }, [world, perf, setSnapshot, members, participants, room]);
 
   return null;
 }

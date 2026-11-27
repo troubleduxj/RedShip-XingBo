@@ -47,7 +47,7 @@ describe('「薪」播报排期 xinTick', () => {
     // 预告的真实 xin 到达（key 更大、同 stream_id），final 后整条替换
     src.xin = [...src.xin, xin(8, 'preview', '警示灯在动力舱一明一灭，老周还在抢修。', { stream_id: 'preview-2' })];
     src.event = previewEvent(2, '警示灯在动力舱一明一灭，老周还在抢修。', true);
-    t = play(run, src, t, 40000, log);
+    play(run, src, t, 40000, log);
 
     expect(log).toEqual(['k2', 'preview-2', 'k3', 'k4']);
     expect(run.id).toBeNull();
@@ -58,7 +58,7 @@ describe('「薪」播报排期 xinTick', () => {
     const run = createXinRun();
     const log: string[] = [];
     const src: XinSource = { connection: 'live', snapshots: 1, xin: [], event: previewEvent(3, '舱门', false) };
-    let t = play(run, src, 0, 1000, log);
+    const t = play(run, src, 0, 1000, log);
     expect(visibleText(run.tw)).toBe('舱门');
 
     src.xin = [xin(5, 'preview', '舱门缓缓打开', { stream_id: 'preview-3', final: false })];
@@ -82,7 +82,7 @@ describe('「薪」播报排期 xinTick', () => {
     const run = createXinRun();
     const log: string[] = [];
     const src: XinSource = { connection: 'live', snapshots: 1, xin: [], event: null };
-    let t = play(run, src, 0, 100, log);
+    const t = play(run, src, 0, 100, log);
     src.xin = [1, 2, 3, 4, 5].map((k) => xin(k, 'system', `第${k}条`));
     play(run, src, t, 60000, log);
     expect(log).toEqual(['k3', 'k4', 'k5']);

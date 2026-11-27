@@ -80,7 +80,12 @@ export function syncActual(mem: DirectorMemory, single: ShotState, feeds: Feeds,
   if (SLOTS.some((i) => feeds[i].id !== m.feeds[i].id)) {
     const f = [...m.feeds] as Feeds;
     const at = [...m.feedsAt] as [number, number, number];
-    for (const i of SLOTS) if (feeds[i].id !== f[i].id) (f[i] = feeds[i]), (at[i] = now);
+    for (const i of SLOTS) {
+      if (feeds[i].id !== f[i].id) {
+        f[i] = feeds[i];
+        at[i] = now;
+      }
+    }
     m = { ...m, feeds: f, feedsAt: at };
   }
   return m;
@@ -272,7 +277,12 @@ export function directorStep(input: DirectorInput, now: number): DirectorOutput 
   }
   const kept = SLOTS.filter((i) => !changed.includes(i));
   const fixed = dedupe(feeds, [...kept, ...w.order.filter((i) => changed.includes(i))], [...w.fillers, ...wf]);
-  for (const i of SLOTS) if (fixed[i].id !== feeds[i].id) (feeds[i] = fixed[i]), (feedsAt[i] = now);
+  for (const i of SLOTS) {
+    if (fixed[i].id !== feeds[i].id) {
+      feeds[i] = fixed[i];
+      feedsAt[i] = now;
+    }
+  }
 
   const voting = em === 'voting';
   const hi = voting ? feeds.findIndex((f) => f.id === BRIDGE_SHOT.id) : -1;

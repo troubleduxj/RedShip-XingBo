@@ -66,6 +66,8 @@ export function DirectorDriver({ observer = false }: { observer?: boolean }) {
   };
 
   // 手动覆盖检测：舞台机位变化且不是导播刚下的指令
+  // 只跟 state.shot / state.feeds 走：state 是全量舞台快照（每帧层面的更新都会换引用），
+  // manual 每次渲染都重建；把这两个塞进依赖会让本效果每帧重跑，覆盖检测就失去"变化"语义。
   useEffect(() => {
     const cur = { single: state.shot.id, feeds: state.feeds.map((f) => f.id) };
     const prev = seen.current;
@@ -77,6 +79,7 @@ export function DirectorDriver({ observer = false }: { observer?: boolean }) {
     } else if (cur.single !== prev.single && cur.single !== issued.current.single) {
       manual(state.shot, 0);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.shot, state.feeds]);
 
   useEffect(() => {

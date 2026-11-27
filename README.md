@@ -65,16 +65,21 @@ npm run dev        # http://localhost:5173
 
 ```bash
 npm install
-npm run dev        # Vite（经 scripts/dev.mjs，钉住项目自带 esbuild）
-npm run typecheck  # tsc -b，只做类型检查（CI 在 test 之前跑）
-npm test           # vitest run（经 scripts/test.mjs，同上）
-npm run build      # tsc -b && node scripts/dev.mjs build
-npm run smoke      # 冒烟：起 vite preview，用 Playwright 打开四个入口（需先 build）
+npm run dev          # Vite（经 scripts/dev.mjs，钉住项目自带 esbuild）
+npm run typecheck    # tsc -b，只做类型检查
+npm run lint         # eslint（hooks 规则 + 明显错误写法；不重复 tsc 的未使用检查）
+npm test             # vitest run（经 scripts/test.mjs，同上）
+npm run build        # tsc -b && node scripts/dev.mjs build
+npm run bundle:check # 打包体积与模型总量的预算（需先 build）
+npm run smoke        # 冒烟：起 vite preview，用 Playwright 打开四个入口（需先 build）
 ```
 
 `npm run smoke` 是唯一覆盖「浏览器里到底能不能跑」的一层：它检查四个入口是否渲染出 canvas、
 控制台三视图是否在、以及 `/models/*.glb` 有没有 404（模型没入库时页面能开，但舱内全是空的）。
 想复用已开着的 dev server：`SMOKE_BASE_URL=http://127.0.0.1:5173 npm run smoke`。
+
+`npm run bundle:check` 盯的是两件事：JS 的 gzip 总量/最大 chunk，以及 `public/models` 里
+19 个 GLB 的总量（首屏真正的大头，目前约 44 MB）。超预算就失败，阈值写在脚本顶部。
 
 ## 船员 ID
 
@@ -86,7 +91,7 @@ npm run smoke      # 冒烟：起 vite preview，用 Playwright 打开四个入�
 
 GitHub Actions：`.github/workflows/ci.yml`
 
-- 前端：`npm ci` → `npm run typecheck` → `npm test` → `npm run build` → `npm run smoke`
+- 前端：`npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → `npm run build` → `npm run bundle:check` → `npm run smoke`
 - 后端：`pip install -r backend/requirements.txt` → `pytest -q`（working-directory `backend`）
 
 触发：`push` / `pull_request` 到 `main`，以及 `workflow_dispatch`。仓库尚无 remote 时，workflow 已入库，连上 GitHub 并 push 后自动跑。
