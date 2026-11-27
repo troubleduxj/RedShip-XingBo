@@ -11,9 +11,10 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'backend/**', 'art/**', 'public/**', 'scripts/qa-*.cjs', '*.config.js'] },
+  { ignores: ['dist/**', 'node_modules/**', 'backend/**', 'art/**', 'public/**', 'scripts/qa-*', 'scripts/*.cjs', 'scripts/*.ps1', '*.config.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -33,13 +34,28 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
       'no-console': ['error', { allow: ['warn', 'error', 'debug'] }],
       eqeqeq: ['error', 'smart'],
+      // 空 catch 在这里是刻意的（localStorage / 私有模式等不可用场景）
+      'no-empty': ['error', { allowEmptyCatch: true }],
       'prefer-const': 'error',
       'no-var': 'error',
     },
   },
   {
     // 测试与工具脚本：允许 console / 宽松一些
-    files: ['src/**/__tests__/**/*.ts', 'scripts/*.mjs'],
+    files: ['src/**/__tests__/**/*.ts'],
     rules: { 'no-console': 'off' },
+  },
+  {
+    // 构建/冒烟/预算这些 node 脚本：Node 全局 + 允许 console
+    // no-empty 也关掉：脚本里有不少刻意的空回调（page.evaluate 的空壳、轮询占位）
+    files: ['scripts/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { 'no-console': 'off', 'no-empty': 'off' },
+  },
+  {
+    // 冒烟 / soak 脚本里的 page.evaluate 回调跑在浏览器上下文，
+    // 这里补上 DOM 全局（不是 Node 侧在用）
+    files: ['scripts/smoke.mjs', 'scripts/p6-soak.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 );
