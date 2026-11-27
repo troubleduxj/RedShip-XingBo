@@ -1,9 +1,12 @@
-/* Landing bay v2 — C port 29.5–35.3, a single landing craft and deck markings. Access via shaft lobby / belly door. */
+/* Landing bay v2 — C port 22.0–35.6, a single landing craft and deck markings. Access via sealed hatches. */
 import { PALETTE } from '../../../ship.config';
 import { B, Cy } from '../../decks/primitives';
 import { roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { V2 } from '../materials';
+import { LandingBayGlb } from './LandingBayGlb';
+
+const USE_GLB = true;
 
 export function LandingBayV2() {
   const f = roomFrame('landing_bay');
@@ -14,6 +17,12 @@ export function LandingBayV2() {
 
   return (
     <group>
+      {USE_GLB ? (
+        <Struct>
+          <LandingBayGlb />
+        </Struct>
+      ) : (
+        <>
       <Struct>
         <B p={[0, 0.015, 0]} s={[spanX, 0.03, spanZ]} c="#1a1e24" metal={0.7} rough={0.55} />
         {[-1.6, 0, 1.6].map((z) => (
@@ -34,6 +43,8 @@ export function LandingBayV2() {
         <B p={[craft.pos[0], 0.95, craft.pos[2]]} s={[0.18, 0.06, 0.18]} c={PALETTE.medCyan} e={PALETTE.medCyan} ei={1.6} />
         <B p={[0, 1.8, f.z[0] + 0.08]} s={[1.2, 0.08, 0.04]} c={V2.amber} e={V2.amber} ei={1.2} />
       </Detail>
+        </>
+      )}
     </group>
   );
 }

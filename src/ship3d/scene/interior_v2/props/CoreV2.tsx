@@ -6,6 +6,9 @@ import { furnLocal, roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { Crt, Gauge, Toggles } from '../../interior/props/parts';
 import { V2 } from '../materials';
+import { CoreGlb } from './CoreGlb';
+
+const USE_GLB = true;
 
 const CORE = { R: 1.45, tube: 0.07, y: 2.7, ringOffset: 0.7 };
 
@@ -59,6 +62,12 @@ export function CoreV2() {
 
   return (
     <group>
+      {USE_GLB ? (
+        <Struct>
+          <CoreGlb />
+        </Struct>
+      ) : (
+        <>
       <Struct>
         {/* Pit deck ring + bolted catwalk plates on B level strip */}
         <group position={[reactor.pos[0], 0, reactor.pos[2]]}>
@@ -141,6 +150,8 @@ export function CoreV2() {
         })}
         <Sp p={[reactor.pos[0], CORE.y + 0.5, reactor.pos[2]]} rad={0.05} c="#fff" e={PALETTE.thrusterBlue} ei={3.5} />
       </Detail>
+        </>
+      )}
     </group>
   );
 }

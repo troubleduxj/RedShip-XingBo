@@ -2,6 +2,7 @@
    非舱室区（FILLERS，无锚点）：设备湾 / 门厅 / 生命维持 / 水循环 / 左舷通道 / 冷藏 / 前部传感器 / 前后起落架舱。
    封闭机械区 = 区域截面（矩形 ∩ 船壳内轮廓）沿 x 放样的闭合壳（双面暗钢），朝内侧舱室一面
    （z = signMaxZ 的竖直面）的管线收在壳内，不再探进邻舱；前部传感器区只做内衬（起落架舱在其中可见）。
+   水循环 · 储物改用 Blender GLB 道具，仍保留 hull-cut 闭合壳（导出未带外墙）。
    ============================================================ */
 import { useMemo } from 'react';
 import * as THREE from 'three';
@@ -11,6 +12,7 @@ import { B, Cy } from '../decks/primitives';
 import { shellGeometry } from './geometry';
 import type { ShellSpec } from './layout';
 import { Detail, Struct } from './props/common';
+import { WaterStorageGlb } from '../interior_v2/props/WaterStorageGlb';
 
 const MECH = new THREE.MeshStandardMaterial({ color: '#23272e', metalness: 0.6, roughness: 0.55, side: THREE.DoubleSide });
 const BAY = new THREE.MeshStandardMaterial({ color: '#2e2a24', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide });
@@ -58,12 +60,30 @@ function FillerBlock({ f }: { f: FillerDef }) {
   );
 }
 
+/** Keep the closed hull-cut shell; drop generic inner pipes / Hazard / Detail boxes that would clash with the GLB. */
+function WaterStorageFiller({ f }: { f: FillerDef }) {
+  const parts = useMemo(() => specs(f).map((s) => ({ s, g: shellGeometry(s, false) })), [f]);
+  const origin: [number, number, number] = [(f.x[0] + f.x[1]) / 2, f.y[0], (f.z[0] + f.z[1]) / 2];
+  return (
+    <group>
+      <Struct>
+        {parts.map(({ s, g }) => (
+          <mesh key={s.z.join()} geometry={g} material={MECH} />
+        ))}
+      </Struct>
+      <group position={origin}>
+        <WaterStorageGlb />
+      </group>
+    </group>
+  );
+}
+
 export function Fillers({ ids }: { ids: string[] }) {
   return (
     <group>
-      {FILLERS.filter((f) => ids.includes(f.id) && f.id !== 'ladder').map((f) => (
-        <FillerBlock key={f.id} f={f} />
-      ))}
+      {FILLERS.filter((f) => ids.includes(f.id) && f.id !== 'ladder').map((f) =>
+        f.id === 'water_storage' ? <WaterStorageFiller key={f.id} f={f} /> : <FillerBlock key={f.id} f={f} />,
+      )}
     </group>
   );
 }

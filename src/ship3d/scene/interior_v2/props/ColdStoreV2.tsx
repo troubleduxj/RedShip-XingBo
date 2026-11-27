@@ -5,6 +5,9 @@ import { B } from '../../decks/primitives';
 import { Label } from '../../decks/decor';
 import { V2 } from '../materials';
 import { FinishedCeiling, MatteDeck, SealedBank } from './SealedBank';
+import { ColdStoreGlb } from './ColdStoreGlb';
+
+const USE_GLB = true;
 
 const AFT_LABELS = ['R-01', 'R-02', 'C-03', 'SEALED', 'A-01', 'A-02'] as const;
 const SIDE_LABELS = ['SEED', 'ARCHIVE', 'LOCKED'] as const;
@@ -34,6 +37,12 @@ export function ColdStoreV2() {
 
   return (
     <group>
+      {USE_GLB ? (
+        <Struct>
+          <ColdStoreGlb />
+        </Struct>
+      ) : (
+        <>
       <Struct>
         <MatteDeck x0={x0} x1={x1} z0={zFloor0} z1={zFloor1} />
         <FinishedCeiling f={f} extendFront={1.8} extendBack={0.08} strips={2} ei={0.34} />
@@ -82,6 +91,8 @@ export function ColdStoreV2() {
           <Label label="SEALED" h={0.07} p={[crate.pos[0], crate.size[1] * 0.62, crate.pos[2] + crate.size[2] / 2 + 0.05]} />
         </Detail>
       </group>
+        </>
+      )}
     </group>
   );
 }

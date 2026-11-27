@@ -6,6 +6,9 @@ import { B, Cy, Sp } from '../../decks/primitives';
 import { roomFrame } from '../../interior/layout';
 import { Detail, Struct } from '../../interior/props/common';
 import { V2 } from '../materials';
+import { EscapeBayGlb } from './EscapeBayGlb';
+
+const USE_GLB = true;
 
 const POD = { r: 0.85, len: 1.8, y: 1.05, z: 0.4 };
 
@@ -82,6 +85,12 @@ export function EscapeBayV2() {
 
   return (
     <group>
+      {USE_GLB ? (
+        <Struct>
+          <EscapeBayGlb />
+        </Struct>
+      ) : (
+        <>
       <Struct>
         <BoltedDeck x0={f.x[0]} x1={f.x[1]} z0={f.z[0]} z1={f.z[1]} />
 
@@ -132,6 +141,8 @@ export function EscapeBayV2() {
         <Label label="ESCAPE 02" h={0.12} p={[1.3, POD.y + POD.r * 0.55, POD.z + POD.len / 2 + 0.01]} />
         <Label label="POD" h={0.12} p={[-1.3, 2.05, POD.z + POD.len / 2 + 0.02]} />
       </Detail>
+        </>
+      )}
     </group>
   );
 }
