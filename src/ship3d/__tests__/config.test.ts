@@ -11,7 +11,6 @@ import sparksSrc from '../scene/hull/DamageSparks.tsx?raw';
 import navLightsSrc from '../scene/hull/NavLights.tsx?raw';
 import sectionEdgeSrc from '../scene/hull/SectionEdge.tsx?raw';
 import thrustersSrc from '../scene/hull/Thrusters.tsx?raw';
-import interiorShadersSrc from '../scene/interior/props/shaders.ts?raw';
 import shaftSrc from '../scene/interior/ElevatorShaft.tsx?raw';
 import doorsSrc from '../scene/interior/Doors.tsx?raw';
 import monitorWallSrc from '../scene/monitor/MonitorWall.tsx?raw';
@@ -323,31 +322,17 @@ describe('fx.config', () => {
     expect(FX.monitorWall.jitter).toMatchObject({ interval: [6, 14], duration: [0.08, 0.2], strength: 0.012 });
   });
 
-  it('保留的 P2 着色器参数（FEAT-002 / 003 迁移用）数值不变', () => {
-    expect(FX.xin).toEqual({ base: 2.2, amp: 0.6, freq: 1.6, eyeSpin: 0.6 });
-    expect(FX.medMonitor).toEqual({ sweep: 0.22 });
-    expect(FX.gauge).toEqual({ swingAmp: 0.22, swingFreq: 0.8, swingFreqVar: 1.4, jitterAmp: 0.04, jitterFreq: 9.0 });
-    expect(FX.hydro.mistSway).toEqual({ freqX: 0.6, freqZ: 0.45, amp: 0.18 });
-    expect(FX.core.churn).toEqual([0.4, 0.7]);
-  });
-
   it('现存着色器源码里没有 uTime × 数字字面量的动效速率', () => {
     const srcs = [
       glslSrc, materialsSrc, starfieldSrc, screenSrc, thrustersSrc, sparksSrc, beaconSrc, navLightsSrc, sectionEdgeSrc,
-      interiorShadersSrc, shaftSrc, doorsSrc, monitorWallSrc,
+      shaftSrc, doorsSrc, monitorWallSrc,
     ];
     for (const src of srcs) expect(src).not.toMatch(/uTime\s*\*\s*\(?\s*\d/);
-    // 外观 / 舱内动效着色器确实用到场景时钟（扫描范围没有空转）
-    for (const src of [thrustersSrc, beaconSrc, navLightsSrc, interiorShadersSrc]) expect(src).toMatch(/uTime/);
-    // 舱内动效速率全部来自 FX（新增：长明灯呼吸、逃生舱故障灯）
-    expect(interiorShadersSrc).toMatch(/FX\.eternalLamp/);
-    expect(interiorShadersSrc).toMatch(/FX\.faultLamp/);
+    // 外观动效着色器确实用到场景时钟（扫描范围没有空转）
+    for (const src of [thrustersSrc, beaconSrc, navLightsSrc]) expect(src).toMatch(/uTime/);
     // 监控墙合成着色器：抖动 / 暗角 / 噪点参数来自 FX.monitorWall，噪点用场景时钟
     expect(monitorWallSrc).toMatch(/FX\.monitorWall/);
     expect(monitorWallSrc).toMatch(/uTime/);
-    expect(FX.eternalLamp.period).toBeGreaterThan(0);
-    expect(FX.faultLamp.duty).toBeGreaterThan(0);
-    expect(FX.faultLamp.duty).toBeLessThan(1);
   });
 
   it('FEAT-002 外观动效参数', () => {

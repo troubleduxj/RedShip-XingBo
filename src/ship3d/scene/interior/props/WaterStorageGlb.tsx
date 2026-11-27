@@ -7,7 +7,6 @@ import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { Struct } from './common';
 
-export const USE_GLB = true;
 export const WATER_STORAGE_GLB = '/models/water_storage.glb';
 
 function prepareScene(scene: THREE.Object3D) {

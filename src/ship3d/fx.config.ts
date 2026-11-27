@@ -18,8 +18,6 @@ export const FX = {
   },
   /** 预留：散热翼 / 尾焰亮度系数（写入 uPower） */
   engine: { power: 1 },
-  /** 聚变核心：约束环转速、等离子体亮度呼吸区间 / 频率、环向能量流速（P1 亮度为 3.5 / 6.5，B5 降曝） */
-  core: { ringSpeed: [0.35, -0.55, 0.8] as [number, number, number], glowMin: 1.2, glowMax: 2.2, glowFreq: 1.3, flowSpeed: 0.6, churn: [0.4, 0.7] as [number, number] },
   /** 多层视差星空 */
   stars: [
     { radius: 160, depth: 60, count: 2200, factor: 3, speed: 0.004 },
@@ -30,19 +28,10 @@ export const FX = {
   nebula: { radius: 600, intensity: 0.35, drift: 0.002 },
   /** 航行灯：舷灯闪烁周期 / 占空比，顶底频闪周期；offLevel 熄灭时的残余亮度比例，haloSize 光晕直径 m */
   navLights: { period: 1.4, duty: 0.18, strobePeriod: 2.2, intensity: 4, offLevel: 0.08, haloSize: 1.4 },
-  /** 全息星图：自转 / 扫描速度、数据点闪烁角频率 */
-  holo: { spin: 0.25, scanSpeed: 0.8, twinkle: 3.1 },
-  /** 垂直农场：补光呼吸、水雾粒子；mistSway 为水雾横摆（x / z 角频率、幅度 m） */
+  /** 垂直农场：补光呼吸（水雾粒子随 v1 内装一起移除） */
   hydro: {
-    growPeriod: 8, growMin: 1.4, growMax: 2.6, mistCount: 160, mistRise: 0.25,
-    mistSway: { freqX: 0.6, freqZ: 0.45, amp: 0.18 },
+    growPeriod: 8, growMin: 1.4, growMax: 2.6,
   },
-  /** 导航室「薪」环与「眼」呼吸：I = base + amp·sin(t·freq)；eyeSpin 为虹膜条纹转速 */
-  xin: { base: 2.2, amp: 0.6, freq: 1.6, eyeSpin: 0.6 },
-  /** 医疗舱心电监护屏：扫描头每秒扫过的屏宽比例 */
-  medMonitor: { sweep: 0.22 },
-  /** 指针仪表：摆幅 rad、摆速 = swingFreq + swingFreqVar·hash(k)、高频抖动幅度 / 角频率 */
-  gauge: { swingAmp: 0.22, swingFreq: 0.8, swingFreqVar: 1.4, jitterAmp: 0.04, jitterFreq: 9.0 },
   /** 终端屏（CRT）：基准亮度、闪烁幅度 / 频率、扫描线数、滚动速度 */
   screen: { base: 1.6, amp: 0.18, freq: 23, scanlines: 220, scrollSpeed: 0.12 },
   /** 井道楼层指示灯 */
@@ -101,10 +90,6 @@ export const FX = {
   /** 外观机位：环绕 / 掠飞周期 s */
   exteriorCam: { orbitPeriod: 40, flybyPeriod: 24 },
   /* ---------- FEAT-003 舱内新增（全部经 uniform 进着色器） ---------- */
-  /** 火种库长明灯（暖色）呼吸：I = mix(min, max, breath(t, period)) */
-  eternalLamp: { period: 4.5, min: 1.4, max: 2.8 },
-  /** 逃生舱 02 故障红灯：闪烁周期 s / 占空比 / 亮、灭强度 */
-  faultLamp: { period: 0.9, duty: 0.45, on: 3.2, off: 0.12 },
   /**
    * 监控墙每路画面：暗角、偶发信号抖动（间隔 / 时长区间 s、强度 = 画面宽度比例、撕裂分带数）、噪点；
    * 切换机位时该路先抖一下（cutJitter s）
