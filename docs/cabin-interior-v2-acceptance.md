@@ -1,15 +1,15 @@
-# Cabin interior v2 —— 切默认前的验收清单
+# Cabin interior v2 —— 删 v1 前的验收清单
 
-目标：确认可以把 `interior=v2` 设为默认（见 `cabin-interior-v2.md` 的「切默认」三步）。
-v2 已覆盖全部 20 舱，所以这不是「v2 做完没」，而是「v2 上播有没有问题」。
+目标：确认可以把 `src/ship3d/scene/interior/`（v1，约 4.3k 行）删掉。
+v2 已经是默认路径，所以直接看默认地址就是 v2；需要对照时才加 `&interior=v1`。
 
 ## 怎么跑
 
 ```bash
 npm run dev
-# 对照看两条路径，同一相机位各截一张
-http://localhost:5173/?page=ship&layout=portrait          # v1（当前默认）
-http://localhost:5173/?page=ship&layout=portrait&interior=v2
+# 默认即 v2；要对照旧内装加 &interior=v1
+http://localhost:5173/?page=ship&layout=portrait
+http://localhost:5173/?page=ship&layout=portrait&interior=v1
 ```
 
 `&debug=1` 打开 Stats 与 DebugPanel，用 `window.__ship3d.focusRoom('<room_id>')`

@@ -45,7 +45,7 @@ export interface ShipStageProps {
   layout?: StageLayout;
   debug?: boolean;
   observer?: boolean;
-  /** Default v1 (OBS). Pass or use ?interior=v2 */
+  /** 默认 v2；`?interior=v1` 回滚到旧内装 */
   interior?: InteriorVariant;
 }
 
