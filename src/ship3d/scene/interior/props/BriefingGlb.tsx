@@ -4,6 +4,7 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { mergeStaticMeshes, shareMaterials } from './staticGlb';
 import { Struct } from './common';
 
 export const BRIEFING_GLB = '/models/briefing.glb';
@@ -46,13 +47,11 @@ function prepareScene(scene: THREE.Object3D) {
     if (!(obj instanceof THREE.Mesh)) return;
     obj.castShadow = false;
     obj.receiveShadow = true;
-    const src = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const next = src.map((m) => {
-      const mat = m.clone();
-      attachGymBowHoleDiscard(mat);
-      return mat;
-    });
-    obj.material = Array.isArray(obj.material) ? next : next[0];
+  });
+  shareMaterials(scene, (src) => {
+    const mat = src.clone();
+    attachGymBowHoleDiscard(mat);
+    return { key: src.uuid, material: mat };
   });
 }
 
@@ -64,6 +63,7 @@ export function BriefingGlb() {
     if (typeof window !== 'undefined') {
       (window as unknown as { __briefingGlb?: THREE.Object3D }).__briefingGlb = scene;
     }
+    mergeStaticMeshes(scene);
     return scene;
   }, [gltf]);
 

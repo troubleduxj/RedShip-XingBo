@@ -4,6 +4,7 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { mergeStaticMeshes, sharePlainMaterials } from './staticGlb';
 import { Struct } from './common';
 
 export const CORE_GLB = '/models/core.glb';
@@ -17,10 +18,8 @@ function prepareScene(scene: THREE.Object3D) {
     if (!(obj instanceof THREE.Mesh)) return;
     obj.castShadow = false;
     obj.receiveShadow = true;
-    const src = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const next = src.map((m) => m.clone());
-    obj.material = Array.isArray(obj.material) ? next : next[0];
   });
+  sharePlainMaterials(scene);
 }
 
 export function CoreGlb() {
@@ -31,6 +30,7 @@ export function CoreGlb() {
     if (typeof window !== 'undefined') {
       (window as unknown as { __coreGlb?: THREE.Object3D }).__coreGlb = scene;
     }
+    mergeStaticMeshes(scene);
     return scene;
   }, [gltf]);
 

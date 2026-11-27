@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FX } from '../../fx.config';
 import { GLB, type ClipGroup, type IslandRule } from '../../ship.config';
+import { worldGeometry } from '../glbGeometry';
 import { CLIP_PLANES, stbdFadeHook, type CutGroup } from './cutaway';
 import { fxOverrides } from './fxOverrides';
 
@@ -108,48 +109,7 @@ export interface GlbProcessed {
   stbdMeshes: THREE.Mesh[];
 }
 
-/* ---------------- 几何工具 ---------------- */
-
-type AnyAttr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
-
-function copyAttr(a: AnyAttr | undefined, count: number, size: number): Float32Array {
-  const out = new Float32Array(count * size);
-  if (!a) return out;
-  if (a instanceof THREE.BufferAttribute && a.array instanceof Float32Array && !a.normalized && a.itemSize === size) {
-    out.set(a.array.subarray(0, count * size));
-    return out;
-  }
-  const n = Math.min(size, a.itemSize);
-  for (let i = 0; i < count; i++) {
-    for (let k = 0; k < n; k++) out[i * size + k] = a.getComponent(i, k);
-  }
-  return out;
-}
-
-/** 世界空间、带索引、只含 position / normal / uv 的副本 */
-function worldGeometry(src: THREE.BufferGeometry, matrix: THREE.Matrix4): THREE.BufferGeometry {
-  const pos = src.getAttribute('position');
-  const count = pos.count;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(copyAttr(pos, count, 3), 3));
-  const normal = src.getAttribute('normal');
-  if (normal) g.setAttribute('normal', new THREE.BufferAttribute(copyAttr(normal, count, 3), 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(copyAttr(src.getAttribute('uv'), count, 2), 2));
-  const idx = new Uint32Array(src.index ? src.index.count : count);
-  if (src.index) for (let i = 0; i < idx.length; i++) idx[i] = src.index.getX(i);
-  else for (let i = 0; i < idx.length; i++) idx[i] = i;
-  if (matrix.determinant() < 0) {
-    for (let t = 0; t + 2 < idx.length; t += 3) {
-      const tmp = idx[t + 1];
-      idx[t + 1] = idx[t + 2];
-      idx[t + 2] = tmp;
-    }
-  }
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.applyMatrix4(matrix);
-  if (!normal) g.computeVertexNormals();
-  return g;
-}
+/* ---------------- 几何工具（实现在 scene/glbGeometry.ts，与内装道具共用） ---------------- */
 
 /** 取三角形子集并压缩顶点 */
 function subsetGeometry(g: THREE.BufferGeometry, tris: number[]): THREE.BufferGeometry {

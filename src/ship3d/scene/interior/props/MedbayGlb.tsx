@@ -4,6 +4,7 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { mergeStaticMeshes, sharePlainMaterials } from './staticGlb';
 import { Struct } from './common';
 
 export const MEDBAY_GLB = '/models/medbay.glb';
@@ -17,10 +18,8 @@ function prepareScene(scene: THREE.Object3D) {
     if (!(obj instanceof THREE.Mesh)) return;
     obj.castShadow = false;
     obj.receiveShadow = true;
-    const src = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const next = src.map((m) => m.clone());
-    obj.material = Array.isArray(obj.material) ? next : next[0];
   });
+  sharePlainMaterials(scene);
 }
 
 export function MedbayGlb() {
@@ -28,6 +27,7 @@ export function MedbayGlb() {
   const root = useMemo(() => {
     const scene = gltf.scene.clone(true);
     prepareScene(scene);
+    mergeStaticMeshes(scene);
     return scene;
   }, [gltf]);
 
