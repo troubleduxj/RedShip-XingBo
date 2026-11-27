@@ -64,7 +64,19 @@ describe('架构边界', () => {
     const violations = ALL.flatMap((f) =>
       importsOf(f)
         .filter((i) => i.mod && isRemoved(i.mod))
-        .map((i) => `${path.relative(SRC, f)} → ${i.spec}`),
+        .map((o) => `${path.relative(SRC, f)} → ${o.spec}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('静态配置只从 ship.config（barrel）引入，不直接 import 拆分后的子模块', () => {
+    const SPLIT = ['ship3d/ship.base', 'ship3d/ship.rooms', 'ship3d/ship.glb', 'ship3d/ship.cameras', 'ship3d/ship.validate'];
+    // 子模块之间互相 import 是正常的（依赖方向由拆分顺序保证），barrel 也要 re-export
+    const INTERNAL = new Set([...SPLIT, 'ship3d/ship.config'].map((m) => path.join(SRC, `${m}.ts`)));
+    const violations = ALL.filter((f) => !INTERNAL.has(f)).flatMap((f) =>
+      importsOf(f)
+        .filter((i) => i.mod && SPLIT.includes(i.mod))
+        .map((o) => `${path.relative(SRC, f)} → ${o.spec}`),
     );
     expect(violations).toEqual([]);
   });
