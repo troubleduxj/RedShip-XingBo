@@ -308,6 +308,15 @@ def check_events_semantics(doc: Mapping, params: Mapping, file) -> None:
         if unconditional < MIN_UNCONDITIONAL_OPTIONS:
             raise ConfigError(f"at least {MIN_UNCONDITIONAL_OPTIONS} options need requires: null",
                               file=file, key_path=(event_id, "options"))
+    event_ids = frozenset(doc)
+    for event_id, ev in doc.items():
+        if ev["trigger"] is not None:
+            conditions.validate_event_refs(ev["trigger"], event_ids, file=file,
+                                           key_path=(event_id, "trigger"))
+        for i, opt in enumerate(ev["options"]):
+            if opt["requires"] is not None:
+                conditions.validate_event_refs(opt["requires"], event_ids, file=file,
+                                               key_path=(event_id, "options", i, "requires"))
     if majors < MIN_MAJOR_EVENTS:
         raise ConfigError(f"at least {MIN_MAJOR_EVENTS} major events required (found {majors})",
                           file=file)

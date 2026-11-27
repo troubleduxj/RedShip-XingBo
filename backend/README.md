@@ -66,7 +66,7 @@ py -3.12 -m venv .venv
 | `rule_engine.py` | `RuleEngine.tick()`，唯一持有写权限的模块；S0–S12 阶段（含 S7r 亲和回归） |
 | `stress_model.py` | 压力自然变化、Delta 叠加与裁剪、latent_tension 演化 |
 | `memory_system.py` | 记忆创建 / cue / 衰减 / 容量 / repressed 切换；strongest、emotional_underlay、accumulation、token_trigger |
-| `conditions.py` | 事件条件 DSL（stress / affinity / affinity_shift / memory_active / memory_accumulation / all / any / not），加载期校验与求值 |
+| `conditions.py` | 事件条件 DSL（stress / affinity / affinity_shift / memory_active / memory_accumulation / round / event_fired / all / any / not；round 引用 params `events.season_milestones` 的回合节点，`not` + `event_fired` 用于只演一次的季度单元事件），加载期校验与求值 |
 | `event_trigger.py` | 冷却、候选、按有效优先级合并（含防饿死）、保底微事件、选项可用性 |
 | `tags.py` | tag 表加载校验、与事件交叉校验、`TagValidator.normalize`（M3 用）、`TagResolver` |
 | `auto_agent.py` | 船长风格 → OCEAN、选项五项打分与选择 |

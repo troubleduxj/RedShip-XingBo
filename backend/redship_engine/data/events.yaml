@@ -22,6 +22,27 @@ EVT_ENGINE_OVERLOAD:
       requires:
         affinity: {source: zhou_shenxing, target: lin_zhiwan, at_least: calm}
 
+# ---- 第一季《回航》单元事件（docs/04第一季大纲.md）----
+# 单元事件按回合节点触发、只触发一次：round 节点引用 params.events.season_milestones，
+# not + event_fired 保证一次性。priority 高于全部日常 major，到点即上演。
+
+# 第 1 单元「三秒信标」
+EVT_S1E01_BEACON:
+  kind: major
+  title: 三秒信标
+  location: bridge
+  actors: [su_yan, chen_mo, lu_ye, a_li]
+  priority: 95
+  trigger:
+    all:
+      - round: {at_least: s1_e01_beacon}
+      - not: {event_fired: {event: EVT_S1E01_BEACON}}
+  options:
+    - {option_id: A, skeleton_text: 苏砚，抽火种库电力增强接收, causal_tag: TAG_S1E01_BOOST_RECEIVER, requires: null}
+    - {option_id: B, skeleton_text: 保持航线，只记录不回应, causal_tag: TAG_S1E01_LOG_ONLY, requires: null}
+    - {option_id: C, skeleton_text: 苏砚，用「薪」的算力解码, causal_tag: TAG_S1E01_XIN_DECODE, requires: null}
+    - {option_id: D, skeleton_text: 陆野，封存信号，不对外公布, causal_tag: TAG_S1E01_LU_SEAL_SIGNAL, requires: null}
+
 EVT_MOTHERSHIP_SIGNAL:
   kind: major
   title: 母船残骸信号

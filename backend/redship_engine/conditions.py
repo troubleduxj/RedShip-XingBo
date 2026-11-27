@@ -2,8 +2,10 @@
 
 Every node has exactly one key. Conditions never contain numbers: thresholds are
 reference names resolved against params (stress.thresholds / stress.bands,
-affinity.moods, events.*, memory.weight_threshold), so params.yaml stays the only
-source of numbers. evaluate() returns (bool, human-readable reason).
+affinity.moods, events.*, events.season_milestones, memory.weight_threshold), so
+params.yaml stays the only source of numbers. Season units use round (a named
+milestone reached) and event_fired (an event has fired at least once; wrap it in
+not for a one-shot event). evaluate() returns (bool, human-readable reason).
 """
 from __future__ import annotations
 
@@ -83,6 +85,12 @@ def validate_condition(node: Any, params: Mapping, *, file=None, key_path: Itera
                               key_path=(*key_path, kind, "pair"))
     elif kind in ("memory_active", "memory_accumulation"):
         crew(body["crew"], kind, "crew")
+    elif kind == "round":
+        if body[AT_LEAST] not in milestones(params):
+            raise ConfigError(f"unknown season milestone {body[AT_LEAST]!r} (events.season_milestones)",
+                              file=file, key_path=(*key_path, kind, AT_LEAST))
+    elif kind == "event_fired":
+        pass    # the event id is checked against events.yaml by validate_event_refs
     elif kind in ("all", "any"):
         for i, child in enumerate(body):
             validate_condition(child, params, file=file, key_path=(*key_path, kind, i))
@@ -90,6 +98,27 @@ def validate_condition(node: Any, params: Mapping, *, file=None, key_path: Itera
         validate_condition(body, params, file=file, key_path=(*key_path, kind))
     else:
         raise ConfigError(f"unknown condition node {kind!r}", file=file, key_path=(*key_path, kind))
+
+
+def milestones(params: Mapping) -> Mapping[str, int]:
+    """Season milestone name -> round number (events.season_milestones; optional block)."""
+    return params["events"].get("season_milestones") or {}
+
+
+def validate_event_refs(node: Any, event_ids: frozenset[str], *, file=None,
+                        key_path: Iterable[Any] = ()) -> None:
+    """event_fired.event must name an event in events.yaml (else the node is always false)."""
+    key_path = tuple(key_path)
+    (kind, body), = node.items()
+    if kind == "event_fired":
+        if body["event"] not in event_ids:
+            raise ConfigError(f"unknown event {body['event']!r}", file=file,
+                              key_path=(*key_path, kind, "event"))
+    elif kind in ("all", "any"):
+        for i, child in enumerate(body):
+            validate_event_refs(child, event_ids, file=file, key_path=(*key_path, kind, i))
+    elif kind == "not":
+        validate_event_refs(body, event_ids, file=file, key_path=(*key_path, kind))
 
 
 def known_memory_tags(init_state: Mapping, tags: Mapping[str, Any]) -> frozenset[str]:
@@ -165,6 +194,18 @@ def evaluate(node: Mapping, view: StateView, cfg: Config, round_no: int) -> tupl
         count = memory_system.accumulation(view, body["crew"], round_no, cfg)
         ok = count >= need
         return ok, f"memory_accumulation {body['crew']} {count} {_ge(ok)} {need}"
+
+    if kind == "round":
+        ref = body[AT_LEAST]
+        bound = milestones(params)[ref]
+        ok = round_no >= bound
+        return ok, f"round {round_no} {_ge(ok)} {ref} {bound}"
+
+    if kind == "event_fired":
+        last = view["engine"]["event_last_fired"].get(body["event"])
+        ok = last is not None
+        shown = "never" if last is None else f"round {last}"
+        return ok, f"event_fired {body['event']} {shown}"
 
     if kind == "all":
         reasons = []

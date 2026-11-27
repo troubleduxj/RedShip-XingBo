@@ -65,6 +65,18 @@
           "required": ["crew"],
           "properties": {"crew": {"$ref": "#/$defs/name"}}
         },
+        "round": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at_least"],
+          "properties": {"at_least": {"$ref": "#/$defs/name"}}
+        },
+        "event_fired": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["event"],
+          "properties": {"event": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}}
+        },
         "all": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/condition"}},
         "any": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/condition"}},
         "not": {"$ref": "#/$defs/condition"}

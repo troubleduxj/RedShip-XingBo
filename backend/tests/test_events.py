@@ -29,7 +29,13 @@ def _load_with(tmp_path, doc) -> ConfigError:
     return info.value
 
 
-def _state(cfg, *, stress=None, affinity=None, round_no=10, engine=None, memories=None):
+# Season unit events fire once by round milestone with the top priority. The detection tests
+# below are about the everyday events, so their states start with every unit already aired.
+SEASON_AIRED = {"EVT_S1E01_BEACON": 0}
+
+
+def _state(cfg, *, stress=None, affinity=None, round_no=10, engine=None, memories=None,
+           season_aired=True):
     """State JSON dict of the initial state with overrides (stress / affinity / engine / memory)."""
     doc = to_json(build_initial_state(cfg))
     doc["round"] = round_no
@@ -37,7 +43,10 @@ def _state(cfg, *, stress=None, affinity=None, round_no=10, engine=None, memorie
         doc["crew"][cid]["stress"] = value
     for (src, dst), value in (affinity or {}).items():
         doc["affinity"][src][dst] = value
-    doc["engine"].update(engine or {})
+    engine = dict(engine or {})
+    fired = {**(SEASON_AIRED if season_aired else {}), **engine.pop("event_last_fired", {})}
+    doc["engine"].update(engine)
+    doc["engine"]["event_last_fired"] = fired
     for mid, changes in (memories or {}).items():
         entry = next(m for m in doc["memory"]["active"] if m["memory_id"] == mid)
         entry.update(changes)
@@ -57,7 +66,7 @@ def _event(cfg, event_id):
 def test_load_counts(cfg):
     majors = [e for e in cfg.events if e.kind == "major"]
     micros = [e for e in cfg.events if e.kind == "micro"]
-    assert len(cfg.events) == 14 and len(majors) == 10 and len(micros) == 4
+    assert len(cfg.events) == 15 and len(majors) == 11 and len(micros) == 4
     for e in cfg.events:
         assert 2 <= len(e.options) <= 4
         assert [o.option_id for o in e.options] == list("ABCD"[:len(e.options)])
@@ -129,6 +138,7 @@ def test_bad_actor_rejected(tmp_path):
 def test_too_few_majors_rejected(tmp_path):
     doc = _events_doc()
     del doc["EVT_RATION_QUARREL"]
+    del doc["EVT_S1E01_BEACON"]
     assert "major" in _load_with(tmp_path, doc).reason
 
 
@@ -372,8 +382,9 @@ def test_starvation_debt_raises_effective_priority(cfg):
     assert event_trigger.effective_priority(lo, wins, cfg) == lo.priority + boost * need
 
 
-def test_starvation_debt_bookkeeping_in_tick(cfg):
+def test_starvation_debt_bookkeeping_in_tick(cfg_m2_season_off):
     """S9: merged-away candidates gain one debt; the fired event's debt is cleared."""
+    cfg = cfg_m2_season_off
     from redship_engine import rule_engine
     from redship_engine.state_store import StateStore
     engine = rule_engine.build_engine(cfg, StateStore.from_config(cfg))
@@ -460,3 +471,71 @@ def test_options_carry_event_data(cfg):
     assert [(o.option_id, o.causal_tag, o.skeleton_text) for o in options] == \
         [(o.option_id, o.causal_tag, o.skeleton_text) for o in event.options]
     assert all(o.enabled and o.requires_reason is None for o in options)
+
+
+# ---------------------------------------------------------------- season units (docs/04第一季大纲.md)
+
+BEACON = "EVT_S1E01_BEACON"
+
+
+def test_round_node_uses_named_milestone(cfg):
+    at = cfg.params["events"]["season_milestones"]["s1_e01_beacon"]
+    node = {"round": {"at_least": "s1_e01_beacon"}}
+    assert conditions.evaluate(node, _view(cfg), cfg, at - 1) == \
+        (False, f"round {at - 1} < s1_e01_beacon {at}")
+    assert conditions.evaluate(node, _view(cfg), cfg, at) == (True, f"round {at} >= s1_e01_beacon {at}")
+
+
+def test_event_fired_node(cfg):
+    node = {"event_fired": {"event": BEACON}}
+    assert conditions.evaluate(node, _view(cfg, season_aired=False), cfg, 10) == \
+        (False, f"event_fired {BEACON} never")
+    fired = _view(cfg, season_aired=False, engine={"event_last_fired": {BEACON: 6}})
+    assert conditions.evaluate(node, fired, cfg, 10) == (True, f"event_fired {BEACON} round 6")
+
+
+def test_unknown_milestone_rejected(tmp_path):
+    doc = _events_doc()
+    doc[BEACON]["trigger"]["all"][0] = {"round": {"at_least": "s9_nope"}}
+    err = _load_with(tmp_path, doc)
+    assert "s9_nope" in err.reason and err.key_path == (BEACON, "trigger", "all", 0, "round", "at_least")
+
+
+def test_unknown_event_fired_rejected(tmp_path):
+    doc = _events_doc()
+    doc[BEACON]["trigger"]["all"][1] = {"not": {"event_fired": {"event": "EVT_NOPE"}}}
+    err = _load_with(tmp_path, doc)
+    assert "EVT_NOPE" in err.reason
+    assert err.key_path == (BEACON, "trigger", "all", 1, "not", "event_fired", "event")
+
+
+def test_beacon_airs_at_milestone_and_only_once(cfg):
+    at = cfg.params["events"]["season_milestones"]["s1_e01_beacon"]
+    def fired_id(view, round_no):
+        event = event_trigger.detect(view, cfg, round_no).event
+        return event and event.event_id
+
+    fresh = _view(cfg, season_aired=False, round_no=at)
+    assert fired_id(fresh, at - 1) != BEACON
+    det = event_trigger.detect(fresh, cfg, at)
+    assert det.event.event_id == BEACON
+    assert det.trigger_reason == f"round {at} >= s1_e01_beacon {at} and not (event_fired {BEACON} never)"
+    # 50 rounds later it still does not come back (one-shot, not a cooldown)
+    aired = _view(cfg, season_aired=False, engine={"event_last_fired": {BEACON: at}})
+    assert all(fired_id(aired, r) != BEACON for r in range(at + 1, at + 50))
+
+
+def test_beacon_outranks_everyday_majors(cfg):
+    at = cfg.params["events"]["season_milestones"]["s1_e01_beacon"]
+    busy = _view(cfg, season_aired=False, stress={ZHOU: 75.0})
+    det = event_trigger.detect(busy, cfg, at)
+    assert det.event.event_id == BEACON
+    assert [s["event_id"] for s in det.suppressed] == ["EVT_ENGINE_OVERLOAD"]
+
+
+def test_beacon_options_all_open(cfg):
+    options = event_trigger.build_options(_event(cfg, BEACON), _view(cfg, season_aired=False), cfg, 6)
+    assert [o.option_id for o in options] == ["A", "B", "C", "D"]
+    assert all(o.enabled for o in options)
+    assert [o.causal_tag for o in options] == [
+        "TAG_S1E01_BOOST_RECEIVER", "TAG_S1E01_LOG_ONLY", "TAG_S1E01_XIN_DECODE", "TAG_S1E01_LU_SEAL_SIGNAL"]

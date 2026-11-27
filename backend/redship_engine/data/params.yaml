@@ -87,6 +87,9 @@ events:
   memory_window_rounds: 8
   memory_accumulation_count: 2
   starvation_priority_boost: 10      # be-m12b 防饿死：每被合并一次，有效 priority +该值；触发后清零
+  # 季度单元的回合节点（docs/04第一季大纲.md）：条件 round: {at_least: <名字>} 引用这里的回合数
+  season_milestones:
+    s1_e01_beacon: 6                 # 第 1 单元「三秒信标」：开局几轮日常之后
 
 captain_decision_style:              # C 第五部分
   utilitarianism: 0.80

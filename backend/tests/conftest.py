@@ -142,6 +142,26 @@ def cfg_m2():
     return config_mod.load_config(milestone=2)
 
 
+# Season units (docs/04第一季大纲.md) fire at fixed rounds and shift the default run's timeline.
+# Tests that rely on everyday events happening to occur within N rounds of the default run use
+# this world, where every season milestone lies past any simulated round.
+SEASON_OFF_ROUND = 10**6
+
+
+def season_off_config(tmp_path: Path, milestone: int = 2):
+    """load_config with every events.season_milestones entry moved out of reach."""
+    base = yaml.safe_load(config_mod.DEFAULT_PARAMS.read_text(encoding="utf-8"))
+    names = base["events"].get("season_milestones") or {}
+    path = _write_merged(config_mod.DEFAULT_PARAMS, tmp_path, "params_season_off.yaml",
+                         {"events": {"season_milestones": {n: SEASON_OFF_ROUND for n in names}}})
+    return config_mod.load_config(milestone=milestone, params_path=path)
+
+
+@pytest.fixture
+def cfg_m2_season_off(tmp_path):
+    return season_off_config(tmp_path)
+
+
 @pytest.fixture
 def llm_cfg(cfg_m2):
     """Default llm.yaml (provider mock)."""

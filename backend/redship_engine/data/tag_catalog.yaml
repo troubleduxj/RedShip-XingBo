@@ -447,6 +447,80 @@ TAG_SUPPLY_SALVAGE_EVA:
     cues: []
   risk_level: high
 
+# ---- 第一季第 1 单元「三秒信标」（EVT_S1E01_BEACON）----
+# 不带 cues：信标若唤起苏砚 / 陆野的旧记忆，下一回合就会凑够 memory_accumulation，
+# 让 EVT_MOTHERSHIP_SIGNAL 紧接着再演一遍同一件事。母船被提起已由 stress cause 表达。
+
+# S1E01-A
+TAG_S1E01_BOOST_RECEIVER:
+  desc: 抽调火种库电力增强接收，确认母船信标
+  semantic_tags: [high_risk, short_term_gain, unconventional]
+  stress_delta:
+    - {crew: su_yan, cause: calculation_validated}
+    - {crew: chen_mo, cause: ration_overruled}
+    - {crew: a_li, cause: sacrifice_proposed}
+  affinity_effects:
+    - {source: chen_mo, target: su_yan, delta: -12}
+    - {source: a_li, target: su_yan, delta: -5}
+  memory_trigger:
+    create:
+      - {memory_tag: S1_BEACON_CONFIRMED, holders: [su_yan, chen_mo], weight: 0.6, emotion_valence: -0.3,
+         trauma: false, emotion_bias: 母船的信标真的还在响，火种库为此报了一次温度警报,
+         tag_list: [mothership_signal, route_decision], summary: null}
+    cues: []
+  risk_level: high
+
+# S1E01-B
+TAG_S1E01_LOG_ONLY:
+  desc: 只记录信标，不回应，维持现航线
+  semantic_tags: [protocol_bound, safe_conservative]
+  stress_delta:
+    - {crew: lu_ye, cause: crisis_resolved_by_protocol}
+    - {crew: chen_mo, cause: inventory_balanced}
+    - {crew: su_yan, cause: mothership_mentioned}
+  affinity_effects: []
+  memory_trigger:
+    create:
+      - {memory_tag: S1_BEACON_UNANSWERED, holders: [su_yan, a_li], weight: 0.5, emotion_valence: -0.5,
+         trauma: false, emotion_bias: 信标响了三秒，我们没有回答,
+         tag_list: [mothership_signal], summary: null}
+    cues: []
+  risk_level: low
+
+# S1E01-C
+TAG_S1E01_XIN_DECODE:
+  desc: 让苏砚借「薪」的备份核心算力解码信标
+  semantic_tags: [unconventional, delegate_duty]
+  stress_delta:
+    - {crew: su_yan, cause: quiet_solo_work}
+    - {crew: su_yan, cause: mothership_mentioned}
+  affinity_effects: []
+  memory_trigger:
+    create:
+      - {memory_tag: S1_XIN_GARBLED_LOG, holders: [su_yan], weight: 0.6, emotion_valence: -0.4,
+         trauma: false, emotion_bias: 「薪」解码时短暂失稳，日志里多出一行乱码,
+         tag_list: [xin_core_anomaly, mothership_signal], summary: null}
+    cues: []
+  risk_level: normal
+
+# S1E01-D
+TAG_S1E01_LU_SEAL_SIGNAL:
+  desc: 陆野封存信标记录，不对船员公布
+  semantic_tags: [authority_command, protocol_bound]
+  stress_delta:
+    - {crew: lu_ye, cause: crisis_resolved_by_protocol}
+    - {crew: lu_ye, cause: separation_mentioned}
+    - {crew: su_yan, cause: data_loss}
+  affinity_effects:
+    - {source: su_yan, target: lu_ye, delta: -8}
+  memory_trigger:
+    create:
+      - {memory_tag: S1_BEACON_CONCEALED, holders: [lu_ye], weight: 0.7, emotion_valence: -0.6,
+         trauma: false, emotion_bias: 又一次替所有人关上了一扇门,
+         tag_list: [separation_mentioned, mothership_signal], summary: null}
+    cues: []
+  risk_level: normal
+
 # F1 兜底：叙事里出现无法识别的标签时使用；不改任何状态
 TAG_LLM_UNKNOWN_FALLBACK:
   desc: 叙事内意外标签，无害兜底

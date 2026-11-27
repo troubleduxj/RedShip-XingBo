@@ -68,9 +68,9 @@ def _option(tag_id, option_id="A"):
 
 # ---------------------------------------------------------------- loading
 
-def test_catalog_has_29_behavior_tags_and_2_fallbacks(catalog):
-    assert len(catalog) == 31
-    assert len(_behavior(catalog)) == 29
+def test_catalog_has_33_behavior_tags_and_2_fallbacks(catalog):
+    assert len(catalog) == 35
+    assert len(_behavior(catalog)) == 33
     assert catalog[FALLBACK_UNKNOWN].risk_level == "low"
     assert catalog[FALLBACK_CRITICAL].risk_level == "critical"
     assert all(t.tag_id == k for k, t in catalog.items())
@@ -86,7 +86,7 @@ def test_tag_defs_are_frozen(catalog):
 def test_load_config_m2_fills_tags():
     cfg = load_config(milestone=2)
     assert isinstance(cfg.tags, MappingProxyType)
-    assert len(cfg.tags) == 31 and len(cfg.events) == 14
+    assert len(cfg.tags) == 35 and len(cfg.events) == 15
     m1 = load_config(milestone=1)
     assert m1.tags == {} and m1.events == ()
 
@@ -232,7 +232,7 @@ def test_duplicate_tag_id_rejected(tmp_path, params):
 def test_unmodified_copy_loads(tmp_path, raw_doc, params):
     path = tmp_path / "tag_catalog.yaml"
     path.write_text(yaml.safe_dump(raw_doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    assert len(load_tag_catalog(path, params)) == 31
+    assert len(load_tag_catalog(path, params)) == 35
 
 
 # ---------------------------------------------------------------- rule 9
@@ -251,7 +251,7 @@ def test_cross_validate_accepts_full_coverage(catalog):
 def test_cross_validate_unknown_tag(catalog):
     with pytest.raises(ConfigError) as info:
         tags_mod.cross_validate(catalog, _events([*_behavior(catalog), "TAG_NOPE"]), events_file="events.yaml")
-    assert info.value.key_path == ("EVT_0", "options", chr(65 + 29), "causal_tag")
+    assert info.value.key_path == ("EVT_0", "options", chr(65 + 33), "causal_tag")
     assert info.value.file == "events.yaml"
 
 

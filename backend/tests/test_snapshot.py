@@ -11,7 +11,7 @@ from redship_engine.narrative import llm_config
 from redship_engine.narrative.snapshot_builder import (
     SnapshotInvalid, build_snapshot, snapshot_hash, state_hash, truncate_excerpt, validate_snapshot)
 from redship_engine.state_store import StateStore, thaw
-from tests.conftest import DELETE, deep_merge
+from tests.conftest import DELETE, deep_merge, season_off_config
 
 ROUNDS = 200
 B_FIELDS = ("narrative_anchor", "active_memories", "emotional_underlay", "crew_state",
@@ -37,9 +37,10 @@ def _write_llm(tmp_path, overrides):
 
 
 @pytest.fixture(scope="module")
-def run200():
-    """Default config, 200 rounds: [(committed token flags, preview, snapshot | None)]."""
-    cfg = load_config(milestone=2)
+def run200(tmp_path_factory):
+    """Default config without season units, 200 rounds:
+    [(committed token flags, preview, snapshot | None)]."""
+    cfg = season_off_config(tmp_path_factory.mktemp("season_off"))
     llm_cfg = llm_config.load_llm_config(None, cfg)
     engine = _engine(cfg)
     rows = []

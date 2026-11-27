@@ -2,22 +2,24 @@
 from __future__ import annotations
 
 import copy
+import tempfile
+from pathlib import Path
 
 import yaml
 
 from redship_engine import rule_engine
-from redship_engine.config import load_config
 from redship_engine.narrative import llm_config
 from redship_engine.narrative.snapshot_builder import build_snapshot
 from redship_engine.state_store import StateStore
-from tests.conftest import deep_merge
+from tests.conftest import deep_merge, season_off_config
 
 ROUNDS = 200
 
 
 def event_snapshots(rounds: int = ROUNDS):
-    """(cfg, llm_cfg, [snapshot of every event round in the first `rounds` rounds])."""
-    cfg = load_config(milestone=2)
+    """(cfg, llm_cfg, [snapshot of every event round in the first `rounds` rounds]).
+    Season units are off so the sampled everyday events do not move when a unit is added."""
+    cfg = season_off_config(Path(tempfile.mkdtemp(prefix="season_off_")))
     llm_cfg = llm_config.load_llm_config(None, cfg)
     engine = rule_engine.build_engine(cfg, StateStore.from_config(cfg))
     snaps = []

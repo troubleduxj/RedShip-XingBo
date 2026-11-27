@@ -211,7 +211,12 @@
         "affinity_shift_threshold": {"$ref": "#/$defs/nonneg"},
         "memory_window_rounds": {"type": "integer", "minimum": 0},
         "memory_accumulation_count": {"type": "integer", "minimum": 1},
-        "starvation_priority_boost": {"$ref": "#/$defs/nonneg"}
+        "starvation_priority_boost": {"$ref": "#/$defs/nonneg"},
+        "season_milestones": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+          "additionalProperties": {"type": "integer", "minimum": 1}
+        }
       }
     },
     "captain_decision_style": {
