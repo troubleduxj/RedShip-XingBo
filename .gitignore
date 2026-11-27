@@ -26,6 +26,12 @@ art/ship/export/*.glb
 # 渲染原图体积大，只提交 preview/
 art/ship/renders/**/*.png
 !art/ship/renders/**/preview/*.png
+# 舱内 v2 的 Blender 目录：只提交源工程（.blend / .py / .glb）与说明，
+# 逐轮渲染截图（单张 ~2 MB）不进库
+art/ship/interior_v2/blender-*/**/*.png
+art/ship/interior_v2/blender-*/**/*.jpg
+art/ship/interior_v2/blender-*/**/*.jpeg
+*.bak-old
 
 # ---- 工作流截图（数量多，体积大）----
 .agents/screenshots/
