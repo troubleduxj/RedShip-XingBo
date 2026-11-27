@@ -20,7 +20,6 @@ import { SectionEdge } from './hull/SectionEdge';
 import { ShipModel } from './hull/ShipModel';
 import { Thrusters } from './hull/Thrusters';
 import { Interior } from './interior/Interior';
-import type { InteriorVariant } from './interior_v2/variant';
 import { Lights } from './Lights';
 import { MonitorWall } from './monitor/MonitorWall';
 import { Starfield } from './Starfield';
@@ -50,7 +49,6 @@ function RenderStats({ onStats }: { onStats: (calls: number, tris: number) => vo
 
 export interface ShipSceneProps {
   debug: boolean;
-  interior?: InteriorVariant;
   uiScale: number;
   webExperience?: boolean;
   instantCuts?: boolean;
@@ -85,7 +83,7 @@ function AltarMount() {
   return state.mode === 'cutaway' ? <AltarHologram /> : null;
 }
 
-export function ShipScene({ debug, interior = 'v1', uiScale, webExperience = false, instantCuts = false, onStats, onFeedStats }: ShipSceneProps) {
+export function ShipScene({ debug, uiScale, webExperience = false, instantCuts = false, onStats, onFeedStats }: ShipSceneProps) {
   return (
     <>
       <color attach="background" args={[PALETTE.background]} />
@@ -105,7 +103,7 @@ export function ShipScene({ debug, interior = 'v1', uiScale, webExperience = fal
         </ShipModel>
       </Suspense>
       {/* 监控墙时默认相机不渲染：Interior / Crew 自己关掉调试拾取（按默认相机射线）与 Html 名牌 */}
-      <Interior debug={debug} variant={interior} />
+      <Interior debug={debug} />
       <AltarMount />
       <Crew debug={debug} uiScale={uiScale} webExperience={webExperience} />
       <ViewRig onFeedStats={debug ? onFeedStats : undefined} webExperience={webExperience} instantCuts={instantCuts} />

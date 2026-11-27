@@ -12,9 +12,6 @@ import navLightsSrc from '../scene/hull/NavLights.tsx?raw';
 import sectionEdgeSrc from '../scene/hull/SectionEdge.tsx?raw';
 import thrustersSrc from '../scene/hull/Thrusters.tsx?raw';
 import interiorShadersSrc from '../scene/interior/props/shaders.ts?raw';
-import powerPropsSrc from '../scene/interior/props/PowerProps.tsx?raw';
-import livingPropsSrc from '../scene/interior/props/LivingProps.tsx?raw';
-import sealedPropsSrc from '../scene/interior/props/SealedProps.tsx?raw';
 import shaftSrc from '../scene/interior/ElevatorShaft.tsx?raw';
 import doorsSrc from '../scene/interior/Doors.tsx?raw';
 import monitorWallSrc from '../scene/monitor/MonitorWall.tsx?raw';
@@ -337,7 +334,7 @@ describe('fx.config', () => {
   it('现存着色器源码里没有 uTime × 数字字面量的动效速率', () => {
     const srcs = [
       glslSrc, materialsSrc, starfieldSrc, screenSrc, thrustersSrc, sparksSrc, beaconSrc, navLightsSrc, sectionEdgeSrc,
-      interiorShadersSrc, powerPropsSrc, livingPropsSrc, sealedPropsSrc, shaftSrc, doorsSrc, monitorWallSrc,
+      interiorShadersSrc, shaftSrc, doorsSrc, monitorWallSrc,
     ];
     for (const src of srcs) expect(src).not.toMatch(/uTime\s*\*\s*\(?\s*\d/);
     // 外观 / 舱内动效着色器确实用到场景时钟（扫描范围没有空转）

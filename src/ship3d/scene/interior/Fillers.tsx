@@ -12,7 +12,7 @@ import { B, Cy } from '../decks/primitives';
 import { shellGeometry } from './geometry';
 import type { ShellSpec } from './layout';
 import { Detail, Struct } from './props/common';
-import { WaterStorageGlb } from '../interior_v2/props/WaterStorageGlb';
+import { WaterStorageGlb } from './props/WaterStorageGlb';
 
 const MECH = new THREE.MeshStandardMaterial({ color: '#23272e', metalness: 0.6, roughness: 0.55, side: THREE.DoubleSide });
 const BAY = new THREE.MeshStandardMaterial({ color: '#2e2a24', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide });

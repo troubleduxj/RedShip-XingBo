@@ -10,7 +10,6 @@ import { Canvas } from '@react-three/fiber';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { CREW } from './crew.config';
 import { CAMERAS, LANDSCAPE_MAP, LAYOUT_SIZE, MONITOR_WALL, PALETTE, cutawayShot, type StageLayout } from './ship.config';
-import { readInteriorVariant, type InteriorVariant } from './scene/interior_v2/variant';
 import { GlBoundary, watchContextLoss } from './contextGuard';
 import { useGlbReady } from './scene/hull/glbStatus';
 import { ShipScene } from './scene/ShipScene';
@@ -31,12 +30,11 @@ import { renderXinCenter, renderXinClock } from '@/live/ui/LiveXin';
 import { VoteLayer } from '@/live/ui/VotePanel';
 import { ObserverOverlay } from '@/live/ui/ObserverOverlay';
 
-export function readStageParams(search: string = window.location.search): { layout: StageLayout; debug: boolean; interior: InteriorVariant; observer: boolean } {
+export function readStageParams(search: string = window.location.search): { layout: StageLayout; debug: boolean; observer: boolean } {
   const p = new URLSearchParams(search);
   return {
     layout: p.get('page') === 'watch' || p.get('layout') === 'landscape' ? 'landscape' : 'portrait',
     debug: p.get('debug') === '1',
-    interior: readInteriorVariant(search),
     observer: p.get('page') === 'watch',
   };
 }
@@ -45,8 +43,6 @@ export interface ShipStageProps {
   layout?: StageLayout;
   debug?: boolean;
   observer?: boolean;
-  /** 默认 v2；`?interior=v1` 回滚到旧内装 */
-  interior?: InteriorVariant;
 }
 
 export const ShipStage = forwardRef<ShipStageAPI, ShipStageProps>(function ShipStage(props, ref) {
@@ -54,19 +50,18 @@ export const ShipStage = forwardRef<ShipStageAPI, ShipStageProps>(function ShipS
   const layout = props.layout ?? params.layout;
   const debug = props.debug ?? params.debug;
   const observer = props.observer ?? params.observer;
-  const interior = props.interior ?? params.interior;
   const [seed] = useState(() => (Date.now() & 0x7fffffff) >>> 0);
   return (
     <ShipStageProvider initialLayout={layout} apiRef={ref}>
       <WorldProvider seed={seed}>
-        <Letterbox debug={debug} interior={interior} observer={observer} />
+        <Letterbox debug={debug} observer={observer} />
       </WorldProvider>
     </ShipStageProvider>
   );
 });
 
 /** OBS 保持固定画幅；观众页在窄竖屏铺满视口，保留单镜头观看 */
-function Letterbox({ debug, interior, observer }: { debug: boolean; interior: InteriorVariant; observer: boolean }) {
+function Letterbox({ debug, observer }: { debug: boolean; observer: boolean }) {
   const { state, api } = useShipStage();
   const glbReady = useGlbReady();
 
@@ -151,7 +146,7 @@ function Letterbox({ debug, interior, observer }: { debug: boolean; interior: In
               aria-label="红船·星泊 3D 舞台"
             >
               {/* 上下文丢失期间先卸下场景：后期链在无上下文时重建会抛错 */}
-              {!glLost && <ShipScene debug={debug} interior={interior} uiScale={Math.max(s, 0.45)} webExperience={observer} instantCuts={observer} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />}
+              {!glLost && <ShipScene debug={debug} uiScale={Math.max(s, 0.45)} webExperience={observer} instantCuts={observer} onStats={(calls, tris) => setStats({ calls, tris })} onFeedStats={setFeedCalls} />}
             </Canvas>
             </GlBoundary>
             {wall && <FeedTags s={s} />}

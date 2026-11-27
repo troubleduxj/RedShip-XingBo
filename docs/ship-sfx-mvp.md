@@ -8,7 +8,7 @@
 2. 对白仍走 voice serve（默认 `8766`）；TTS 播放时底噪自动 duck 一档。
 3. 本轮不做：分舱多轨 BGM、主题曲、告警多级音色库。
 
-示例：`/?page=ship&interior=v2&voice=1&debug=1`
+示例：`/?page=ship&voice=1&debug=1`
 
 ## 告警如何触发
 

@@ -22,7 +22,6 @@ import {
 import { ShipScene } from "@/ship3d/scene/ShipScene";
 import { anchorPose } from "@/ship3d/scene/crew/anchorPoses";
 import { useGlbReady } from "@/ship3d/scene/hull/glbStatus";
-import type { InteriorVariant } from "@/ship3d/scene/interior_v2/variant";
 import { anchorWorldPos } from "@/ship3d/sim/navigation";
 import type { ShipWorld } from "@/ship3d/sim/scheduler";
 import {
@@ -44,7 +43,6 @@ export interface ExperienceSceneProps {
   roomForParticipants?: RoomId;
   talking?: CrewId | null;
   paused?: boolean;
-  interior?: InteriorVariant;
   className?: string;
   fallback?: ReactNode;
   onReady?: () => void;
@@ -334,9 +332,6 @@ export function ExperienceScene({
   roomForParticipants = "mess",
   talking = null,
   paused = false,
-  // v2 changed furniture positions without matching the existing actor anchors
-  // (notably the mess round table). v1 keeps staged seated actors on their seats.
-  interior = "v1",
   className,
   fallback,
   onReady,
@@ -458,7 +453,6 @@ export function ExperienceScene({
               >
                 <ShipScene
                   debug={false}
-                  interior={interior}
                   uiScale={0.9}
                   webExperience
                 />

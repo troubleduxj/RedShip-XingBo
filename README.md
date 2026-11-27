@@ -17,7 +17,7 @@ npm run dev
 
 ## 开播 / OBS
 
-**推荐使用明确入口**：`?page=ship` 打开全屏 3D 舞台。此前省略 `page`、但带有 `layout` / `debug` / `ws` / `token` / `live` / `director` / `interior` / `voice` 参数的舞台地址继续兼容；原本只使用裸根路径 `/` 的 OBS 源需改为 `/?page=ship`。
+**推荐使用明确入口**：`?page=ship` 打开全屏 3D 舞台。此前省略 `page`、但带有 `layout` / `debug` / `ws` / `token` / `live` / `director` / `voice` 参数的舞台地址继续兼容；原本只使用裸根路径 `/` 的 OBS 源需改为 `/?page=ship`。
 
 | 布局 | 分辨率 | URL |
 |------|--------|-----|
@@ -100,7 +100,7 @@ GitHub Actions：`.github/workflows/ci.yml`
 ?page=console                 → ConsoleApp 控制台（导播台 / 船员监测 / 开发者）⇄ WS /ws/stage（role=debug，可发 control / director）
 ```
 
-入口解析在 `src/pageParam.ts`：裸根路径 = 观察者视图；带 `layout` / `debug` / `ws` / `token` / `live` / `director` / `interior` / `voice` 的旧舞台地址仍回落舞台。
+入口解析在 `src/pageParam.ts`：裸根路径 = 观察者视图；带 `layout` / `debug` / `ws` / `token` / `live` / `director` / `voice` 的旧舞台地址仍回落舞台（`interior` 参数已废弃，只剩路由兼容）。
 
 更细的后端说明见 [`backend/README.md`](backend/README.md)；WS 协议见 [`backend/docs/ws-protocol.md`](backend/docs/ws-protocol.md)；开播清单见 [`docs/golive-checklist.md`](docs/golive-checklist.md)。
 

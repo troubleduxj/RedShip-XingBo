@@ -5,7 +5,10 @@ export type Entry = 'watch' | 'experience' | 'stage' | 'console';
 
 const ENTRY_PAGES = { watch: 'watch', experience: 'experience', ship: 'stage', console: 'console' } as const satisfies Record<string, Entry>;
 
-/** 早期 OBS 地址省略 page；这些已有参数仍应进入舞台。 */
+/**
+ * 早期 OBS 地址省略 page；这些已有参数仍应进入舞台。
+ * `interior` 已随 v1 内装一起废弃，留着只是为了让带它的旧 OBS 地址仍落舞台（参数本身不再生效）。
+ */
 const STAGE_PARAMS = ['layout', 'debug', 'ws', 'token', 'live', 'director', 'interior', 'voice'] as const;
 
 export function parsePageParam<T extends object>(search: string, table: T): keyof T | null {
