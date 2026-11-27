@@ -144,7 +144,15 @@ export function ObserverOverlay() {
         </div>
         <div className="observer-onair">
           <span className={`observer-live-dot ${isConnected ? 'is-live' : ''}`} />
-          <span>{isConnected ? 'LIVE' : CONNECTION_LABEL[live.connection]}</span>
+          <span
+            title={
+              isConnected
+                ? undefined
+                : '连不上 /ws/stage：确认 backend serve 已启动（scripts/dev.ps1 会一起起），且页面端口在 serve.yaml 的 server.allowed_origins 里（默认 5173 / 4173）'
+            }
+          >
+            {isConnected ? 'LIVE' : CONNECTION_LABEL[live.connection]}
+          </span>
           <span className="observer-time">
             {live.shipTime ? `D${live.shipTime.day} · ${live.shipTime.time}` : '舰时同步中'}
           </span>
