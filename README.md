@@ -79,7 +79,8 @@ npm run smoke        # 冒烟：起 vite preview，用 Playwright 打开四个�
 想复用已开着的 dev server：`SMOKE_BASE_URL=http://127.0.0.1:5173 npm run smoke`。
 
 `npm run bundle:check` 盯的是两件事：JS 的 gzip 总量/最大 chunk，以及 `public/models` 里
-19 个 GLB 的总量（首屏真正的大头，目前约 44 MB）。超预算就失败，阈值写在脚本顶部。
+19 个 GLB 的总量（首屏真正的大头，meshopt 压缩后约 23 MB）。超预算就失败，阈值写在脚本顶部。
+新导出或替换的 GLB 先跑 `node scripts/compress-glb.mjs`（已压过的自动跳过，比对不过不写入），见脚本头注释。
 
 ## 船员 ID
 
