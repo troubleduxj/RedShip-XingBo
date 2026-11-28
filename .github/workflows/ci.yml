@@ -13,6 +13,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 模型走 Git LFS。只拉 public/models（约 24 MB）：crewRig.test 读 crew.glb，
+      # bundle:check 量模型体积，smoke 加载模型；art/ 下的 Blender 工程（约 180 MB）CI 用不到。
+      # 按对象列表缓存 .git/lfs，模型没变时不重复消耗 LFS 流量。
+      - name: List model LFS objects
+        run: git lfs ls-files -l -I "public/models/**" | cut -d ' ' -f1 | sort > .lfs-models.txt
+      - uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-models-${{ hashFiles('.lfs-models.txt') }}
+      - name: Pull model LFS objects
+        run: |
+          git lfs pull --include="public/models/**"
+          # 拉到的必须是真文件，不是 LFS 指针（指针以 "version https://git-lfs" 开头）
+          ! grep -l "^version https://git-lfs" public/models/*.glb
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
