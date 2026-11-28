@@ -3,9 +3,9 @@
 import { useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { CREW_BY_ID } from '../../../crew.config';
-import { CABIN_SPARE_DOOR, PALETTE, type RoomId } from '../../../ship.config';
+import { CABIN_SPARE_DOOR, PALETTE, ROOMS, type RoomId } from '../../../ship.config';
 import { CHEN_TAGS, Label, labelWidth } from '../../decks/decor';
-import { B, Cy, Sp, mat } from '../../decks/primitives';
+import { B, Cy, Sp, mat, wallMat } from '../../decks/primitives';
 import { backLocal, furnLocal, roomFrame } from '../layout';
 import { Detail, Struct } from './common';
 import { WRENCH_GEO } from './wrench';
@@ -206,6 +206,7 @@ function CabinFinish({
   accent,
   aftX0,
   aftX1,
+  doorX,
 }: {
   spanX: number;
   zBack: number;
@@ -214,6 +215,8 @@ function CabinFinish({
   accent: string;
   aftX0?: number;
   aftX1?: number;
+  /** 舱门中心的局部 x（门墙内侧画一扇关着的门） */
+  doorX?: number;
 }) {
   const zc = (zBack + zFront) / 2;
   const zd = zFront - zBack;
@@ -275,6 +278,21 @@ function CabinFinish({
       <B p={[0, 0.012, zc]} s={[spanX - 0.08, 0.02, zd - 0.08]} c={V2.floor} metal={0.04} rough={0.94} />
       <B p={[0, 0.023, zc]} s={[0.045, 0.006, zd - 0.35]} c={V2.whiteSoft} metal={0.05} rough={0.72} />
 
+      {/* 门墙内侧：单面墙板（朝舱内 −z，FrontSide），廊道一侧的镜头看到的是背面、被剔除，不挡剖面与跟随镜头。
+          舱室镜头不画前脸门（LAYERS.FRONT），舱内机位回看门口时原来是一片舱外黑空。 */}
+      <mesh position={[0, soffitY / 2, zFront + 0.02]} rotation={[0, Math.PI, 0]} material={wallMat(V2.whiteSoft, undefined, 1, 0.06, 0.86)}>
+        <planeGeometry args={[spanX + 0.2, soffitY]} />
+      </mesh>
+      {doorX !== undefined && (
+        <group position={[doorX, 0, zFront + 0.012]} rotation={[0, Math.PI, 0]}>
+          <mesh position={[0, 1.02, 0]} material={mat(V2.metalMid, undefined, 1, 0.3, 0.55)}>
+            <planeGeometry args={[1.0, 2.04]} />
+          </mesh>
+          <mesh position={[0, 1.45, -0.002]} material={mat(V2.glass, V2.glassEmissive, 0.35, 0.1, 0.2)}>
+            <planeGeometry args={[0.34, 0.46]} />
+          </mesh>
+        </group>
+      )}
       {/* Full finished ceiling extending past the door so doorway cameras hit a plate, not the cutaway void. */}
       <FinishedCeiling
         x0={-spanX / 2 - 0.1}
@@ -344,6 +362,7 @@ function CrewCabinBerth({
           accent={accent}
           aftX0={undefined}
           aftX1={undefined}
+          doorX={ROOMS[id].door ? ROOMS[id].door.x - f.o[0] : undefined}
         />
         {<CrewCabinGlb id={id} accent={accent} />}
       </Struct>

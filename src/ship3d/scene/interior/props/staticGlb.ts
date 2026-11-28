@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldGeometry } from '../../glbGeometry';
+import { finishWalls, tameInteriorMetal } from '../surfaceFinish';
 
 export interface MergeStats {
   /** 合并后新增的 mesh 数（≈ 材质数） */
@@ -62,6 +63,9 @@ export function sharePlainMaterials(root: THREE.Object3D): void {
 }
 
 export function mergeStaticMeshes(root: THREE.Object3D): MergeStats {
+  // 墙面 / 天花材质统一挂世界坐标分缝（surfaceFinish.ts）；调用方此时已经按实例克隆过材质
+  finishWalls(root);
+  tameInteriorMetal(root);
   root.updateMatrixWorld(true);
   const invRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
 

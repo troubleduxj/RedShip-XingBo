@@ -39,9 +39,9 @@ export function MedbayV2() {
         {([-spanX * 0.18, spanX * 0.18] as const).map((x) => (
           <B key={x} p={[x, Math.min(f.h - 0.2, 2.76), (f.z[0] + f.z[1]) / 2]} s={[0.12, 0.02, Math.max(6.5, f.z[1] - f.z[0] - 0.6)]} c={V2.light} e={V2.light} ei={0.36} />
         ))}
-        <B p={[0, 1.35, wallZ + 0.03]} s={[spanX, 2.5, 0.08]} c={V2.metalLight} metal={0.08} rough={0.84} />
-        <B p={[f.x[0] + 0.06, 1.4, (f.z[0] + f.z[1]) / 2]} s={[0.14, 2.75, f.z[1] - f.z[0] - 0.15]} c="#b8bbb8" metal={0.06} rough={0.88} />
-        <B p={[f.x[1] - 0.06, 1.4, (f.z[0] + f.z[1]) / 2]} s={[0.14, 2.75, f.z[1] - f.z[0] - 0.15]} c="#b8bbb8" metal={0.06} rough={0.88} />
+        <B p={[0, 1.35, wallZ + 0.03]} s={[spanX, 2.5, 0.08]} c={V2.metalLight} metal={0.08} rough={0.84} wall />
+        <B p={[f.x[0] + 0.06, 1.4, (f.z[0] + f.z[1]) / 2]} s={[0.14, 2.75, f.z[1] - f.z[0] - 0.15]} c="#b8bbb8" metal={0.06} rough={0.88} wall />
+        <B p={[f.x[1] - 0.06, 1.4, (f.z[0] + f.z[1]) / 2]} s={[0.14, 2.75, f.z[1] - f.z[0] - 0.15]} c="#b8bbb8" metal={0.06} rough={0.88} wall />
         {[-1.4, 0.4, 2.2].map((z) => (
           <group key={z}>
             <B p={[f.x[0] + 0.12, 1.5, z]} s={[0.06, 1.15, 1.05]} c={V2.panel} metal={0.08} rough={0.82} />

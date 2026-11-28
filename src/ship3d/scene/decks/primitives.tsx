@@ -5,6 +5,7 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Vec3 } from '../../ship.config';
+import { wallFinish } from '../interior/surfaceFinish';
 
 export const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 export const UNIT_CYL = new THREE.CylinderGeometry(1, 1, 1, 16);
@@ -29,6 +30,18 @@ export function mat(color: string, emissive?: string, ei = 1, metal = 0.5, rough
   return m;
 }
 
+/** 同参数的墙面饰面材质（世界坐标面板分缝，见 interior/surfaceFinish.ts）；与 mat() 分开缓存 */
+const wallCache = new Map<string, THREE.MeshStandardMaterial>();
+export function wallMat(color: string, emissive?: string, ei = 1, metal = 0.5, rough = 0.6): THREE.MeshStandardMaterial {
+  const key = `${color}|${emissive ?? ''}|${ei}|${metal}|${rough}`;
+  let m = wallCache.get(key);
+  if (!m) {
+    m = wallFinish(mat(color, emissive, ei, metal, rough).clone());
+    wallCache.set(key, m);
+  }
+  return m;
+}
+
 interface Common {
   p: Vec3;
   c: string;
@@ -42,9 +55,10 @@ interface Common {
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
 }
 
-/** 盒子：s = [宽, 高, 深] */
-export function B({ p, s, c, e, ei, r, metal, rough, onClick }: Common & { s: Vec3 }) {
-  return <mesh geometry={UNIT_BOX} material={mat(c, e, ei, metal, rough)} position={p} scale={s} rotation={r} onClick={onClick} />;
+/** 盒子：s = [宽, 高, 深]；wall = 房间硬装（墙板 / 天花），画世界坐标面板分缝 */
+export function B({ p, s, c, e, ei, r, metal, rough, onClick, wall }: Common & { s: Vec3; wall?: boolean }) {
+  const m = wall ? wallMat(c, e, ei, metal, rough) : mat(c, e, ei, metal, rough);
+  return <mesh geometry={UNIT_BOX} material={m} position={p} scale={s} rotation={r} onClick={onClick} />;
 }
 
 /** 圆柱：rad 半径，h 高；seg8 = 8 边（更工业感） */

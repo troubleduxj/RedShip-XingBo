@@ -115,13 +115,17 @@ export const PALETTE = {
   background: '#020306',
 };
 
-/** 各功能区墙面 / 灯带配色 */
+/**
+ * 各功能区墙面 / 灯带配色。
+ * wall 提亮到柜体（≈ #b8b8b6）与地板之间：原先 #64–#70 比白色柜体、浅色天花暗一大截，
+ * 舱室里墙面成了一圈深灰色块（dead 区保持暗色）。
+ */
 export const ZONE_STYLE: Record<Zone, { wall: string; floor: string; strip: string; stripIntensity: number }> = {
-  command: { wall: '#6d757c', floor: '#4a5258', strip: '#efe8dc', stripIntensity: 0.7 },
-  living: { wall: '#707674', floor: '#4c5154', strip: '#efe8dc', stripIntensity: 0.65 },
-  guard: { wall: '#656e74', floor: '#434a4f', strip: '#e4ecef', stripIntensity: 0.6 },
+  command: { wall: '#8f969b', floor: '#4a5258', strip: '#efe8dc', stripIntensity: 0.7 },
+  living: { wall: '#939897', floor: '#4c5154', strip: '#efe8dc', stripIntensity: 0.65 },
+  guard: { wall: '#889096', floor: '#434a4f', strip: '#e4ecef', stripIntensity: 0.6 },
   dead: { wall: '#262d33', floor: '#171d22', strip: '#c8102e', stripIntensity: 0.9 },
-  power: { wall: '#646c72', floor: '#42484d', strip: '#efe4d2', stripIntensity: 0.65 },
+  power: { wall: '#878e93', floor: '#42484d', strip: '#efe4d2', stripIntensity: 0.65 },
 };
 
 /* ---------------- 甲板（§3） ---------------- */

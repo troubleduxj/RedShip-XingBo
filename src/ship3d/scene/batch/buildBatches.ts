@@ -16,6 +16,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { wallFinish } from '../interior/surfaceFinish';
 
 export interface BatchResult {
   /** 合并后的新 Mesh（矩阵为单位阵，应作为 root 的直接子节点） */
@@ -37,7 +38,9 @@ interface Group {
 const stdCache = new Map<string, THREE.MeshStandardMaterial>();
 
 export function stdBatchKey(m: THREE.MeshStandardMaterial): string {
-  return `std|${m.metalness}|${m.roughness}|${m.emissive.getHex()}|${m.emissiveIntensity}|${m.toneMapped}|${m.side}|${m.flatShading}`;
+  // wall：带世界坐标面板分缝的硬装材质（interior/surfaceFinish.ts）不能和普通件合到一个材质里
+  const wall = (m.userData.wallFinish ? '|wall' : '') + (m.polygonOffset ? `|po${m.polygonOffsetFactor},${m.polygonOffsetUnits}` : '');
+  return `std|${m.metalness}|${m.roughness}|${m.emissive.getHex()}|${m.emissiveIntensity}|${m.toneMapped}|${m.side}|${m.flatShading}${wall}`;
 }
 
 function batchedStdMaterial(key: string, src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
@@ -47,6 +50,11 @@ function batchedStdMaterial(key: string, src: THREE.MeshStandardMaterial): THREE
     m.vertexColors = true;
     m.color.set(0xffffff);
     m.name = `batch:${key}`;
+    // clone() 复制了 userData.wallFinish，但不复制 onBeforeCompile：先清标记再重新挂分缝
+    if (src.userData.wallFinish) {
+      m.userData = { ...m.userData, wallFinish: false };
+      wallFinish(m);
+    }
     stdCache.set(key, m);
   }
   return m;

@@ -79,10 +79,14 @@ export function panelTexture(): THREE.CanvasTexture {
         }
       }
     }
-    // Fine shadow seams stay visible in cutaway shots without reading as a bolted grid.
-    g.fillStyle = 'rgba(93,105,115,0.2)';
-    for (let i = 0; i <= PANEL_TILE.cols; i++) g.fillRect(i * pw - 1, 0, 2, S);
-    for (let j = 0; j <= PANEL_TILE.rows; j++) g.fillRect(0, j * ph - 1, S, 2);
+    // Shadow seams: 原先 2 px、20% 压暗，舱室镜头里看不出分板，墙面是一整块平板。
+    // 加到 3 px、45%，再在缝的下 / 右侧补 1 px 高光，读成齐平的板缝而不是画上去的线。
+    g.fillStyle = 'rgba(70,80,88,0.45)';
+    for (let i = 0; i <= PANEL_TILE.cols; i++) g.fillRect(i * pw - 1.5, 0, 3, S);
+    for (let j = 0; j <= PANEL_TILE.rows; j++) g.fillRect(0, j * ph - 1.5, S, 3);
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i <= PANEL_TILE.cols; i++) g.fillRect(i * pw + 1.5, 0, 1, S);
+    for (let j = 0; j <= PANEL_TILE.rows; j++) g.fillRect(0, j * ph + 1.5, S, 1);
     return toTexture(c, true);
   });
 }

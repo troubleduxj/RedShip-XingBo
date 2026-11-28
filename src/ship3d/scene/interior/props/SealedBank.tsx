@@ -143,10 +143,11 @@ export function FinishedCeiling({
         : ([-sx * 0.22, sx * 0.22] as const);
   return (
     <group>
-      <B p={[cx, Y, cz]} s={[sx, 0.16, sz]} c={CEIL} metal={0.04} rough={0.92} e={V2.light} ei={0.11} />
+      <B p={[cx, Y, cz]} s={[sx, 0.16, sz]} c={CEIL} metal={0.04} rough={0.92} e={V2.light} ei={0.11} wall />
       {xs.map((x) => (
         <group key={x}>
-          <B p={[cx + x, Y - 0.078, cz]} s={[0.18, 0.02, coveLen]} c={V2.panel} metal={0.08} rough={0.82} />
+          {/* 灯槽底板：与天花同色同自发光，只留灯带本身一条亮线。原先用 V2.panel 中灰，斜看时成了两条深色斜带 */}
+          <B p={[cx + x, Y - 0.078, cz]} s={[0.18, 0.02, coveLen]} c={CEIL} metal={0.04} rough={0.92} e={V2.light} ei={0.11} />
           <B p={[cx + x, coveY, cz]} s={[0.09, 0.02, coveLen - 0.12]} c={V2.light} e={V2.light} ei={ei} />
         </group>
       ))}
