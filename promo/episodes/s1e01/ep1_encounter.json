@@ -1,0 +1,130 @@
+{
+  "id": "s1e01_1",
+  "title": "红船·星泊 第 1 单元「三秒信标」① 遭遇",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "url": "http://127.0.0.1:4173/?page=watch&debug=1",
+  "setup": [
+    "(()=>{const w=window.__ship3dWorld;w.setMode('remote');",
+    "w.setDirective('su_yan',{room:'bridge',intent:'event'});",
+    "w.setDirective('lu_ye',{room:'briefing',intent:'duty'});",
+    "w.setDirective('zhou_shenxing',{room:'cabin_zhou',intent:'sleep'});",
+    "w.setDirective('lin_zhiwan',{room:'cabin_lin',intent:'sleep'});",
+    "w.setDirective('a_li',{room:'cabin_ali',intent:'sleep'});",
+    "w.setDirective('chen_mo',{room:'cabin_chen',intent:'sleep'});",
+    "for(let i=0;i<3000;i++)w.update(0.1);",
+    "return Object.values(w.getSnapshot().crew).map(c=>c.id+':'+c.room).join(' ')})()"
+  ],
+  "aigc_label": "AI 生成内容",
+  "shots": [
+    {
+      "id": "s1_hook",
+      "camera": "window.__ship3d.focusExterior('flyby')",
+      "settle": 1.5,
+      "min_dur": 3.5,
+      "hook": "已经解体的母船\n发来了信号",
+      "sfx": [
+        {
+          "kind": "beacon",
+          "at": 0.4
+        }
+      ]
+    },
+    {
+      "id": "s2_empty_bridge",
+      "camera": "window.__ship3d.focusRoom('bridge',2)",
+      "settle": 2.5,
+      "min_dur": 5.5,
+      "xin": "【薪·日志】脱离第 1100 天 03:12\n全员休眠 · 舰桥值守：苏砚",
+      "alarm_glow": true,
+      "sfx": [
+        {
+          "kind": "beacon",
+          "at": 2.6
+        }
+      ]
+    },
+    {
+      "id": "s3_su_hears",
+      "camera": "window.__ship3d.followCharacter('su_yan')",
+      "settle": 2.5,
+      "portrait": "su_yan_focused",
+      "lines": [
+        {
+          "speaker": "su_yan",
+          "text": "频段一七四。母船的识别码。"
+        }
+      ],
+      "crop": {
+        "zoom": 1.3,
+        "ay": 1.0
+      }
+    },
+    {
+      "id": "s4_su_reads",
+      "camera": "window.__ship3d.focusRoom('bridge',1)",
+      "settle": 2.5,
+      "portrait": "su_yan_focused",
+      "lines": [
+        {
+          "speaker": "su_yan",
+          "text": "持续三点零秒。方位和母船最后的坐标，偏差一点八度。"
+        }
+      ]
+    },
+    {
+      "id": "s5_wake",
+      "camera": "window.__ship3d.focusExterior('rear34')",
+      "settle": 1.0,
+      "min_dur": 5.0,
+      "xin": "【薪】信号已中断。\n是否通知全员？"
+    },
+    {
+      "id": "s6_lu_sees",
+      "camera": "(window.__ship3d.focusRoom('briefing',1),window.__ship3d.playToken('lu_ye'))",
+      "settle": 1.5,
+      "min_dur": 6.0,
+      "place": "同一时刻 · 安保室",
+      "xin": "安保终端：已同步记录",
+      "portrait": "lu_ye_token",
+      "crop": {
+        "zoom": 1.25,
+        "ay": 1.0
+      }
+    },
+    {
+      "id": "s7_su_token",
+      "camera": "(window.__ship3d.followCharacter('su_yan'),window.__ship3d.playToken('su_yan'))",
+      "settle": 1.5,
+      "portrait": "su_yan_token",
+      "lines": [
+        {
+          "speaker": "su_yan",
+          "text": "自动信标的电池，撑不了三年。"
+        },
+        {
+          "speaker": "su_yan",
+          "text": "……有人在那边。",
+          "gap_before": 1.2
+        }
+      ],
+      "crop": {
+        "zoom": 1.3,
+        "ay": 1.0
+      }
+    },
+    {
+      "id": "s8_end",
+      "camera": "window.__ship3d.focusRoom('bridge',2)",
+      "settle": 2.5,
+      "min_dur": 5.0,
+      "end_card": {
+        "question": "回应，还是不回应？",
+        "next": "明日 ② 争执"
+      }
+    }
+  ]
+}
