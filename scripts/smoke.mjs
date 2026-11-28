@@ -110,14 +110,50 @@ async function startPreview() {
   return stop;
 }
 
-async function run() {
-  const stopPreview = await startPreview();
-  const browser = await chromium.launch({
+/** 单个入口的硬上限（导航 + 断言 + 收尾），超出按失败记录并继续下一个 */
+const CASE_TIMEOUT = 90000;
+/** 关闭页面 / 浏览器的上限：CI 无 GPU 时 SwiftShader 下的 WebGL 页面偶尔关不掉 */
+const CLOSE_TIMEOUT = 15000;
+
+/** p 在 ms 内没完成就 reject（不取消 p，只是不再等它） */
+function within(p, ms, what) {
+  let timer;
+  return Promise.race([
+    p.finally(() => clearTimeout(timer)),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${what} 超过 ${ms / 1000}s`)), ms);
+    }),
+  ]);
+}
+
+/** 每个入口一个独立浏览器：上一个入口的 WebGL 上下文卡死不会拖住下一个 */
+function launch() {
+  return chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
+}
+
+async function closeQuietly(browser, problems) {
+  try {
+    await within(browser.close(), CLOSE_TIMEOUT, '关闭浏览器');
+  } catch (err) {
+    problems?.push?.(`收尾: ${String(err).split('\n')[0]}`);
+    // 关不掉就直接杀进程，避免占着资源让后面的入口也卡住
+    try {
+      browser.process?.()?.kill('SIGKILL');
+    } catch {
+      /* 已经退出 */
+    }
+  }
+}
+
+async function run() {
+  const stopPreview = await startPreview();
   const failures = [];
   try {
     for (const c of CASES) {
+      const t0 = Date.now();
+      const browser = await launch();
       const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       const page = await context.newPage();
       const problems = [];
@@ -135,25 +171,31 @@ async function run() {
       });
 
       try {
-        await page.goto(BASE + c.url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
-        await c.check(page);
-        // 给异步资源（GLB / WS 重连）一点时间把错误暴露出来
-        await page.waitForTimeout(1500);
+        await within(
+          (async () => {
+            await page.goto(BASE + c.url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
+            await c.check(page);
+            // 给异步资源（GLB / WS 重连）一点时间把错误暴露出来
+            await page.waitForTimeout(1500);
+          })(),
+          CASE_TIMEOUT,
+          '导航与断言',
+        );
       } catch (err) {
         problems.push(`断言失败: ${String(err).split('\n')[0]}`);
       }
 
-      await context.close();
+      await closeQuietly(browser, problems);
+      const secs = ((Date.now() - t0) / 1000).toFixed(1);
       if (problems.length) {
         failures.push({ name: c.name, problems });
-        console.log(`✗ ${c.name}`);
+        console.log(`✗ ${c.name}（${secs}s）`);
         for (const p of problems) console.log(`    ${p}`);
       } else {
-        console.log(`✓ ${c.name}`);
+        console.log(`✓ ${c.name}（${secs}s）`);
       }
     }
   } finally {
-    await browser.close();
     stopPreview();
   }
 
