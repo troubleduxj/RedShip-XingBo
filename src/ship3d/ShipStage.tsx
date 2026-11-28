@@ -50,7 +50,11 @@ export const ShipStage = forwardRef<ShipStageAPI, ShipStageProps>(function ShipS
   const layout = props.layout ?? params.layout;
   const debug = props.debug ?? params.debug;
   const observer = props.observer ?? params.observer;
-  const [seed] = useState(() => (Date.now() & 0x7fffffff) >>> 0);
+  // ?seed=N 固定模拟随机种子（录制与 QA 对比用，同一种子两次录制的船员路线相同）；缺省按时间取
+  const [seed] = useState(() => {
+    const fixed = Number(new URLSearchParams(window.location.search).get('seed'));
+    return Number.isInteger(fixed) && fixed > 0 ? fixed >>> 0 : (Date.now() & 0x7fffffff) >>> 0;
+  });
   return (
     <ShipStageProvider initialLayout={layout} apiRef={ref}>
       <WorldProvider seed={seed}>

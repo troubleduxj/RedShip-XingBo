@@ -111,5 +111,10 @@ declare global {
     __ship3dWorld?: ShipWorld;
     /** 仅 ?debug=1：主相机从 NDC (x, y) 打射线，返回当前镜头里实际画出的最近物体（Probe 卸载时删除） */
     __ship3dProbe?: ShipProbe;
+    /** debug=1：场景与 three 模块（QA 脚本 promo/tools/zfight.py 用来做多重命中射线） */
+    __ship3dScene?: import('three').Scene;
+    __ship3dTHREE?: typeof import('three');
+    /** debug=1：被合批隐藏的原 mesh → 合并 mesh 所在层（zfight.py 用原 mesh 的名字定位来源） */
+    __ship3dBatchHidden?: WeakMap<import('three').Object3D, number>;
   }
 }

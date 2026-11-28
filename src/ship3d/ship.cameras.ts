@@ -21,6 +21,17 @@ export interface Shot {
   fov: number;
   /** 近裁面距离（缺省 CAMERAS.near） */
   near?: number;
+  /**
+   * near 的来源平面：near = 沿视线到 z = nearPlane.z 的距离 − gap（见 nearTo）。
+   * 镜头过渡时相机还没到 pos，CameraRig 用这个平面按相机**当前**位置与朝向每帧重算 near；
+   * 只按目标机位算的 near 在过渡中会切掉舱内的东西，或者让前脸墙板挡进画面。
+   */
+  nearPlane?: { z: number; gap: number };
+  /**
+   * 外观镜头：near = (相机到包围球心的距离 − 半径) × NEAR_SPHERE_K（相机在球内时退回 CAMERAS.near）。
+   * near 固定 0.1 时远景（100–230 m）深度精度只剩 1–3 cm，门扇 / 包边这类 1–4 mm 的贴面会来回抢深度而闪烁。
+   */
+  nearSphere?: { c: Vec3; r: number };
   /** 启用的渲染层 */
   layers: number[];
 }
@@ -130,8 +141,17 @@ export function shotNdc(shot: Shot, aspect: number, p: Vec3): { x: number; y: nu
 /** 近裁面下限（P4：舱室机位贴近前脸，沿视线到 z 5.05 只剩几十厘米） */
 export const NEAR_MIN = 0.05;
 
+/** 外观镜头 near 取「到包围球面距离」的这个比例（留余量给尾焰、粒子） */
+export const NEAR_SPHERE_K = 0.8;
+
+/** 相机在包围球外：near = (|pos − c| − r) × NEAR_SPHERE_K；在球内或贴近球面时退回 CAMERAS.near */
+export function nearToSphere(pos: Vec3, c: Vec3, r: number): number {
+  const d = Math.hypot(pos[0] - c[0], pos[1] - c[1], pos[2] - c[2]);
+  return Math.max(CAMERAS.near, (d - r) * NEAR_SPHERE_K);
+}
+
 /** 沿视线到平面 z = planeZ 的距离 − gap（机位在平面 +z 一侧），不小于 NEAR_MIN */
-function nearTo(pos: Vec3, target: Vec3, planeZ: number, gap = 0): number {
+export function nearTo(pos: Vec3, target: Vec3, planeZ: number, gap = 0): number {
   const f = norm(sub(target, pos));
   if (f[2] >= -1e-6) return CAMERAS.near;
   return Math.max(NEAR_MIN, (pos[2] - planeZ) / -f[2] - gap);
@@ -164,16 +184,19 @@ export function exteriorShot(extId: ExteriorId, aspect: number, t = 0): Shot {
     const d = fitSphere(Ro, e.fov, aspect);
     const phi = (2 * Math.PI * t) / FX.exteriorCam.orbitPeriod;
     const el = e.orbit.elevation;
-    return { pos: [o[0] + d * Math.cos(el) * Math.sin(phi), o[1] + d * Math.sin(el), o[2] + d * Math.cos(el) * Math.cos(phi)], target: [...o], fov: e.fov, layers };
+    const pos: Vec3 = [o[0] + d * Math.cos(el) * Math.sin(phi), o[1] + d * Math.sin(el), o[2] + d * Math.cos(el) * Math.cos(phi)];
+    return { pos, target: [...o], fov: e.fov, near: nearToSphere(pos, o, Ro), nearSphere: { c: [...o], r: Ro }, layers };
   }
   const d = fitSphere(R, e.fov, aspect);
   if (extId === 'flyby') {
     // 机位到包围球心的距离 ≥ d（侧向偏移只会更远），看点固定在球心 → 始终整体入画
     const s = Math.sin((2 * Math.PI * t) / FX.exteriorCam.flybyPeriod);
-    return { pos: [c[0] + e.flyby.amp * s, c[1] + e.flyby.lift, c[2] + d], target: c, fov: e.fov, layers };
+    const pos: Vec3 = [c[0] + e.flyby.amp * s, c[1] + e.flyby.lift, c[2] + d];
+    return { pos, target: c, fov: e.fov, near: nearToSphere(pos, c, R), nearSphere: { c, r: R }, layers };
   }
   const dir = norm(e.dirs[extId]);
-  return { pos: [c[0] + dir[0] * d, c[1] + dir[1] * d, c[2] + dir[2] * d], target: c, fov: e.fov, layers };
+  const pos: Vec3 = [c[0] + dir[0] * d, c[1] + dir[1] * d, c[2] + dir[2] * d];
+  return { pos, target: c, fov: e.fov, near: nearToSphere(pos, c, R), nearSphere: { c, r: R }, layers };
 }
 
 /**
@@ -193,7 +216,7 @@ export function cutawayShot(aspect: number, safe: SafeArea = CAMERAS.safe.feed):
   const ty = cy - (safe.bottom - safe.top) * D * t;
   const pos: Vec3 = [cx, ty + c.lift, c.faceZ + D];
   const target: Vec3 = [cx, ty, c.faceZ];
-  return { pos, target, fov: c.fov, near: nearTo(pos, target, c.nearZ), layers: SHOT_LAYERS.wide };
+  return { pos, target, fov: c.fov, near: nearTo(pos, target, c.nearZ), nearPlane: { z: c.nearZ, gap: 0 }, layers: SHOT_LAYERS.wide };
 }
 
 /** 舱室盒中心 */
@@ -205,7 +228,9 @@ export function roomCenter(r: RoomDef): Vec3 {
 export function deckShot(deck: ViewDeck, aspect: number, safe: SafeArea = NO_SAFE): Shot {
   const shot = deckShotRaw(deck, aspect);
   const fit = fitSafeFrame(shot.pos, shot.target, shot.fov, safe);
-  return { ...shot, target: fit.target, fov: fit.fov };
+  // near 截到船体包围盒 +z 面之前：楼层镜头从 +z 一侧看，船上没有东西在这个面之外
+  const zMax = SHIP_BOUNDS.max[2];
+  return { ...shot, target: fit.target, fov: fit.fov, near: nearTo(shot.pos, fit.target, zMax), nearPlane: { z: zMax, gap: 0 } };
 }
 
 function deckShotRaw(deck: ViewDeck, aspect: number): Shot {
@@ -273,7 +298,7 @@ export function roomShot(roomId: RoomId, camIndex: number, aspect: number, safe:
   void aspect;
   const c = CAMERAS.room;
   const fit = fitSafeFrame(cam.pos, cam.target, cam.fov, safe);
-  return { pos: [...cam.pos], target: fit.target, fov: fit.fov, near: nearTo(cam.pos, fit.target, cam.nearZ ?? c.nearZ, c.nearGap), layers: SHOT_LAYERS.room };
+  return { pos: [...cam.pos], target: fit.target, fov: fit.fov, near: nearTo(cam.pos, fit.target, cam.nearZ ?? c.nearZ, c.nearGap), nearPlane: { z: cam.nearZ ?? c.nearZ, gap: c.nearGap }, layers: SHOT_LAYERS.room };
 }
 
 /**
@@ -287,14 +312,15 @@ export function followShot(p: { x: number; y: number; z: number }, inElevator: b
     const w = f.walk;
     const pos: Vec3 = [p.x, p.y + w.up, Math.max(p.z, ROOM_FRONT_Z) + w.back];
     const target: Vec3 = [p.x, p.y + w.look, p.z - w.lookIn];
-    return { pos, target, fov: aspect < 1 ? f.fov.tall : f.fov.wide, near: nearTo(pos, target, Math.max(p.z + w.nearGap, w.nearMinZ)), layers: SHOT_LAYERS.close };
+    const planeZ = Math.max(p.z + w.nearGap, w.nearMinZ);
+    return { pos, target, fov: aspect < 1 ? f.fov.tall : f.fov.wide, near: nearTo(pos, target, planeZ), nearPlane: { z: planeZ, gap: 0 }, layers: SHOT_LAYERS.close };
   }
   const e = f.elevator;
   const y = carY ?? p.y;
   const pos: Vec3 = [ELEVATOR.car.x, y + e.up, e.z];
   const target: Vec3 = [ELEVATOR.car.x, y + e.look, e.lookZ];
   const planeZ = p.z < e.nearMinZ ? e.nearMinZ : Math.max(p.z + e.nearGap, e.nearMinZ);
-  return { pos, target, fov: aspect < 1 ? e.fov.tall : e.fov.wide, near: nearTo(pos, target, planeZ), layers: SHOT_LAYERS.close };
+  return { pos, target, fov: aspect < 1 ? e.fov.tall : e.fov.wide, near: nearTo(pos, target, planeZ), nearPlane: { z: planeZ, gap: 0 }, layers: SHOT_LAYERS.close };
 }
 
 /** 舱室镜头的名牌模式：CamDef.tag，缺省 wide → small、detail → hide（其余镜头一律 full，见 CameraRig） */

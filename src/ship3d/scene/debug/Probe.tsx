@@ -105,8 +105,14 @@ export function Probe() {
     };
     const fn: ShipProbe = Object.assign(probe, { crewBones });
     window.__ship3dProbe = fn;
+    window.__ship3dScene = scene;
+    window.__ship3dTHREE = THREE;
+    window.__ship3dBatchHidden = BATCH_HIDDEN_LAYER;
     return () => {
       if (window.__ship3dProbe === fn) delete window.__ship3dProbe;
+      if (window.__ship3dScene === scene) delete window.__ship3dScene;
+      delete window.__ship3dTHREE;
+      delete window.__ship3dBatchHidden;
     };
   }, [camera, scene]);
 

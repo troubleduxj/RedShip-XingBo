@@ -6,12 +6,15 @@
    主视图（CameraRig）与 FEAT-004 监控墙的每一路画面共用这个 hook。
    跟随模式每帧以角色实时位置更新目标；电梯流程中镜头随被跟随者纵向位移同步升降，
    只对相对偏移做阻尼（见 cameraStep.ts）。
+   进出舱室镜头一律硬切（见 roomCutChanged）：舱室镜头不画前脸、靠遮罩盖住上下层，
+   这些设置换机位时是瞬间生效的，如果相机还在慢慢滑过去，就会穿墙、两层楼同时入画。
+   near 按相机当前位置每帧重算（Shot.nearPlane），过渡中不会切掉近处的东西。
    ============================================================ */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
 import {
-  CAMERAS, NO_SAFE, cutawayShot, deckShot, exteriorShot, followShot, roomShot, roomTagMode, type CrewId, type RoomId, type Shot, type TagMode, type ViewDeck,
+  CAMERAS, NO_SAFE, cutawayShot, deckShot, exteriorShot, followShot, nearTo, nearToSphere, roomShot, roomTagMode, type CrewId, type RoomId, type Shot, type TagMode, type ViewDeck,
 } from '../ship.config';
 import type { AgentState, CrewAgent } from '../sim/crewAgent';
 import { findRoomAt } from '../sim/navigation';
@@ -62,6 +65,16 @@ export function shotCutAndTag(shot: ShotState, world: ShipWorld): { roomCut: Roo
 }
 
 /**
+ * 两帧之间镜头所处的「舱室空间」变了（进舱、出舱、换舱）→ 必须硬切，不能阻尼滑过去。
+ * 舱室镜头与其他镜头的渲染层、前脸、剖切面遮罩不同，而这些都是即时生效的：
+ * 跟随镜头在船员停下（借用舱室机位）与起步（走廊机位）之间切换时，滑行的相机会穿过前脸墙板。
+ * 走廊跟随 / 剖面 / 楼层 / 外观之间（都是 roomCut = null）照旧平滑过渡。
+ */
+export function roomCutChanged(prev: RoomId | null | undefined, next: RoomId | null): boolean {
+  return prev !== undefined && prev !== next;
+}
+
+/**
  * cut = true：机位编号变化时直接切过去（监控墙各路画面像真实监控一样硬切，不从上一路的机位飞过来）。
  * camera.aspect 由调用方负责（主视图由 R3F 维护，监控墙按每路画面宽高比设置）。
  */
@@ -70,6 +83,8 @@ export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, 
   const inited = useRef(false);
   const lastId = useRef(shot.id);
   const layersKey = useRef('');
+  /** 上一帧的舱室空间（undefined = 还没渲染过） */
+  const lastRoom = useRef<RoomId | null | undefined>(undefined);
   /** 电梯流程跟随：上一帧被跟随者的纵向位置（让镜头随轿厢同步升降） */
   const carried = useRef<{ crew: CrewId; y: number } | null>(null);
 
@@ -78,6 +93,9 @@ export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, 
     if (cut && shot.id !== lastId.current) inited.current = false;
     lastId.current = shot.id;
     const s = computeShot(shot, aspect, world, clock.elapsedTime, layout);
+    const ct = shotCutAndTag(shot, world);
+    if (roomCutChanged(lastRoom.current, ct.roomCut)) inited.current = false;
+    lastRoom.current = ct.roomCut;
 
     let carryY = 0;
     const a = shot.kind === 'follow' ? world.byId[shot.crew!] : null;
@@ -99,12 +117,17 @@ export function useShotCamera(camera: THREE.PerspectiveCamera, shot: ShotState, 
     stepCamera(camera.position, target.current, s, carryY, k);
     camera.lookAt(target.current);
     camera.fov += (s.fov - camera.fov) * k;
-    camera.near = s.near ?? CAMERAS.near;
+    // near 跟着相机当前位置走（过渡途中相机还没到 s.pos）；已经到位时与 s.near 相同
+    const cp: [number, number, number] = [camera.position.x, camera.position.y, camera.position.z];
+    camera.near = s.nearPlane
+      ? nearTo(cp, [target.current.x, target.current.y, target.current.z], s.nearPlane.z, s.nearPlane.gap)
+      : s.nearSphere
+        ? nearToSphere(cp, s.nearSphere.c, s.nearSphere.r)
+        : (s.near ?? CAMERAS.near);
     camera.updateProjectionMatrix();
 
     // 舱室镜头（含舱内 idle 跟随）：RoomCutMask（剖切面遮罩）与 Crew（跨门淡出）按渲染时的相机读这个字段
     // 船员名牌模式：舱室机位 = CamDef.tag ?? (wide → small / detail → hide)；走廊 / 电梯跟随 self；其余 full
-    const ct = shotCutAndTag(shot, world);
     camera.userData.roomCut = ct.roomCut;
     camera.userData.tagMode = ct.tagMode;
     camera.userData.followCrew = shot.kind === 'follow' ? shot.crew : null;

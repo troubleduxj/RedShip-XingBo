@@ -260,7 +260,7 @@ function box(id: string, room: RoomId | null, x: Range, y: Range, z: Range): Fro
 export function frontCaps(): FrontBox[] {
   const out: FrontBox[] = [];
   const seen = new Set<string>();
-  const { w, d } = INTERIOR.cap;
+  const { w, d, proud } = INTERIOR.cap;
   for (const id of ROOM_IDS) {
     const r = ROOMS[id];
     if (!isFrontRoom(r)) continue;
@@ -269,7 +269,7 @@ export function frontCaps(): FrontBox[] {
       const key = `${r.deck}|${xb}|${span?.join(',')}`;
       if (!span || seen.has(key)) continue;
       seen.add(key);
-      out.push(box(`cap:${id}:${xb}`, id, [xb - w / 2, xb + w / 2], span, [ROOM_FRONT_Z - d, ROOM_FRONT_Z]));
+      out.push(box(`cap:${id}:${xb}`, id, [xb - w / 2, xb + w / 2], span, [ROOM_FRONT_Z - d + proud, ROOM_FRONT_Z + proud]));
     }
   }
   return out;

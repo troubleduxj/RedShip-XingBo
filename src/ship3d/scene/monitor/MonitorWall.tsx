@@ -206,5 +206,5 @@ export function MonitorWall({ onFeedStats }: { onFeedStats?: (calls: number[]) =
     }
   }, 1);
 
-  return <Effects scene={comp.scene} camera={comp.camera} renderPriority={2} />;
+  return <Effects scene={comp.scene} camera={comp.camera} renderPriority={2} multisampling={0} />;
 }

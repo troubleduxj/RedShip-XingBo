@@ -47,6 +47,11 @@ export const FX = {
     glitch: { delay: [7, 16] as [number, number], duration: [0.04, 0.09] as [number, number], strength: [0.008, 0.02] as [number, number] },
   },
   bloom: { intensity: 1.05, threshold: 0.62, smoothing: 0.28, radius: 0.7 },
+  /**
+   * 后期链主缓冲的 MSAA 采样数（WebGL2；Canvas 的 antialias 对后期链不起作用）。
+   * 实测 4× 对走动闪烁没有改善（闪烁来自贴面抢深度，不是锯齿），默认关，省显存与填充率。
+   */
+  msaa: 0,
   vignette: { offset: 0.34, darkness: 0.4 },
   /** 行走上下摆动 */
   walkBob: { amp: 0.05, freq: 8 },

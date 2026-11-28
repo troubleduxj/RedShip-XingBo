@@ -22,6 +22,8 @@ export interface EffectsProps {
   /** 缺省 1；监控墙为 2（各路 FBO 在 priority 1 先渲染） */
   renderPriority?: number;
   monitorFilter?: boolean;
+  /** MSAA 采样数；缺省 FX.msaa（主视图）。监控墙合成场景只有几张贴图四边形，传 0 */
+  multisampling?: number;
 }
 
 export function Effects({
@@ -29,6 +31,7 @@ export function Effects({
   camera,
   renderPriority = 1,
   monitorFilter = true,
+  multisampling = FX.msaa,
 }: EffectsProps = {}) {
   const b = FX.bloom;
   const m = FX.monitor;
@@ -52,7 +55,7 @@ export function Effects({
   chain.push(<Vignette key="vignette" offset={FX.vignette.offset} darkness={FX.vignette.darkness} />, <ToneMapping key="tm" />);
 
   return (
-    <EffectComposer multisampling={0} scene={scene} camera={camera} renderPriority={renderPriority}>
+    <EffectComposer multisampling={multisampling} scene={scene} camera={camera} renderPriority={renderPriority}>
       {chain}
     </EffectComposer>
   );

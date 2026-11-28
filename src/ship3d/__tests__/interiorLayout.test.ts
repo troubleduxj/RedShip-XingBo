@@ -48,9 +48,11 @@ describe('舱内布局（FEAT-003）', () => {
     expect(roomCeilY(ROOMS.vault)).toBeCloseTo(DECKS.C.y[0] - 0.25, 9);
   });
 
-  it('前脸只有门框与 0.12 端头包边（在 z 4.9 处），每个有门的舱都有门框', () => {
+  it('前脸只有门框与 0.12 端头包边（在 z 4.9 处，往廊道挪出 proud 防贴面闪烁），每个有门的舱都有门框', () => {
+    expect(INTERIOR.cap.proud).toBeGreaterThan(0.001);
+    expect(INTERIOR.cap.proud).toBeLessThan(0.01);
     for (const c of frontCaps()) {
-      expect(c.max[2]).toBeCloseTo(ROOM_FRONT_Z, 9);
+      expect(c.max[2]).toBeCloseTo(ROOM_FRONT_Z + INTERIOR.cap.proud, 9);
       expect(c.max[2] - c.min[2]).toBeCloseTo(INTERIOR.cap.d, 9);
     }
     const framed = new Set(doorFrames().map((f) => f.room));

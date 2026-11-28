@@ -4,10 +4,21 @@
      面板 uv 按 x / 截面弧长铺（INTERIOR.panelTile），平面法线（面板拼接感）
    - bulkheadGeometry：舱室端面截面形状的 ExtrudeGeometry（厚 bulkheadHalf）
    - slabGeometry：楼板（俯视轮廓 + 开洞，挤出 SLAB_T，顶面 = 本层地板）
+   内衬与横隔墙的顶面压低 CEIL_INSET：两者顶面原本与上一层楼板底面同在 roomCeilY，
+   廊道跟随镜头几乎平视这一平面，两层贴面逐帧抢深度，天花上出现来回闪的黑色楔形。
+   楼板不透明、底面完全盖住这 3 mm 缝，画面上看不出差别。
    ============================================================ */
 import * as THREE from 'three';
 import { INTERIOR, SLAB_T, type Range, type Vec2 } from '../../ship.config';
 import { sectionAt, sectionPath, sectionYs, shellStations, type BulkheadDef, type ShellSpec, type SlabDef } from './layout';
+
+/** 内衬 / 横隔墙顶面比 roomCeilY 低这么多（m），避免与上层楼板底面共面（见文件头） */
+export const CEIL_INSET = 0.003;
+
+/** 截面的 y 范围收进 CEIL_INSET（只用于生成几何；布局、遮罩、相机仍用原 ShellSpec） */
+function insetTop(s: ShellSpec): ShellSpec {
+  return { ...s, y: [s.y[0], s.y[1] - CEIL_INSET] };
+}
 
 const cache = new Map<string, THREE.BufferGeometry>();
 function cached(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
@@ -87,7 +98,8 @@ function inOpening(o: ShellOpening, x0: number, x1: number, y0: number, y1: numb
  * open = true 时跳过前脸（右舷两站位都贴在 z = s.z[1] 上的段），只留后墙、天花与随船壳收进的倒角。
  * openings：后墙（左舷上升段）上的矩形门洞，站位会对齐洞口再跳过洞内四边形。
  */
-export function shellGeometry(s: ShellSpec, open = true, openings: ShellOpening[] = []): THREE.BufferGeometry {
+export function shellGeometry(spec: ShellSpec, open = true, openings: ShellOpening[] = []): THREE.BufferGeometry {
+  const s = insetTop(spec);
   return cached(`shell|${specKey(s)}|${open}|${openingsKey(openings)}`, () => {
     const xs = mergeStations(shellStations(s.x), openings.flatMap((o) => o.x), s.x[0], s.x[1]);
     const ys = mergeStations(sectionYs(s.y), openings.flatMap((o) => o.y), s.y[0], s.y[1]);
@@ -172,9 +184,10 @@ function bulkheadHolesKey(holes: BulkheadHole[]): string {
 /** 横隔墙：端面 x 处的截面形状，向舱内挤出 bulkheadHalf；截面太小（船尾 / 船首收尖）时返回 null。
  *  Optional rectangular holes are in world (z, y) and are part of the cache key. */
 export function bulkheadGeometry(b: BulkheadDef, holes: BulkheadHole[] = []): THREE.BufferGeometry | null {
-  const key = `bulk|${specKey(b.shell)}|${b.x}|${b.dir}|${bulkheadHolesKey(holes)}`;
+  const shell = insetTop(b.shell);
+  const key = `bulk|${specKey(shell)}|${b.x}|${b.dir}|${bulkheadHolesKey(holes)}`;
   if (cache.has(key)) return cache.get(key)!;
-  const rows = sectionAt(b.shell, b.x, sectionYs(b.shell.y));
+  const rows = sectionAt(shell, b.x, sectionYs(shell.y));
   const pts = dedupe(sectionPath(rows));
   if (pts.length < 3 || area(pts) < 0.05) return null;
   // 形状平面 (sx, sy) = (−z, y)；rotateY(π/2) 后局部 z（挤出方向）→ 世界 x，−sx → 世界 z
